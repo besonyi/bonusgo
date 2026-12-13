@@ -16,11 +16,11 @@ A loyalty app for **local service businesses in Moldova**: coffee shops, barbers
 
 ## 2. Goals
 
-1. Customer mobile app (iPhone and Android, in the App Store and Google Play) with phone-number sign-up.
+1. Customer mobile app (iPhone and Android, in the App Store and Google Play) with phone-number sign-up. The same app has a **staff mode** for scanning and stamping (see §6.4).
 2. One QR membership card per customer, which customers can add to Apple Wallet and Google Wallet and which also shows in the app.
 3. Stamp cards for each business, collected by scanning the customer's QR code at the business.
 4. Discovery: browse and search businesses by category and city, with a map, a business profile and the reward on offer.
-5. Business web dashboard that works on a phone, tablet or computer: profile setup, stamp card setup, staff, scanning and stamping, redeeming rewards, basic stats.
+5. Business web dashboard that works on a phone, tablet or computer: profile setup, stamp card setup, staff, basic stats, and a fallback scan page for a shop tablet or computer.
 6. Platform admin (the owner of this product): approve businesses, see the platform's numbers, block abuse.
 7. Romanian and Russian throughout, in the customer app, the dashboard and the wallet cards.
 
@@ -31,7 +31,7 @@ A loyalty app for **local service businesses in Moldova**: coffee shops, barbers
 - Cashback points, percentage discounts on the bill and entering purchase amounts. Rewards are stamp-based only.
 - Referral and invite-a-friend rewards.
 - In-app payments of any kind.
-- A separate staff mobile app. Staff use the web dashboard.
+- A separate staff mobile app. Staff scan in a staff mode inside the customer app, and can fall back to the web dashboard.
 - Integration with point-of-sale systems.
 
 ## 4. Anti-goals (failure even if it technically works)
@@ -45,7 +45,7 @@ A loyalty app for **local service businesses in Moldova**: coffee shops, barbers
 ## 5. Constraints
 
 - **Market:** Moldova. Languages Romanian (default) and Russian, chosen per device and switchable in settings. Phone numbers use +373, but the format must not be hard-coded.
-- **Platforms:** iOS and Android customer app. Business dashboard in a mobile browser, where QR scanning uses the device camera.
+- **Platforms:** iOS and Android app built with React Native and Expo *(owner decided)*, used by customers and, in staff mode, by staff with the phone's native camera. Business dashboard in a browser, with a camera scan page as a fallback.
 - **Accounts and costs:** an Apple Developer Program membership ($99/year) is needed for the App Store and for signing Apple Wallet passes. Google Play costs $25 once. Google Wallet needs a Google Pay & Wallet Console issuer account. SMS login codes cost money per message, so the SMS provider must sit behind an interface that can be swapped for a local Moldovan provider.
 - **Hosting:** the production server must be reachable from the public internet and must have backups. The owner's home server can host development and test environments, but **not** production, because it has no backups and is reachable only inside the owner's private network.
 - **Data location** *(builder's call)*: host in an EU region. Moldova's data law follows the GDPR model, and an EU host keeps transfers simple.
@@ -104,7 +104,7 @@ Rough home screen:
 Changing the number of stamps needed affects new cards only. Cards already in progress keep their old target until redeemed.
 
 **Stamping flow at the business:**
-1. Staff open the dashboard, tap **Scan**, and scan the customer's QR (from the wallet or the app). Staff can also look up a customer by phone number if the scan fails.
+1. Staff open the app's **Scan** tab (or the dashboard's scan page as a fallback) and scan the customer's QR (from the wallet or the app). Staff can also look up a customer by phone number if the scan fails.
 2. The screen shows the customer's first name, current progress, and whether a reward is ready.
 3. Staff tap **+1**, or pick +2…+5 for several items in one purchase (maximum 5 per scan), then confirm.
 4. When the card is full, the screen shows **Reward ready**, and staff tap **Redeem** when they hand it over. Stamps beyond the target carry over to the next card.
@@ -125,10 +125,12 @@ Changing the number of stamps needed affects new cards only. Cards already in pr
 - **Owner:** everything, including managing staff and the stamp card.
 - **Staff:** Scan/stamp/redeem and look up customers only.
 
-*(Builder's call)* **There is one account per person, identified by phone number, and roles attach to it.** The same person can be a customer and also owner or staff at one or more businesses. Owners and staff log in to the dashboard with their phone number and an SMS code, the same identity as the customer app. Staff are invited by phone number, and the invite is accepted on first login. **Staff can't stamp or redeem their own customer card** at a business where they work.
+*(Builder's call)* **There is one account per person, identified by phone number, and roles attach to it.** The same person can be a customer and also owner or staff at one or more businesses. Owners and staff log in to the dashboard and the app with their phone number and an SMS code, the same identity as the customer app. Staff are invited by phone number, and the invite is accepted on first login. **Staff can't stamp or redeem their own customer card** at a business where they work.
+
+**Staff mode in the app** *(owner decided, 2026-12-14)*: anyone with an owner or staff role at an approved business gets a **Scan** tab in the mobile app. It uses the native camera and runs the stamping flow in §6.3: scan, stamp, redeem, undo, and phone-number lookup. A person with roles at several businesses picks the business (and location) once, and the app remembers it. Everything else on the business side stays in the web dashboard.
 
 **Pages:**
-- **Scan:** the default page for staff, phone-first, with a big camera view.
+- **Scan:** a fallback for a shop tablet or computer, with a big camera view. The app's Scan tab is the main way to stamp.
 - **Profile:** logo, cover photo, description, address with a map pin, opening hours, phone, social links, category.
 - **Stamp card:** the setup described in §6.3.
 - **Customers:** a list with name, stamps, rewards redeemed, last visit, and search by name or phone.
@@ -155,9 +157,9 @@ There's a `plan` field on each business (`free` for everyone now) so billing can
 | B. Installable web app for customers plus the dashboard | Cheapest and no store review, but not in the stores, feels less like a real app, and has weaker trust and discovery. Conflicts with "it should be an app like UDS". | Rejected (possibly a quick pilot) |
 | C. No-code app builder | Fast first screens, but wallet passes and stamp rules fit poorly, and it locks you into their platform and pricing. | Rejected |
 
-**Owner decided:** a store app (approach A), free for businesses at first, stamp logic like StampMe, a UDS-like app structure, one QR card in Apple and Google Wallet, and these categories: coffee, barber, beauty/nails, car wash and others.
+**Owner decided:** a store app (approach A) built with React Native and Expo, staff scanning inside that app as a staff mode, free for businesses at first, stamp logic like StampMe, a UDS-like app structure, one QR card in Apple and Google Wallet, and these categories: coffee, barber, beauty/nails, car wash and others.
 
-**Builder's calls already stated to the owner:** phone and SMS login, a business web dashboard instead of a staff app, staff scanning the customer's QR, no appointment booking, the SMS provider behind a swappable interface, production hosted in the cloud with backups (home server for development and test only).
+**Builder's calls already stated to the owner:** phone and SMS login, a business web dashboard instead of a separate staff app, staff scanning the customer's QR, no appointment booking, the SMS provider behind a swappable interface, production hosted in the cloud with backups (home server for development and test only).
 
 ## 8. Later (designed for, not built)
 
@@ -169,7 +171,7 @@ There's a `plan` field on each business (`free` for everyone now) so billing can
 
 ## 9. Left to the builder
 
-- Specific frameworks and libraries. The direction is TypeScript throughout: React Native (Expo) for the app, a web framework for the dashboard and admin, Postgres for data.
+- Specific frameworks and libraries, apart from the app, which is React Native with Expo. The direction is TypeScript throughout: a plain web framework (not Expo's web output) for the dashboard and admin, Postgres for data.
 - API design, data schema details, the authentication token scheme.
 - Map provider, the SMS provider for launch, the push service.
 - Visual design system (colours, typography). It should be clean and modern with the UDS-like layout pattern, not UDS's look.
