@@ -1,6 +1,6 @@
 # BonusGo: loyalty stamp app for Moldovan local services, design
 
-Date: 2026-12-13 · Status: draft, awaiting approval
+Date: 2026-12-13 · Status: approved by the owner, 2026-12-14
 
 ## 1. Intent and why
 
@@ -47,6 +47,13 @@ A loyalty app for **local service businesses in Moldova**: coffee shops, barbers
 - **Market:** Moldova. Languages Romanian (default) and Russian, chosen per device and switchable in settings. Phone numbers use +373, but the format must not be hard-coded.
 - **Platforms:** iOS and Android app built with React Native and Expo *(owner decided)*, used by customers and, in staff mode, by staff with the phone's native camera. Business dashboard in a browser, with a camera scan page as a fallback.
 - **Accounts and costs:** an Apple Developer Program membership ($99/year) is needed for the App Store and for signing Apple Wallet passes. Google Play costs $25 once. Google Wallet needs a Google Pay & Wallet Console issuer account. SMS login codes cost money per message, so the SMS provider must sit behind an interface that can be swapped for a local Moldovan provider.
+- **Accounts with lead time (start now):** an Apple Developer account in a company's name needs a D-U-N-S number, and the Google Wallet issuer account needs Google's approval. Each can take weeks, and wallet passes and store release are blocked until they exist. The owner applies for both, plus Google Play, before the build starts.
+- **SMS abuse limits (in the first version):** phone sign-up attracts bots that trigger paid messages. *(Builder's defaults, adjustable in config.)*
+  - Codes are sent only to an allow-list of country prefixes, +373 at launch.
+  - At most 3 codes per phone number in 10 minutes and 5 per day, with separate limits per device and per IP address.
+  - A code expires after 5 minutes and after 5 wrong attempts.
+  - A daily spending cap on SMS. When it is reached, new code requests are refused with a clear message and the platform admin is alerted. People already logged in are not affected.
+  - Sessions are long-lived, so a returning user rarely needs a new code.
 - **Hosting:** the production server must be reachable from the public internet and must have backups. The owner's home server can host development and test environments, but **not** production, because it has no backups and is reachable only inside the owner's private network.
 - **Data location** *(builder's call)*: host in an EU region. Moldova's data law follows the GDPR model, and an EU host keeps transfers simple.
 - **Legal:** follow Moldova's personal data protection law (privacy policy, consent at sign-up). The app must let customers delete their account from inside it, which Apple and Google both require.
@@ -182,3 +189,14 @@ There's a `plan` field on each business (`free` for everyone now) so billing can
 
 - Product name: **BonusGo** is the working name, taken from the repository name. Logo still open.
 - The first city and the first pilot businesses (assumed Chișinău).
+
+## 11. Build order
+
+The stamping loop is built and tried with real businesses before anything else.
+
+1. **Stamping loop.** Phone login with the SMS limits in §5, the customer's QR card in the app, staff mode with Scan, stamp, redeem and undo, the stamp card setup, business sign-up and admin approval in their simplest form, Romanian and Russian.
+2. **Wallet passes.** Apple Wallet and Google Wallet, including automatic updates. This step waits for the accounts in §5.
+3. **Pilot.** Two or three real businesses use it daily through test builds (TestFlight and Play internal testing). Fix what slows staff down at the till.
+4. **Rest of the dashboard.** Full business profile, customers, stats, staff management, multiple locations.
+5. **Discover.** Categories, search, city filter, map, business page, push notifications.
+6. **Store release.** Privacy policy, account deletion, seeded content and a review login, then App Store and Google Play submission.
