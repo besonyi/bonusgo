@@ -22,7 +22,7 @@ A loyalty app for **local service businesses in Moldova**: coffee shops, barbers
 4. Discovery: browse and search businesses by category and city, with a map, a business profile and the reward on offer.
 5. Business web dashboard that works on a phone, tablet or computer: profile setup, reward programme setup, staff, basic stats, and a fallback scan page for a shop tablet or computer.
 6. Platform admin (the owner of this product): approve businesses, see the platform's numbers, block abuse.
-7. Romanian and Russian throughout, in the customer app, the dashboard and the wallet cards.
+7. Romanian, Russian and English throughout, in the customer app, the dashboard, the SMS texts and the wallet cards. *(English added by the owner, 2026-12-15.)*
 
 ## 3. Non-goals for this version
 
@@ -47,8 +47,8 @@ A loyalty app for **local service businesses in Moldova**: coffee shops, barbers
 
 ## 5. Constraints
 
-- **Wording** *(owner decided, 2026-12-15)*: BonusGo is about bonuses and rewards, not about stamps. Customer-facing text speaks of *recompense* / *награды* (rewards) and *bonusuri* / *бонусы*, for example "Prima recompensă te așteaptă". The word *ștampilă* / *штамп* appears only where it names the stamp programme itself: the stamp grid, giving a stamp in staff mode, and the stamp programme in the dashboard.
-- **Market:** Moldova. Languages Romanian (default) and Russian, chosen per device and switchable in settings. Phone numbers use +373, but the format must not be hard-coded.
+- **Wording** *(owner decided, 2026-12-15)*: BonusGo is about bonuses and rewards, not about stamps. Customer-facing text speaks of *recompense* / *награды* / *rewards* and *bonusuri* / *бонусы* / *bonuses*, for example "Prima recompensă te așteaptă". The word *ștampilă* / *штамп* / *stamp* appears only where it names the stamp programme itself: the stamp grid, giving a stamp in staff mode, and the stamp programme in the dashboard.
+- **Market:** Moldova. Languages Romanian (default), Russian and English *(English added by the owner, 2026-12-15)*, chosen per device and switchable in settings. A device set to any other language starts in Romanian. Phone numbers use +373, but the format must not be hard-coded.
 - **Platforms:** iOS and Android app built with React Native and Expo *(owner decided)*, used by customers and, in staff mode, by staff with the phone's native camera. Business dashboard in a browser, with a camera scan page as a fallback.
 - **Accounts and costs:** an Apple Developer Program membership ($99/year) is needed for the App Store and for signing Apple Wallet passes. Google Play costs $25 once. Google Wallet needs a Google Pay & Wallet Console issuer account. SMS login codes cost money per message, so the SMS provider must sit behind an interface that can be swapped for a local Moldovan provider.
 - **Accounts with lead time (start now):** an Apple Developer account in a company's name needs a D-U-N-S number, and the Google Wallet issuer account needs Google's approval. Each can take weeks, and wallet passes and store release are blocked until they exist. The owner applies for both, plus Google Play, before the build starts.
@@ -122,7 +122,7 @@ A business runs **programmes**. There are three kinds. The owner switches on the
 - the name of the stamp ("coffee", "wash", "visit")
 - the visit that is free, N (2–20), shown on the dashboard as a sentence: "Clientul plătește 9 cafele, a 10-a e gratuită."
 - **what earns a stamp** *(owner decided, 2026-12-15)*: each visit, or each item bought. With "each item", staff set the number of stamps with − / + (1 to 5 per scan, the existing limit); with "each visit", it is one stamp and the − / + is only for corrections.
-- the reward text in Romanian and Russian (anything: a free item, 50% off one visit, a gift)
+- the reward text in Romanian and Russian, and optionally English (anything: a free item, 50% off one visit, a gift). Where the English text is empty, English-speaking customers see the Romanian one. *(Builder's call.)*
 - an optional welcome bonus (stamps given on the first visit, 0–2)
 
 Changing N affects new stamp cards only. Cards already in progress keep their old target until redeemed.

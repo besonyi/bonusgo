@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- Romanian and Russian for every new string, in `ro.json` and `ru.json` of the app it belongs to; the keys tests must keep passing.
+- Romanian, Russian and English for every new string, in `ro.json`, `ru.json` and `en.json` of the app it belongs to; the keys tests must keep passing. English is added as a locale in Task 0.
 - Wording (spec §5): customer-facing text says *recompensă / bonus* (*награда / бонус*); *ștampilă / штамп* only where it names the stamp programme.
 - Money is an integer number of bani (`…Minor`), MDL only. One point = 100 bani = 1 leu. Never a float in storage or in the API.
 - Display money with `formatMdl` (Task 1) only: `"1 000 MDL"`, `"436,50 MDL"` (comma decimals, no-break space thousands, decimals only when not whole).
@@ -46,6 +46,20 @@
 - Points: asking to use more than the balance or more than the amount left after discount gives `not_enough_points` (balance) or is capped (amount); two simultaneous visits cannot spend the same points twice. → Tasks 3, 4 tests.
 - Owner lowers levels or switches the discount off while a customer holds 5 %: the customer's percent is recomputed from spend; with the programme off it still applies and spend stops growing. → Tasks 2, 3 tests.
 - Expiry boundary: last purchase `2026-01-31T12:00Z` with 1 month validity is still active at `2026-02-28T11:59:59Z` and ended at `2026-02-28T12:00Z` (ruling 5). → Task 3 tests.
+
+---
+
+### Task 0: English as a third language
+
+**Files:**
+- Modify: `packages/shared/src/constants.ts` (`LOCALES = ['ro', 'ru', 'en']`), `apps/api/src/auth/*` (SMS code text per locale), `apps/api/src/db/schema.ts` (`stamp_programs.reward_text_en text null`), `packages/shared/src/schemas.ts` (`programSchema.rewardTextEn: string max 80 | null`, optional on input), `apps/mobile/src/i18n/index.ts` and `apps/web/src/i18n/index.ts` (register `en`, device languages other than ro/ru/en fall back to `ro`), the language pickers (mobile Profile, web header, first-launch picker)
+- Create: `apps/mobile/src/i18n/en.json`, `apps/web/src/i18n/en.json` (every key present in `ro.json`), a drizzle migration
+- Test: extend the existing i18n key-parity tests (or create `i18n.test.ts` in each app) so `en.json` must have exactly the keys of `ro.json`; an API test that a user with `locale: 'en'` gets the English SMS text; a test that a card with an empty `rewardTextEn` shows the Romanian text in English
+
+**Interfaces:**
+- Produces: `Locale = 'ro' | 'ru' | 'en'`; `rewardText(program, locale)` helper in shared (en → rewardTextEn ?? rewardTextRo; ru → rewardTextRu; ro → rewardTextRo), used everywhere a reward text is shown.
+
+- [ ] **Step 1:** Write the failing parity and SMS tests. **Step 2:** run them, see them fail. **Step 3:** implement; English copy follows the wording rule (rewards and bonuses; "stamp" only for the stamp programme). **Step 4:** `pnpm test && pnpm typecheck` pass. **Step 5: Commit** `Add English as a third language`.
 
 ---
 
