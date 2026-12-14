@@ -76,11 +76,13 @@ A loyalty app for **local service businesses in Moldova**: coffee shops, barbers
 3. **Rewards.** Everything the customer can use now, in one place: rewards ready to collect, discount cards earned (with the date they end, if any), points balances per business, rewards that are close, and rewards already received.
 4. **Profile.** Name, phone, language, notification settings, privacy policy, delete account.
 
-**Business page:** cover photo, logo, description, address with a map, opening hours, phone, social links, and what the business offers, one line per programme ("The tenth coffee is free", "5% back in points"). If the customer already has a shop card, it shows their progress and recent history.
+**Business page:** the cover photo and logo the business uploads, its description, address with a map, opening hours, phone, social links, its **hot offers** ("Oferte acum", see below), and what the business offers, one line per programme ("The tenth coffee is free", "5% back in points"). If the customer already has a shop card, it shows their progress and recent history.
 
 **Getting a business's shop card:** happens automatically on the first stamp or recorded purchase. There's no "join" step, though a customer can also save or favourite a business from Discover.
 
-**Notifications** (push, and the wallet pass updates too): a stamp was added, a purchase was recorded, a reward is ready, a discount level was reached, a reward was redeemed, a discount is about to end.
+**Notifications** (push, and the wallet pass updates too): a stamp was added, a purchase was recorded, a reward is ready, a discount level was reached, a reward was redeemed, a discount is about to end, and a new hot offer at a business where the customer has a card (at most one per business per week; customers can turn offer notifications off in settings).
+
+**Hot offers** *(owner decided, 2026-12-15)*: announcements a business writes about what it has on now, such as "Cappuccino + croissant 45 MDL until Sunday". An offer has an optional photo, a title (up to 40 characters), a short text (up to 140), an optional price and old price in MDL, and the dates it runs. The app shows offers but does not apply them: the cashier gives the price as they do today, so an offer needs nothing from staff mode. A business has at most 5 offers running at once. Customers see offers on the business page, in an "Oferte acum" row and filter on Discover, as a small "1 ofertă nouă" tag on that business's shop card, and as a push notification if they have a card there. Offers end on their own at the end date.
 
 **What the customer sees at the till:** while the QR code is on screen the app checks for news every few seconds. A new stamp presses into its slot; a recorded purchase shows the bill, the discount taken off, the amount to pay and the new progress. Completing a stamp card or reaching a discount level plays a short full-screen celebration, once.
 
@@ -175,7 +177,8 @@ The amount is whatever staff type; there is no link to the cash register (§3). 
 
 **Pages:**
 - **Scan:** a fallback for a shop tablet or computer, with a big camera view. The app's Scan tab is the main way to stamp.
-- **Profile:** logo, cover photo, description, address with a map pin, opening hours, phone, social links, category.
+- **Profile:** logo (shown round, as the business's avatar), cover photo (16:9), description, address with a map pin, opening hours, phone, social links, category. Uploads are cropped in the browser and checked for size and type.
+- **Offers:** create, edit, schedule and end hot offers, with a preview of the offer card as customers see it and a status for each (running, scheduled, ended). The limit of 5 running offers and the one-notification-per-week rule are shown on the page.
 - **Reward programmes:** one block per kind (stamps, discount card, points), each with an on/off switch and the values in §6.3, and a live preview of the shop card as the customer sees it.
 - **Card colour:** the owner picks the business's ink colour from a fixed set. It colours the shop card and the stamp marks; the picture on a stamp mark comes from the category. Until the owner picks, the category's default colour is used.
 - **Customers:** a list with name, stamps, total spend, discount level, points, rewards redeemed, last visit, and search by name or phone.

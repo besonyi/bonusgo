@@ -59,3 +59,9 @@ What the customer sees when a stamp lands: the stamp mark pressing into its slot
 
 **Staff mode**
 The part of the app staff use to scan a member card, give a stamp, record a purchase and redeem a reward. It is kept fast and plain.
+
+**Hot offer**
+An announcement a business writes about what it has on now, with dates. Customers see it, but the app does not apply it: unlike a programme, it counts nothing. _Avoid_: promotion, deal.
+
+**Business profile**
+What a business shows about itself: its logo, cover photo, description, address, hours, contacts and hot offers.
