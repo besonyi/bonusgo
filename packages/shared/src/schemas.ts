@@ -114,3 +114,33 @@ export const progressSchema = z.object({
   readyRewards: z.number().int().min(0),
 });
 export type Progress = z.infer<typeof progressSchema>;
+
+/** Exactly one of `qr` (the scanned text) or `phone` (any local or E.164 form). */
+export const lookupBody = z.union([
+  z.strictObject({ qr: z.string().max(512) }),
+  z.strictObject({ phone: z.string().max(64) }),
+]);
+export type LookupBody = z.infer<typeof lookupBody>;
+
+export const lookupResponse = z.object({
+  customer: z.object({ id: z.string(), firstName: z.string().nullable() }),
+  progress: progressSchema,
+  cooldownSecondsLeft: z.number().int().min(0),
+});
+export type Lookup = z.infer<typeof lookupResponse>;
+
+export const stampBody = z.object({
+  customerId: z.uuid(),
+  amount: z.number().int().min(1).max(LIMITS.maxStampsPerScan),
+  locationId: z.uuid(),
+  idempotencyKey: z.uuid(),
+});
+export type StampBody = z.infer<typeof stampBody>;
+
+export const actionResult = z.object({
+  eventId: z.string(),
+  progress: progressSchema,
+  /** ISO time until which the staff member may undo this action. */
+  undoUntil: z.string(),
+});
+export type ActionResult = z.infer<typeof actionResult>;

@@ -1,6 +1,7 @@
 import type { Business, BusinessDetail, Program, SignUpBusinessBody, StaffMember } from '@bonusgo/shared';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { AppDeps } from '../app';
+import type { Db } from '../db/client';
 import { normalizePhone } from '../auth/phone';
 import { businesses, locations, memberships, stampPrograms, users } from '../db/schema';
 import { AppError } from '../http/errors';
@@ -125,7 +126,7 @@ export async function removeStaff(deps: Deps, businessId: string, membershipId: 
     .where(and(eq(memberships.id, membershipId), isNull(memberships.removedAt)));
 }
 
-export async function getProgram(db: Deps['db'], businessId: string): Promise<Program | null> {
+export async function getProgram(db: Pick<Db, 'select'>, businessId: string): Promise<Program | null> {
   const [row] = await db
     .select({
       stampName: stampPrograms.stampName,

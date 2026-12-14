@@ -10,6 +10,7 @@ import { registerSessionCookieRefresh } from './http/auth';
 import { registerBusinessRoutes } from './businesses/routes';
 import { registerErrorHandling } from './http/errors';
 import { registerMeRoutes } from './me/routes';
+import { registerStampingRoutes } from './stamping/routes';
 
 export interface AppDeps {
   db: Db;
@@ -34,6 +35,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   registerMeRoutes(app);
   registerBusinessRoutes(app);
   registerAdminRoutes(app);
+  registerStampingRoutes(app);
 
   return app;
 }

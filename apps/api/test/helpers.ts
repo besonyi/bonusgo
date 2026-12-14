@@ -205,6 +205,41 @@ export const DEFAULT_PROGRAM = {
   welcomeBonus: 0,
 };
 
+/**
+ * Invites a phone as staff through the real route, then logs that user in, which accepts the
+ * invite. Returns the staff user's token and id and the membership id (for removal).
+ */
+export async function addStaff(
+  app: FastifyInstance,
+  ownerToken: string,
+  businessId: string,
+  phone: string,
+  firstName = 'Staff',
+): Promise<{ token: string; userId: string; membershipId: string }> {
+  const invited = await call(app, 'POST', `/businesses/${businessId}/staff`, { token: ownerToken, payload: { phone } });
+  if (invited.statusCode !== 201) throw new Error(`invite failed: ${invited.body}`);
+  const { token, userId } = await loginAs(app, phone, firstName);
+  return { token, userId, membershipId: invited.json().id };
+}
+
+/** POST /businesses/:id/lookup */
+export function lookup(app: FastifyInstance, token: string, businessId: string, body: unknown): Promise<LightMyRequestResponse> {
+  return call(app, 'POST', `/businesses/${businessId}/lookup`, { token, payload: body });
+}
+
+/** POST /businesses/:id/stamps; a fresh idempotency key unless the body gives one. */
+export function stamp(
+  app: FastifyInstance,
+  token: string,
+  businessId: string,
+  body: { customerId: string; locationId: string; amount?: unknown; idempotencyKey?: string },
+): Promise<LightMyRequestResponse> {
+  return call(app, 'POST', `/businesses/${businessId}/stamps`, {
+    token,
+    payload: { amount: 1, idempotencyKey: randomUUID(), ...body },
+  });
+}
+
 /** Sets the stamp card of a business through the real route. */
 export async function setProgram(
   app: FastifyInstance,
