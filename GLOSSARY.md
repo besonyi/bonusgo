@@ -1,0 +1,55 @@
+# Glossary
+
+**Member card**
+The customer's single identity card in the app. It carries the customer's QR code, which is the same at every business.
+
+**Business**
+A shop or service provider that gives stamps. It has one category and one ink colour.
+
+**Category**
+The kind of business, such as coffee, restaurants, barber, beauty, auto, shops, fitness or health. Customers browse Discover by category. It decides the picture used for the stamp mark.
+
+**Programme**
+A reward rule a business runs. There are three kinds: stamps, discount card and points. A business sets every number and reward name itself and can run at most one programme of each kind at the same time.
+
+**Stamp programme**
+A programme where a set number of stamps earns a reward the business names.
+
+**Discount card**
+A programme where a customer's total spend at a business unlocks a percentage discount on later purchases there. It can have several discount levels. The business decides how long an earned discount lasts.
+
+**Discount level**
+One step of a discount card: a total spend and the discount it unlocks.
+
+**Points**
+A programme where a share of each purchase comes back to the customer as points, which the customer spends at that business like money.
+
+**Purchase**
+A bill amount staff record for a customer after scanning their member card. It feeds the discount card and points programmes.
+
+**Shop card**
+A customer's card for one business in My cards. It shows the customer's progress in each programme that business runs. A customer has one shop card per business they have visited.
+
+**Stamp card**
+The part of a shop card that shows stamp progress as a grid of slots. The last slot shows the reward.
+
+**Stamp**
+One recorded visit, given by staff. It fills one slot on the stamp card.
+
+**Stamp mark**
+The inked picture that fills a slot. Its picture comes from the business's category and its colour is the business's ink colour.
+
+**Ink colour**
+The colour of a business's shop card and stamp marks. The owner picks it from a fixed set. Until the owner picks, the category's default colour is used.
+
+**Reward ready**
+The state of a stamp card when every slot is filled and the reward has not yet been redeemed. Gold is reserved for this state.
+
+**Celebration**
+The full-screen moment shown to the customer once when a stamp card becomes reward ready.
+
+**Stamp moment**
+What the customer sees when a stamp lands: the stamp mark pressing into its slot. It plays live if the member card's QR code is on screen, otherwise once on the next open.
+
+**Staff mode**
+The part of the app staff use to scan a member card, give a stamp, record a purchase and redeem a reward. It is kept fast and plain.

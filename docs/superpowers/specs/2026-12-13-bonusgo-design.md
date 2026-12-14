@@ -1,26 +1,26 @@
-# BonusGo: loyalty stamp app for Moldovan local services, design
+# BonusGo: loyalty app for Moldovan local businesses, design
 
-Date: 2026-12-13 · Status: approved by the owner, 2026-12-14
+Date: 2026-12-13 · Status: approved by the owner, 2026-12-14. Revised 2026-12-15 with the reward sandbox (§6.3), at the owner's request; the revision awaits the owner's read-through.
 
 ## 1. Intent and why
 
 A loyalty app for **local service businesses in Moldova**: coffee shops, barbershops, beauty and nail salons, car washes and similar. The existing local option, UDS, is used mostly by shops and restaurants. Service businesses still use paper punch cards or have no loyalty programme.
 
-- **Reward logic like StampMe:** a business runs a stamp card such as "10 coffees → 1 free" or "5 haircuts → 50% off". Each visit earns a stamp, and a full card earns the reward.
+- **A reward sandbox** *(owner decided, 2026-12-15)*: each business chooses how it rewards customers and sets its own numbers and reward names. It can run stamps ("10 coffees → 1 free"), a discount card ("spend 1 000 MDL → 3% off from then on") and points (a share of each bill comes back to spend later). See §6.3. The first build had stamps only, like StampMe.
 - **Experience like UDS:** customers install one app with one account. In it they see every participating business, all their cards and their progress, and they can discover new businesses.
 - **One personal card with a QR code per customer**, stored in Apple Wallet or Google Wallet, so a customer can show it at the till without opening the app.
 
 **Business model:** free for businesses at first, to win them over. A monthly subscription comes later and is **not part of this build**.
 
-**Success for the first version:** a real set of local businesses in one city uses it daily, and their customers come back to collect stamps.
+**Success for the first version:** a real set of local businesses in one city uses it daily, and their customers come back to collect rewards.
 
 ## 2. Goals
 
 1. Customer mobile app (iPhone and Android, in the App Store and Google Play) with phone-number sign-up. The same app has a **staff mode** for scanning and stamping (see §6.4).
 2. One QR membership card per customer, which customers can add to Apple Wallet and Google Wallet and which also shows in the app.
-3. Stamp cards for each business, collected by scanning the customer's QR code at the business.
+3. Reward programmes for each business (stamps, discount card, points; §6.3), earned by scanning the customer's QR code at the business.
 4. Discovery: browse and search businesses by category and city, with a map, a business profile and the reward on offer.
-5. Business web dashboard that works on a phone, tablet or computer: profile setup, stamp card setup, staff, basic stats, and a fallback scan page for a shop tablet or computer.
+5. Business web dashboard that works on a phone, tablet or computer: profile setup, reward programme setup, staff, basic stats, and a fallback scan page for a shop tablet or computer.
 6. Platform admin (the owner of this product): approve businesses, see the platform's numbers, block abuse.
 7. Romanian and Russian throughout, in the customer app, the dashboard and the wallet cards.
 
@@ -28,7 +28,9 @@ A loyalty app for **local service businesses in Moldova**: coffee shops, barbers
 
 - Billing and subscriptions (added later; see §8).
 - Appointment booking, even though barbers and salons would benefit (a candidate for later).
-- Cashback points, percentage discounts on the bill and entering purchase amounts. Rewards are stamp-based only.
+- Reward rules written as free text that the app cannot count. Every programme is one of the three kinds in §6.3, with free values.
+- Points that work across businesses, turn into cash or are bought with money. Points are earned and spent at the business that gave them.
+- Replacing the cash register. The discount and the points used must also appear on the shop's own fiscal receipt; the app only tells staff what to charge.
 - Referral and invite-a-friend rewards.
 - In-app payments of any kind.
 - A separate staff mobile app. Staff scan in a staff mode inside the customer app, and can fall back to the web dashboard.
@@ -38,7 +40,8 @@ A loyalty app for **local service businesses in Moldova**: coffee shops, barbers
 
 - **Copying UDS's look, name or branding.** The layout *pattern* is the reference (see §6.1). The visual identity is our own.
 - **Becoming a multi-level or referral scheme** like UDS's.
-- **Slow for staff at the till.** Stamping must take a scan and one tap. If a busy barista has to type, it fails.
+- **Slow for staff at the till.** Giving a stamp must take a scan and one tap. Staff type a bill amount only at a business that runs a discount card or points, and then it is one number and one tap.
+- **A rule the customer can't understand at a glance.** The sandbox gives owners freedom, but every shop card must still say in one line what the customer gets and how far away it is.
 - **Customers needing a separate app or card per business.**
 - **Easy fraud by staff** with no trace of who stamped what.
 
@@ -67,17 +70,20 @@ A loyalty app for **local service businesses in Moldova**: coffee shops, barbers
 
 **Main tabs** (a UDS-like structure):
 
-1. **My cards** (home). The customer's personal QR code sits at the top, with a button to show it full screen and an "Add to Apple Wallet / Google Wallet" button. Below it is a list of the stamp cards they have, each with the business logo, a progress dots or circles view (6/10) and the reward text. Cards with a reward ready come first and are highlighted.
-2. **Discover.** Category chips (Coffee, Barber, Beauty/Nails, Car wash, Other), a list and map toggle, search, and a city filter (Chișinău first). Each entry shows the logo, name, category, distance if location is allowed, and the reward headline.
-3. **Profile.** Name, phone, language, notification settings, privacy policy, delete account.
+1. **My cards** (home). The customer's personal QR code sits at the top, with a button to show it full screen and an "Add to Apple Wallet / Google Wallet" button. Below it is a stack of shop cards, one per business the customer has visited. Every shop card has the same shape and shows the customer's progress in each programme that business runs: a grid of stamp slots, a progress bar towards the next discount level, a points balance. Cards with a reward ready come first and are highlighted in gold.
+2. **Discover.** A grid of category tiles (Coffee, Restaurants, Barber, Beauty, Auto, Shops, Fitness, Health, Other; the platform admin edits the list), a list and map toggle, search, a city filter (Chișinău first) and a filter by reward kind (stamps, discounts, points). Tapping a tile opens that category's list. Each entry shows the logo, name, category, distance if location is allowed, and one short label per programme ("10 stamps: free coffee", "3–10% discount", "5% in points").
+3. **Rewards.** Everything the customer can use now, in one place: rewards ready to collect, discount cards earned (with the date they end, if any), points balances per business, rewards that are close, and rewards already received.
+4. **Profile.** Name, phone, language, notification settings, privacy policy, delete account.
 
-**Business page:** cover photo, logo, description, address with a map, opening hours, phone, social links, and the stamp card offer ("Collect 10 stamps → free coffee"). If the customer already has a card, it shows their progress and recent stamp history.
+**Business page:** cover photo, logo, description, address with a map, opening hours, phone, social links, and what the business offers, one line per programme ("The tenth coffee is free", "5% back in points"). If the customer already has a shop card, it shows their progress and recent history.
 
-**Joining a business's card:** happens automatically on the first stamp. There's no "join" step, though a customer can also save or favourite a business from Discover.
+**Getting a business's shop card:** happens automatically on the first stamp or recorded purchase. There's no "join" step, though a customer can also save or favourite a business from Discover.
 
-**Notifications** (push, and the wallet pass updates too): a stamp was added, a reward is ready, a reward was redeemed.
+**Notifications** (push, and the wallet pass updates too): a stamp was added, a purchase was recorded, a reward is ready, a discount level was reached, a reward was redeemed, a discount is about to end.
 
-Rough home screen:
+**What the customer sees at the till:** while the QR code is on screen the app checks for news every few seconds. A new stamp presses into its slot; a recorded purchase shows the bill, the discount taken off, the amount to pay and the new progress. Completing a stamp card or reaching a discount level plays a short full-screen celebration, once.
+
+Rough home screen (the first build; the designed look is in §9):
 ```
 ┌─────────────────────────────┐
 │  Cardurile mele        [QR] │
@@ -100,58 +106,83 @@ Rough home screen:
 - **Apple Wallet pass** (store card style) and **Google Wallet pass** (loyalty or generic) show the product logo, the customer's first name, the QR code, and a summary line such as "3 rewards ready" or "5 active cards". The passes update automatically when stamps change, through Apple's pass update service and the Google Wallet API.
 - The same QR is always visible in the app, so the wallet is optional.
 
-### 6.3 Stamp cards (business side)
+### 6.3 Reward programmes (business side)
 
-**V1 rule: one active stamp card per business.** The business owner sets:
+*(Owner decided, 2026-12-15. Lines marked "builder's call" are defaults the owner has not yet confirmed.)*
+
+A business runs **programmes**. There are three kinds. The owner switches on the ones they want, **at most one of each kind at the same time**, and sets every number and reward name. Each kind is a fixed rule with free values, so the app can count progress and show it.
+
+**Stamps.** A set number of visits earns a reward. The owner sets:
 - the name of the stamp ("coffee", "wash", "visit")
 - the number of stamps needed (2–20)
-- the reward text in Romanian and Russian
+- the reward text in Romanian and Russian (anything: a free item, 50% off one visit, a gift)
 - an optional welcome bonus (stamps given on the first visit, 0–2)
 
-Changing the number of stamps needed affects new cards only. Cards already in progress keep their old target until redeemed.
+Changing the number of stamps needed affects new stamp cards only. Cards already in progress keep their old target until redeemed.
 
-**Stamping flow at the business:**
+**Discount card.** A customer's total spend at the business unlocks a percentage discount on later purchases there. The owner sets:
+- one or more **discount levels**, each a total spend and the discount it unlocks ("1 000 MDL → 3%", "5 000 MDL → 5%", "10 000 MDL → 10%"), up to 5 levels, discount 1–50% *(builder's call on the limits)*
+- how long an earned discount lasts: forever, or a number of months after the customer's last purchase
+
+Once earned, the discount applies automatically to every later purchase *(builder's call)*. Total spend counts bill amounts before the discount *(builder's call)*. If the owner changes the levels, every customer's discount is worked out again from their total spend, so nobody loses the spend they have built up.
+
+**Points.** A share of each purchase comes back to the customer as points, which they spend at that business like money. The owner sets:
+- the share of the bill that comes back (1–20%) *(builder's call on the limits)*
+
+One point is worth one leu at that business *(builder's call)*. Points are whole numbers, rounded down. They are earned on the money actually paid, after any discount and after points used *(builder's call)*. Points do not expire in this version.
+
+**Switching a programme off:** customers stop earning in it. What they have already earned (a ready reward, an earned discount, a points balance) stays usable until used or, for a discount, until it ends *(builder's call)*.
+
+**Flow at the business:**
 1. Staff open the app's **Scan** tab (or the dashboard's scan page as a fallback) and scan the customer's QR (from the wallet or the app). Staff can also look up a customer by phone number if the scan fails.
-2. The screen shows the customer's first name, current progress, and whether a reward is ready.
-3. Staff tap **+1**, or pick +2…+5 for several items in one purchase (maximum 5 per scan), then confirm.
-4. When the card is full, the screen shows **Reward ready**, and staff tap **Redeem** when they hand it over. Stamps beyond the target carry over to the next card.
+2. The screen shows the customer's first name and their progress in each programme the business runs, and whether a reward is ready.
+3. **Stamps:** staff tap **+1**, or pick +2…+5 for several items in one purchase (maximum 5 per scan), then confirm.
+4. **Discount card or points:** staff type the **bill amount**. The screen shows the discount taken off and the amount to collect, then staff confirm. This records a **purchase**. If the customer wants to pay with points, staff tap that and the screen takes them off the amount to collect (up to the balance and up to the bill).
+5. At a business that runs stamps together with a spend-based programme, one confirmation gives the stamp and records the purchase.
+6. When a stamp card is full, the screen shows **Reward ready**, and staff tap **Redeem** when they hand it over. Stamps beyond the target carry over to the next card.
+
+The amount is whatever staff type; there is no link to the cash register (§3). The discount and points used must also be entered on the shop's own receipt.
 
 **Anti-abuse rules:**
-- After a stamping, the same customer can't be stamped again at the same business for a short window (default 2 minutes). This stops accidental double scans.
-- Every stamp and every redemption records the staff member, the business and the time.
-- Staff can undo their own last action for 10 minutes. After that, only the owner can correct it, and corrections are logged.
-- The owner sees per-staff counts so unusual activity stands out.
+- After a stamping or a recorded purchase, the same customer can't be stamped or recorded again at the same business for a short window (default 2 minutes). This stops accidental double scans.
+- Every stamp, purchase, points payment and redemption records the staff member, the business and the time.
+- A single purchase can't be above a ceiling the owner sets (default 10 000 MDL) *(builder's call)*. This limits the damage of a typing mistake or of staff inflating a friend's total.
+- Staff can undo their own last action for 10 minutes. After that, only the owner can correct it, and corrections are logged. Undoing a purchase takes back the spend, the points earned and any level it unlocked.
+- The owner sees per-staff counts and totals so unusual activity stands out.
 
-**Expiry:** no stamp expiry in v1.
+**Expiry:** stamps and points do not expire in this version. An earned discount ends only if the owner chose a period.
+
+**To check before launch** *(open, for the owner)*: whether points that work like money at a shop, and discounts recorded outside the cash register, raise any tax or consumer-law duty in Moldova for the businesses or for the platform.
 
 ### 6.4 Business web dashboard
 
 **Sign-up:** a business registers itself (business name, category, city, owner name, phone, email) and its status is *pending*. The platform admin approves it before it appears in Discover or can stamp.
 
 **Roles:**
-- **Owner:** everything, including managing staff and the stamp card.
-- **Staff:** Scan/stamp/redeem and look up customers only.
+- **Owner:** everything, including managing staff and the reward programmes.
+- **Staff:** scan, stamp, record a purchase, redeem and look up customers only.
 
-*(Builder's call)* **There is one account per person, identified by phone number, and roles attach to it.** The same person can be a customer and also owner or staff at one or more businesses. Owners and staff log in to the dashboard and the app with their phone number and an SMS code, the same identity as the customer app. Staff are invited by phone number, and the invite is accepted on first login. **Staff can't stamp or redeem their own customer card** at a business where they work.
+*(Builder's call)* **There is one account per person, identified by phone number, and roles attach to it.** The same person can be a customer and also owner or staff at one or more businesses. Owners and staff log in to the dashboard and the app with their phone number and an SMS code, the same identity as the customer app. Staff are invited by phone number, and the invite is accepted on first login. **Staff can't stamp, record a purchase for or redeem their own customer card** at a business where they work.
 
-**Staff mode in the app** *(owner decided, 2026-12-14)*: anyone with an owner or staff role at an approved business gets a **Scan** tab in the mobile app. It uses the native camera and runs the stamping flow in §6.3: scan, stamp, redeem, undo, and phone-number lookup. A person with roles at several businesses picks the business (and location) once, and the app remembers it. Everything else on the business side stays in the web dashboard.
+**Staff mode in the app** *(owner decided, 2026-12-14)*: anyone with an owner or staff role at an approved business gets a **Scan** tab in the mobile app. It uses the native camera and runs the flow in §6.3: scan, stamp, record a purchase, redeem, undo, and phone-number lookup. A person with roles at several businesses picks the business (and location) once, and the app remembers it. Everything else on the business side stays in the web dashboard.
 
 **Pages:**
 - **Scan:** a fallback for a shop tablet or computer, with a big camera view. The app's Scan tab is the main way to stamp.
 - **Profile:** logo, cover photo, description, address with a map pin, opening hours, phone, social links, category.
-- **Stamp card:** the setup described in §6.3.
-- **Customers:** a list with name, stamps, rewards redeemed, last visit, and search by name or phone.
-- **Stats:** customers in total, new this week or month, stamps given, rewards redeemed, returning customers, and per-staff activity.
+- **Reward programmes:** one block per kind (stamps, discount card, points), each with an on/off switch and the values in §6.3, and a live preview of the shop card as the customer sees it.
+- **Card colour:** the owner picks the business's ink colour from a fixed set. It colours the shop card and the stamp marks; the picture on a stamp mark comes from the category. Until the owner picks, the category's default colour is used.
+- **Customers:** a list with name, stamps, total spend, discount level, points, rewards redeemed, last visit, and search by name or phone.
+- **Stats:** customers in total, new this week or month, stamps given, purchases recorded and their total, discounts given, points given and spent, rewards redeemed, returning customers, and per-staff activity.
 - **Staff:** invite, remove, change role.
 
-**Multiple locations:** one business can have several addresses. They share one stamp card, and each stamp records which location it was given at.
+**Multiple locations:** one business can have several addresses. They share the same programmes, and each stamp and purchase records which location it happened at.
 
 ### 6.5 Platform admin
 
 For the product owner only:
 - approve or reject businesses
 - suspend a business or customer
-- see platform-wide counts (businesses, customers, stamps per day)
+- see platform-wide counts (businesses, customers, stamps and purchases per day)
 - edit categories and cities
 
 There's a `plan` field on each business (`free` for everyone now) so billing can be added later without changing the data model.
@@ -164,7 +195,7 @@ There's a `plan` field on each business (`free` for everyone now) so billing can
 | B. Installable web app for customers plus the dashboard | Cheapest and no store review, but not in the stores, feels less like a real app, and has weaker trust and discovery. Conflicts with "it should be an app like UDS". | Rejected (possibly a quick pilot) |
 | C. No-code app builder | Fast first screens, but wallet passes and stamp rules fit poorly, and it locks you into their platform and pricing. | Rejected |
 
-**Owner decided:** a store app (approach A) built with React Native and Expo, staff scanning inside that app as a staff mode, free for businesses at first, stamp logic like StampMe, a UDS-like app structure, one QR card in Apple and Google Wallet, and these categories: coffee, barber, beauty/nails, car wash and others.
+**Owner decided:** a store app (approach A) built with React Native and Expo, staff scanning inside that app as a staff mode, free for businesses at first, a UDS-like app structure, one QR card in Apple and Google Wallet. First stamp logic like StampMe; from 2026-12-15 the reward sandbox in §6.3 (stamps, discount card with levels, points, one of each per business, bill amounts typed by staff, one shop card per business) and the wider category list in §6.1.
 
 **Builder's calls already stated to the owner:** phone and SMS login, a business web dashboard instead of a separate staff app, staff scanning the customer's QR, no appointment booking, the SMS provider behind a swappable interface, production hosted in the cloud with backups (home server for development and test only).
 
@@ -173,7 +204,8 @@ There's a `plan` field on each business (`free` for everyone now) so billing can
 - Monthly subscription billing for businesses (the `plan` field exists).
 - Appointment booking for barbers and salons.
 - Birthday rewards (birthday is collected at sign-up).
-- Several stamp cards per business, stamp expiry, campaigns and push offers to a business's customers.
+- Several programmes of the same kind per business, stamp and points expiry, campaigns and push offers to a business's customers.
+- A link to cash register systems, so the bill amount does not have to be typed.
 - An English UI.
 
 ## 9. Left to the builder
@@ -181,7 +213,7 @@ There's a `plan` field on each business (`free` for everyone now) so billing can
 - Specific frameworks and libraries, apart from the app, which is React Native with Expo. The direction is TypeScript throughout: a plain web framework (not Expo's web output) for the dashboard and admin, Postgres for data.
 - API design, data schema details, the authentication token scheme.
 - Map provider, the SMS provider for launch, the push service.
-- Visual design system (colours, typography). It should be clean and modern with the UDS-like layout pattern, not UDS's look.
+- Visual design system. *(Owner decided, 2026-12-14.)* The look is the owner's "Version 1 · Colourful" mock-up (green and gold, Manrope) raised to the "Level 2 · Rich" prototype: richer surfaces, motion and bold flat illustration on every customer screen, with staff screens kept fast and plain. The mock-ups for every screen are on the design canvas "BonusGo fancy look prototype", page "Level 2 · All screens". It keeps the UDS-like layout pattern, not UDS's look.
 - Hosting provider and the deploy setup.
 - Test strategy.
 
@@ -189,14 +221,18 @@ There's a `plan` field on each business (`free` for everyone now) so billing can
 
 - Product name: **BonusGo** is the working name, taken from the repository name. Logo still open.
 - The first city and the first pilot businesses (assumed Chișinău).
+- The builder's calls in §6.3 (automatic discount, one point = one leu, what spend and points are counted on, the limits, what happens when a programme is switched off).
+- The legal check at the end of §6.3.
+- Whether the reward sandbox is built before the pilot (§11 step 2) or after it.
 
 ## 11. Build order
 
-The stamping loop is built and tried with real businesses before anything else.
+The stamping loop was built first. The owner then chose the look and the reward sandbox, which come next.
 
-1. **Stamping loop.** Phone login with the SMS limits in §5, the customer's QR card in the app, staff mode with Scan, stamp, redeem and undo, the stamp card setup, business sign-up and admin approval in their simplest form, Romanian and Russian.
-2. **Wallet passes.** Apple Wallet and Google Wallet, including automatic updates. This step waits for the accounts in §5.
-3. **Pilot.** Two or three real businesses use it daily through test builds (TestFlight and Play internal testing). Fix what slows staff down at the till.
-4. **Rest of the dashboard.** Full business profile, customers, stats, staff management, multiple locations.
-5. **Discover.** Categories, search, city filter, map, business page, push notifications.
-6. **Store release.** Privacy policy, account deletion, seeded content and a review login, then App Store and Google Play submission.
+1. **Stamping loop.** Phone login with the SMS limits in §5, the customer's QR card in the app, staff mode with Scan, stamp, redeem and undo, the stamp card setup, business sign-up and admin approval in their simplest form, Romanian and Russian. *(Built, 2026-12-14.)*
+2. **The designed look and the reward sandbox.** The Level 2 look on the screens that exist, then the discount card and points programmes: purchases with a bill amount, discount levels, points earning and paying, the programme setup in the dashboard, the shop card with its different insides, the Rewards tab. *(Builder's proposal for where this goes; the owner can move it after the pilot instead.)*
+3. **Wallet passes.** Apple Wallet and Google Wallet, including automatic updates. This step waits for the accounts in §5.
+4. **Pilot.** Two or three real businesses use it daily through test builds (TestFlight and Play internal testing). Fix what slows staff down at the till.
+5. **Rest of the dashboard.** Full business profile, customers, stats, staff management, multiple locations.
+6. **Discover.** Category tiles, search, city and reward-kind filters, map, business page, push notifications.
+7. **Store release.** Privacy policy, account deletion, seeded content and a review login, then App Store and Google Play submission.
