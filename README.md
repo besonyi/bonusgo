@@ -18,7 +18,7 @@ The app and web app are in Romanian and Russian.
 
 ## Prerequisites
 
-- Node.js and pnpm (developed with Node 26.14 and pnpm 12.28; no minimum has been tested)
+- Node.js 26 or newer and pnpm 12.28 (pinned in `package.json` as `engines` and `packageManager`; developed and tested with Node 26.14 and pnpm 12.28.0)
 - Docker (for Postgres)
 - For the mobile app: Expo Go (or a development build) on a phone, on the same Wi-Fi as your computer
 
