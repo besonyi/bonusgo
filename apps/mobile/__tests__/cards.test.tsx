@@ -318,6 +318,16 @@ describe('full-screen QR', () => {
     expect(useKeepAwake).toHaveBeenCalled();
   });
 
+  test('the round QR button in the tab bar opens the code from any tab', async () => {
+    mockApi({ '/me/cards': [] });
+    await renderApp('/profile');
+
+    await fireEvent.press(await screen.findByRole('button', { name: ro.cards.qrLabel }));
+
+    expect(await screen.findByTestId('full-qr')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/qr');
+  });
+
   test('restores the brightness in the background and on close', async () => {
     mockApi({ '/me/cards': [] });
     await renderApp('/qr');

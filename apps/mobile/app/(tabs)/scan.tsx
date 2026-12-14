@@ -87,7 +87,7 @@ export default function ScanScreen() {
     // push the camera off a small screen, and both are shown in full where they are chosen.
     const placeText = (
       <View style={styles.shrink}>
-        <Text variant="label" numberOfLines={2}>
+        <Text variant="bodyStrong" numberOfLines={2}>
           {business?.businessName}
         </Text>
         <Text variant="caption" color="textMuted" numberOfLines={1}>
@@ -123,7 +123,7 @@ export default function ScanScreen() {
               ]}
             >
               {placeText}
-              <Text variant="label" color="primary">
+              <Text variant="label" color="primaryInk">
                 {t('scan.place.change')}
               </Text>
             </Pressable>

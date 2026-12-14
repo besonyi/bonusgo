@@ -13,7 +13,7 @@ type Props = {
 };
 
 /**
- * A message that must not be missed: a bordered box with a punched mark, a bold title and a plain
+ * A message that must not be missed: a white card with a round mark, a bold title and a plain
  * sentence. A danger notice is announced as an alert. Used for failures at the till, where "did
  * it go through?" needs an answer at a glance.
  */
@@ -33,9 +33,9 @@ export function Notice({ tone = 'danger', title, body, children }: Props) {
         {
           gap: theme.spacing.md,
           padding: theme.spacing.lg,
-          borderRadius: theme.radius.md,
-          borderWidth: danger ? 2 : 1,
-          borderColor: danger ? colors.danger : colors.hairline,
+          borderRadius: theme.radius.lg,
+          borderWidth: danger ? 1.5 : 0,
+          borderColor: colors.danger,
           backgroundColor: colors.surface,
         },
       ]}

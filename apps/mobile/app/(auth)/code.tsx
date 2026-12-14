@@ -19,7 +19,7 @@ function messageFor(error: unknown): string {
   return errorMessage(error instanceof ApiError ? error.code : 'generic');
 }
 
-/** Six holes punched one by one as digits arrive; decoration for the field above it. */
+/** Six dots that fill one by one as digits arrive; decoration for the field above it. */
 function PunchRow({ filled }: { filled: number }) {
   const theme = useTheme();
   return (
@@ -143,7 +143,7 @@ export default function CodeScreen() {
           />
           <View style={[styles.status, { gap: theme.spacing.md }]}>
             <PunchRow filled={code.length} />
-            {verifying ? <ActivityIndicator color={theme.colors.primary} accessibilityLabel={t('common.loading')} /> : null}
+            {verifying ? <ActivityIndicator color={theme.colors.primaryInk} accessibilityLabel={t('common.loading')} /> : null}
           </View>
         </View>
 
@@ -167,5 +167,5 @@ const styles = StyleSheet.create({
   body: { flex: 1, justifyContent: 'center' },
   status: { flexDirection: 'row', alignItems: 'center', minHeight: 24 },
   punches: { flexDirection: 'row' },
-  punch: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5 },
+  punch: { width: 14, height: 14, borderRadius: 7, borderWidth: 2 },
 });

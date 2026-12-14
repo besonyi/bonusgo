@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../useTheme';
 
 /**
- * The page every screen sits on: safe area, the paper background, and a scroll view so long
+ * The page every screen sits on: safe area, the off-white ground, and a scroll view so long
  * Russian copy or a large system font scrolls instead of being cut off.
  */
 export function Screen({ children }: { children: ReactNode }) {

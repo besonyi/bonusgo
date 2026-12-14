@@ -1,19 +1,22 @@
-import { StyleSheet, View } from 'react-native';
+import { Text as RNText } from 'react-native';
 import { useTheme } from '../useTheme';
-import { Text } from './Text';
 
-/** "BonusGo" set in the system face, led by a punched hole: the mark a stamp leaves on a ticket. */
-export function Wordmark() {
+/**
+ * "BonusGo" in Manrope ExtraBold, "Go" in gold. On the page "Bonus" is green; on the green member
+ * card (`onPrimary`) it is white. Read as one word.
+ */
+export function Wordmark({ onPrimary = false }: { onPrimary?: boolean }) {
   const theme = useTheme();
+  const { colors } = theme;
   return (
-    <View style={[styles.row, { gap: theme.spacing.sm }]} accessible accessibilityLabel="BonusGo">
-      <View style={[styles.punch, { backgroundColor: theme.colors.primary }]} />
-      <Text variant="wordmark">BonusGo</Text>
-    </View>
+    <RNText
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel="BonusGo"
+      style={[theme.typography.wordmark, { color: onPrimary ? colors.onPrimary : colors.primaryInk }]}
+    >
+      Bonus
+      <RNText style={{ color: onPrimary ? colors.accent : colors.wordmarkAccent }}>Go</RNText>
+    </RNText>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center' },
-  punch: { width: 14, height: 14, borderRadius: 7 },
-});

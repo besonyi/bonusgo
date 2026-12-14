@@ -44,9 +44,9 @@ export function PlaceChooser({ businesses, chosen, onChoose }: Props) {
                   {
                     gap: theme.spacing.md,
                     padding: theme.spacing.lg,
-                    borderRadius: theme.radius.md,
-                    borderWidth: selected ? 1.5 : 1,
-                    borderColor: selected ? colors.primary : colors.hairline,
+                    borderRadius: theme.radius.lg,
+                    borderWidth: 2,
+                    borderColor: selected ? colors.primaryInk : 'transparent',
                     backgroundColor: selected || pressed ? colors.primarySoft : colors.surface,
                   },
                   pressed && styles.pressed,
@@ -55,7 +55,7 @@ export function PlaceChooser({ businesses, chosen, onChoose }: Props) {
                 <View
                   style={[
                     styles.hole,
-                    selected ? { backgroundColor: colors.primary, borderColor: colors.primary } : { borderColor: colors.border },
+                    selected ? { backgroundColor: colors.primaryInk, borderColor: colors.primaryInk } : { borderColor: colors.border },
                   ]}
                 />
                 <Text style={styles.address}>{location.address}</Text>
@@ -70,7 +70,7 @@ export function PlaceChooser({ businesses, chosen, onChoose }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: touchTarget + 12 },
-  hole: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5 },
+  hole: { width: 22, height: 22, borderRadius: 11, borderWidth: 2 },
   address: { flex: 1 },
   pressed: { transform: [{ scale: 0.98 }] },
 });

@@ -22,7 +22,7 @@ export function QrCode({ value, size, accessibilityLabel, testID }: Props) {
       accessible
       accessibilityRole="image"
       accessibilityLabel={accessibilityLabel}
-      style={{ width: size, height: size, borderRadius: radius.md, overflow: 'hidden', backgroundColor: palettes.light.surface }}
+      style={{ width: size, height: size, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: palettes.light.surface }}
     >
       <QRCode
         testID={testID}

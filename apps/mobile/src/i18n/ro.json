@@ -48,6 +48,7 @@
     "profile": "Profil"
   },
   "cards": {
+    "greeting": "Bună, {{name}}",
     "title": "Cardurile mele",
     "qrLabel": "Codul tău QR",
     "qrHint": "Arată codul la casă ca să primești ștampila.",
@@ -55,9 +56,16 @@
     "rewardReady": "Recompensa e gata",
     "rewardsReady": "Recompense gata: {{count}}",
     "rowLabel": "{{business}}, {{stamps}} din {{target}}, {{reward}}",
+    "left": "Încă {{count}} →",
     "empty": "Încă nu ai niciun card cu ștampile.",
     "emptyHint": "Arată codul de mai sus la casă, într-un local care lucrează cu BonusGo, și primești primul card.",
     "staleNotice": "Nu am putut actualiza cardurile. Vezi datele de la ultima încărcare."
+  },
+  "categories": {
+    "coffee": "Cafenea",
+    "barber": "Frizerie",
+    "beauty": "Salon de frumusețe",
+    "car_wash": "Spălătorie auto"
   },
   "qr": {
     "close": "Închide",

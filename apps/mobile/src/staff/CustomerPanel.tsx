@@ -41,6 +41,9 @@ function useCooldown(lookup: Lookup): number {
   return timer?.lookup === lookup ? timer.left : lookup.cooldownSecondsLeft;
 }
 
+/** The customer's first letter, for the round avatar. */
+const initialOf = (name: string) => (Array.from(name.trim())[0] ?? '?').toLocaleUpperCase();
+
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 /** What to say about a failed action: first whether anything was recorded, then why or what to do. */
@@ -54,7 +57,7 @@ function problemCopy(t: (key: string) => string, error: ClientErrorCode, undoUns
 
 /**
  * The customer at the till, from the scan to the result: who it is (first name only), the card,
- * and the actions in thumb reach. A recorded action turns the card into solid ink; a failure is a
+ * and the actions in thumb reach. A recorded action turns the card solid green; a failure is a
  * red-edged notice that starts with whether anything was recorded.
  */
 export function CustomerPanel({ state, pick, stamp, redeem, undo, retry, next, touch, canUndo, willReturn }: Props) {
@@ -115,7 +118,7 @@ export function CustomerPanel({ state, pick, stamp, redeem, undo, retry, next, t
         {retryButton}
         {again ? null : redeemButton(rewardEarned)}
         <Button
-          variant={rewardEarned || again ? 'secondary' : 'primary'}
+          variant={rewardEarned || again ? 'secondary' : 'inverse'}
           label={t('scan.done.next')}
           disabled={busy !== null}
           onPress={next}
@@ -165,13 +168,13 @@ export function CustomerPanel({ state, pick, stamp, redeem, undo, retry, next, t
                       styles.chip,
                       {
                         borderRadius: theme.radius.md,
-                        borderColor: off ? colors.disabled : selected ? colors.primary : colors.border,
-                        backgroundColor: selected ? colors.primary : pressed ? colors.primarySoft : colors.surface,
+                        borderColor: off && !selected ? colors.disabled : selected ? colors.inverse : colors.hairline,
+                        backgroundColor: selected ? colors.inverse : off ? colors.disabled : pressed ? colors.hairline : colors.surface,
                       },
                       pressed && styles.pressed,
                     ]}
                   >
-                    <Text variant="bodyStrong" color={off && !selected ? 'onDisabled' : selected ? 'onPrimary' : 'text'} style={styles.digits}>
+                    <Text variant="heading" color={off && !selected ? 'onDisabled' : selected ? 'onInverse' : 'text'} style={styles.digits}>
                       {`+${n}`}
                     </Text>
                   </Pressable>
@@ -206,9 +209,7 @@ export function CustomerPanel({ state, pick, stamp, redeem, undo, retry, next, t
           style={{
             gap: theme.spacing.md,
             padding: theme.spacing.xl,
-            borderRadius: theme.radius.lg,
-            borderWidth: 1,
-            borderColor: onInk ? colors.primary : colors.hairline,
+            borderRadius: theme.radius.xl,
             backgroundColor: onInk ? colors.primary : colors.surface,
           }}
         >
@@ -225,16 +226,25 @@ export function CustomerPanel({ state, pick, stamp, redeem, undo, retry, next, t
             </View>
           ) : null}
           <View>
-            <Text variant={headline ? 'bodyStrong' : 'heading'} color={ink}>
-              {name}
-            </Text>
+            <View style={[styles.who, { gap: theme.spacing.md }]}>
+              {headline ? null : (
+                <View style={[styles.avatar, { backgroundColor: colors.primarySoft }]}>
+                  <Text variant="heading" color="primaryInk" maxFontSizeMultiplier={1.3}>
+                    {initialOf(name)}
+                  </Text>
+                </View>
+              )}
+              <Text variant={headline ? 'bodyStrong' : 'heading'} color={ink} style={styles.grow}>
+                {name}
+              </Text>
+            </View>
             {rewardEarned ? (
               // A full card: what the customer has won is the news, not the empty next card.
               <Text variant="title" color={ink}>
                 {t('scan.done.rewardEarned')}
               </Text>
             ) : (
-              <Text variant="count" color={ink} maxFontSizeMultiplier={COUNT_MAX_FONT_SCALE}>
+              <Text variant="count" color={onInk ? ink : 'primaryInk'} maxFontSizeMultiplier={COUNT_MAX_FONT_SCALE}>
                 {count}
               </Text>
             )}
@@ -244,7 +254,7 @@ export function CustomerPanel({ state, pick, stamp, redeem, undo, retry, next, t
               {count}
             </Text>
           ) : null}
-          <StampHoles total={target} filled={stamps} size="large" onInk={onInk} />
+          <StampHoles total={target} filled={stamps} size="large" ready={readyRewards > 0} onInk={onInk} />
           {readyText && !(rewardEarned && readyRewards === 1) ? (
             <View
               style={[
@@ -252,11 +262,11 @@ export function CustomerPanel({ state, pick, stamp, redeem, undo, retry, next, t
                 {
                   borderRadius: theme.radius.pill,
                   paddingHorizontal: theme.spacing.md,
-                  backgroundColor: onInk ? colors.onPrimary : colors.primary,
+                  backgroundColor: colors.accent,
                 },
               ]}
             >
-              <Text variant="label" color={onInk ? 'primary' : 'onPrimary'}>
+              <Text variant="label" color="onAccent">
                 {readyText}
               </Text>
             </View>
@@ -279,10 +289,12 @@ export function CustomerPanel({ state, pick, stamp, redeem, undo, retry, next, t
 const styles = StyleSheet.create({
   fill: { flexGrow: 1, justifyContent: 'space-between' },
   headline: { flexDirection: 'row', alignItems: 'center' },
+  who: { flexDirection: 'row', alignItems: 'center' },
+  avatar: { minWidth: 52, minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   mark: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1 },
   chips: { flexDirection: 'row' },
-  chip: { flex: 1, minHeight: touchTarget + 8, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  chip: { flex: 1, minHeight: touchTarget + 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   digits: { fontVariant: ['tabular-nums'] },
   ready: { alignSelf: 'flex-start', paddingVertical: 6 },
   pressed: { transform: [{ scale: 0.96 }] },
