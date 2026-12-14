@@ -42,7 +42,7 @@
 - Undoing a purchase after a later purchase for the same customer: refused with `undo_conflict`, nothing changes; undoing the latest one restores spend, points and `lastPurchaseAt` exactly. → Task 4 tests.
 - Points: asking to use more than the balance or more than the amount left after discount gives `not_enough_points` (balance) or is capped (amount); two simultaneous visits cannot spend the same points twice. → Tasks 3, 4 tests.
 - Owner lowers levels or switches the discount off while a customer holds 5 %: the customer's percent is recomputed from spend; with the programme off it still applies and spend stops growing. → Tasks 2, 3 tests.
-- Expiry boundary: last purchase 2026-01-31, 1 month validity: active on 2026-02-27T23:59Z, ended on 2026-02-28T00:00Z… exactly per ruling 5. → Task 3 tests.
+- Expiry boundary: last purchase `2026-01-31T12:00Z` with 1 month validity is still active at `2026-02-28T11:59:59Z` and ended at `2026-02-28T12:00Z` (ruling 5). → Task 3 tests.
 
 ---
 
@@ -102,7 +102,7 @@ expect(lookupBody.safeParse({ code: '482-177' }).success).toBe(true);
 ```
 
 - [ ] **Step 2: Run** `pnpm --filter @bonusgo/shared test` — expect failures (missing exports).
-- [ ] **Step 3: Implement** the constants, helpers and schemas above. `formatMdl` uses ` ` between thousands groups and before `MDL`? No: a plain space before `MDL` and ` ` between digit groups.
+- [ ] **Step 3: Implement** the constants, helpers and schemas above. `formatMdl` puts a no-break space (U+00A0) between digit groups and a plain space before `MDL`.
 - [ ] **Step 4: Fix consumers so the repo still typechecks:** `apps/api` lookup returns `phoneTail`, `summary` and (nullable) `progress` — fill `summary` with only `stamps` for now from the existing programme, `discount: null, points: null`; `apps/mobile` treats `lookup.progress === null` as "no stamp section" wherever it reads it; `/me` and QR regenerate return `memberCode: ''` until Task 5 (typed, tested in Task 5). New categories get RO/RU labels in `apps/web` sign-up (`Restaurante/Рестораны`, `Magazine/Магазины`, `Fitness/Фитнес`, `Sănătate/Здоровье`).
 - [ ] **Step 5: Run** `pnpm test && pnpm typecheck` — all pass.
 - [ ] **Step 6: Commit** `Add the shared vocabulary for reward programmes and member codes`.
