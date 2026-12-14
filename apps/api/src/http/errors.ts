@@ -1,0 +1,43 @@
+import type { ErrorCode } from '@bonusgo/shared';
+import type { FastifyInstance } from 'fastify';
+import { ZodError } from 'zod';
+
+export class AppError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: ErrorCode,
+    public readonly extra: { retryAfterSeconds?: number } = {},
+  ) {
+    super(code);
+  }
+}
+
+export interface ErrorBody {
+  error: ErrorCode;
+  retryAfterSeconds?: number;
+}
+
+export function registerErrorHandling(app: FastifyInstance): void {
+  app.setNotFoundHandler((_req, reply) => {
+    reply.status(404).send({ error: 'not_found' } satisfies ErrorBody);
+  });
+
+  app.setErrorHandler((err, req, reply) => {
+    if (err instanceof AppError) {
+      const body: ErrorBody = { error: err.code };
+      if (err.extra.retryAfterSeconds !== undefined) {
+        body.retryAfterSeconds = err.extra.retryAfterSeconds;
+      }
+      return reply.status(err.status).send(body);
+    }
+    const status = (err as { statusCode?: number }).statusCode;
+    if (err instanceof ZodError || (err as { validation?: unknown }).validation) {
+      return reply.status(400).send({ error: 'validation' } satisfies ErrorBody);
+    }
+    if (status && status >= 400 && status < 500) {
+      return reply.status(status).send({ error: 'validation' } satisfies ErrorBody);
+    }
+    req.log.error(err);
+    return reply.status(500).send({ error: 'internal' });
+  });
+}
