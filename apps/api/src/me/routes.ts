@@ -2,13 +2,15 @@ import {
   formatQr,
   updateProfileBody,
   type MeResponse,
+  type MyCard,
   type QrRegenerateResponse,
 } from '@bonusgo/shared';
-import { and, asc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, max } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { randomToken } from '../auth/sessions';
-import { businesses, locations, memberships, users } from '../db/schema';
+import { businesses, cards, locations, memberships, stampEvents, stampPrograms, users } from '../db/schema';
 import { requireUser } from '../http/auth';
+import { summarize, type CardState } from '../stamping/engine';
 
 type User = typeof users.$inferSelect;
 
@@ -51,8 +53,80 @@ async function buildMe(app: FastifyInstance, user: User): Promise<MeResponse> {
   };
 }
 
+/** One entry per approved business where the user has a card; three queries however many businesses. */
+async function buildMyCards(app: FastifyInstance, userId: string): Promise<MyCard[]> {
+  const { db } = app.deps;
+  const rows = await db
+    .select({
+      id: cards.id,
+      businessId: cards.businessId,
+      stamps: cards.stamps,
+      target: cards.target,
+      status: cards.status,
+      createdAt: cards.createdAt,
+      businessName: businesses.name,
+      category: businesses.category,
+      stampName: stampPrograms.stampName,
+      stampsRequired: stampPrograms.stampsRequired,
+      rewardTextRo: stampPrograms.rewardTextRo,
+      rewardTextRu: stampPrograms.rewardTextRu,
+    })
+    .from(cards)
+    .innerJoin(businesses, eq(businesses.id, cards.businessId))
+    .innerJoin(stampPrograms, eq(stampPrograms.businessId, cards.businessId))
+    .where(and(eq(cards.userId, userId), eq(businesses.status, 'approved')))
+    .orderBy(asc(cards.createdAt), asc(cards.id));
+  if (rows.length === 0) return [];
+
+  const businessIds = [...new Set(rows.map((r) => r.businessId))];
+  const lastStamps = await db
+    .select({ businessId: stampEvents.businessId, at: max(stampEvents.createdAt) })
+    .from(stampEvents)
+    .where(
+      and(
+        eq(stampEvents.customerId, userId),
+        eq(stampEvents.type, 'stamp'),
+        isNull(stampEvents.undoneAt),
+        inArray(stampEvents.businessId, businessIds),
+      ),
+    )
+    .groupBy(stampEvents.businessId);
+  const lastByBusiness = new Map(lastStamps.map((l) => [l.businessId, l.at]));
+
+  const byBusiness = new Map<string, typeof rows>();
+  for (const r of rows) byBusiness.set(r.businessId, [...(byBusiness.get(r.businessId) ?? []), r]);
+
+  const entries = [...byBusiness.values()].map((group) => {
+    const first = group[0];
+    const states: CardState[] = group.map(({ id, stamps, target, status, createdAt }) => ({ id, stamps, target, status, createdAt }));
+    const newestCard = group[group.length - 1].createdAt;
+    return {
+      businessId: first.businessId,
+      businessName: first.businessName,
+      category: first.category,
+      stampName: first.stampName,
+      rewardTextRo: first.rewardTextRo,
+      rewardTextRu: first.rewardTextRu,
+      progress: summarize(states, first.stampsRequired),
+      lastStampAt: lastByBusiness.get(first.businessId) ?? newestCard,
+    };
+  });
+
+  const ready = (e: { progress: { readyRewards: number } }) => (e.progress.readyRewards > 0 ? 0 : 1);
+  entries.sort(
+    (x, y) =>
+      ready(x) - ready(y) ||
+      y.lastStampAt.getTime() - x.lastStampAt.getTime() ||
+      (x.businessName < y.businessName ? -1 : x.businessName > y.businessName ? 1 : 0) ||
+      (x.businessId < y.businessId ? -1 : 1),
+  );
+  return entries.map((e) => ({ ...e, lastStampAt: e.lastStampAt.toISOString() }));
+}
+
 export function registerMeRoutes(app: FastifyInstance): void {
   app.get('/me', async (req) => buildMe(app, await requireUser(req)));
+
+  app.get('/me/cards', async (req) => buildMyCards(app, (await requireUser(req)).id));
 
   app.patch('/me', async (req) => {
     const user = await requireUser(req);

@@ -115,6 +115,18 @@ export const progressSchema = z.object({
 });
 export type Progress = z.infer<typeof progressSchema>;
 
+export const myCardSchema = z.object({
+  businessId: z.string(),
+  businessName: z.string(),
+  category: z.string(),
+  stampName: z.string(),
+  rewardTextRo: z.string(),
+  rewardTextRu: z.string(),
+  progress: progressSchema,
+  lastStampAt: z.string(),
+});
+export type MyCard = z.infer<typeof myCardSchema>;
+
 /** Exactly one of `qr` (the scanned text) or `phone` (any local or E.164 form). */
 export const lookupBody = z.union([
   z.strictObject({ qr: z.string().max(512) }),
