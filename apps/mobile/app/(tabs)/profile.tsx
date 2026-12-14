@@ -36,7 +36,7 @@ function confirm(title: string, body: string, action: string, cancel: string, on
 export default function ProfileScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { me, refresh, signOut } = useSession();
+  const { me, refresh, setQr, signOut } = useSession();
   const [regenerating, setRegenerating] = useState(false);
   const [qrStatus, setQrStatus] = useState<QrStatus>(null);
   const [leaving, setLeaving] = useState(false);
@@ -45,18 +45,15 @@ export default function ProfileScreen() {
     setRegenerating(true);
     setQrStatus(null);
     try {
-      await api<QrRegenerateResponse>('/me/qr/regenerate', { method: 'POST' });
-    } catch (e) {
-      setQrStatus({ tone: 'danger', message: errorMessage(e instanceof ApiError ? e.code : 'generic') });
-      setRegenerating(false);
-      return;
-    }
-    try {
-      await refresh();
+      const { qr } = await api<QrRegenerateResponse>('/me/qr/regenerate', { method: 'POST' });
+      setQr(qr); // My cards and the full-screen code switch now; the old code no longer works
       setQrStatus({ tone: 'textMuted', message: t('profile.newQrDone') });
-    } catch {
-      // The new code is live on the server; only showing it failed.
-      setQrStatus({ tone: 'danger', message: t('profile.newQrNotLoaded') });
+      void refresh().catch(() => undefined); // keep the rest of the profile current; the code is already right
+    } catch (e) {
+      // The server may have made the new code and only the answer was lost: reload to pick it up.
+      await refresh().catch(() => undefined);
+      const code = e instanceof ApiError ? e.code : 'generic';
+      setQrStatus({ tone: 'danger', message: code === 'network' ? t('profile.newQrMaybeChanged') : errorMessage(code) });
     }
     setRegenerating(false);
   }

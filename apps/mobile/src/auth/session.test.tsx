@@ -117,3 +117,17 @@ test('after sign-in without a chosen language the profile language is used', asy
   expect(i18n.language).toBe('ru');
   expect(apiMock).not.toHaveBeenCalledWith('/me', expect.objectContaining({ method: 'PATCH' }));
 });
+
+test('setQr shows a new code at once without reloading the profile', async () => {
+  await setToken('tok');
+  apiMock.mockResolvedValue(me('Ion'));
+  await renderSession();
+  await screen.findByText('signedIn|Ion|-');
+  apiMock.mockClear();
+
+  await act(async () => session.setQr('bg1:new'));
+
+  expect(session.me?.user.qr).toBe('bg1:new');
+  expect(session.me?.user.firstName).toBe('Ion');
+  expect(apiMock).not.toHaveBeenCalled();
+});

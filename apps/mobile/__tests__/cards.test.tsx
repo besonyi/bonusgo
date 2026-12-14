@@ -209,6 +209,68 @@ test('regenerating asks first and then shows the new code', async () => {
   expect((await screen.findByTestId('my-qr')).props.value).toBe('bg1:second-code');
 });
 
+test('a regenerate whose answer is lost reloads the profile and says the code may have changed', async () => {
+  let qr = 'bg1:first-code';
+  const calls = mockApi({
+    '/me': () => me(qr),
+    '/me/cards': [],
+    '/me/qr/regenerate': () => {
+      qr = 'bg1:second-code'; // the server did regenerate; the answer never arrives
+      throw new ApiError('network');
+    },
+  });
+  await renderApp('/profile');
+
+  await fireEvent.press(await screen.findByRole('button', { name: ro.profile.newQr }));
+  const profileLoads = calls.filter((c) => c.path === '/me').length;
+  await confirmLastAlert();
+
+  expect(await screen.findByText(ro.profile.newQrMaybeChanged)).toBeOnTheScreen();
+  expect(calls.filter((c) => c.path === '/me').length).toBe(profileLoads + 1);
+  await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${ro.tabs.cards}`) }));
+  expect((await screen.findByTestId('my-qr')).props.value).toBe('bg1:second-code');
+});
+
+test('a regenerate that is refused by the server shows the reason and keeps the code', async () => {
+  mockApi({
+    '/me/cards': [],
+    '/me/qr/regenerate': () => {
+      throw new ApiError('internal');
+    },
+  });
+  await renderApp('/profile');
+
+  await fireEvent.press(await screen.findByRole('button', { name: ro.profile.newQr }));
+  await confirmLastAlert();
+
+  expect(await screen.findByText(ro.errors.internal)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${ro.tabs.cards}`) }));
+  expect((await screen.findByTestId('my-qr')).props.value).toBe('bg1:first-code');
+});
+
+test('a new code shows at once even when reloading the profile fails', async () => {
+  let profileUp = true;
+  mockApi({
+    '/me': () => {
+      if (!profileUp) throw new ApiError('network');
+      return me('bg1:first-code');
+    },
+    '/me/cards': [],
+    '/me/qr/regenerate': () => {
+      profileUp = false;
+      return { qr: 'bg1:second-code' };
+    },
+  });
+  await renderApp('/profile');
+
+  await fireEvent.press(await screen.findByRole('button', { name: ro.profile.newQr }));
+  await confirmLastAlert();
+
+  expect(await screen.findByText(ro.profile.newQrDone)).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${ro.tabs.cards}`) }));
+  expect((await screen.findByTestId('my-qr')).props.value).toBe('bg1:second-code');
+});
+
 test('profile shows the name and phone; log out asks first', async () => {
   const calls = mockApi({ '/me/cards': [], '/auth/logout': undefined });
   await renderApp('/profile');
@@ -223,6 +285,66 @@ test('profile shows the name and phone; log out asks first', async () => {
 
   await act(async () => {});
   expect(calls).toContainEqual({ path: '/auth/logout', method: 'POST' });
+});
+
+describe('full-screen QR', () => {
+  /** react-native's jest preset makes addEventListener a jest.fn returning { remove }; emit like a real emitter. */
+  const addListener = jest.mocked(AppState.addEventListener);
+  function emitAppState(state: AppStateStatus) {
+    addListener.mock.calls.forEach(([type, listener], i) => {
+      const { remove } = addListener.mock.results[i].value as { remove: jest.Mock };
+      if (type === 'change' && remove.mock.calls.length === 0) listener(state);
+    });
+  }
+
+  beforeEach(() => {
+    jest.mocked(Brightness.getBrightnessAsync).mockResolvedValue(0.3);
+    jest.mocked(Brightness.setBrightnessAsync).mockResolvedValue(undefined);
+    jest.mocked(useKeepAwake).mockClear();
+    addListener.mockClear(); // keeps the preset implementation
+  });
+
+  test('opens from My cards with the code, full brightness and the screen kept awake', async () => {
+    mockApi({ '/me/cards': [] });
+    await renderApp();
+
+    await fireEvent.press(await screen.findByRole('button', { name: ro.cards.showQr }));
+
+    expect(await screen.findByTestId('full-qr')).toBeOnTheScreen();
+    expect(screen.getByTestId('full-qr').props.value).toBe(me().user.qr);
+    expect(screen).toHavePathname('/qr');
+    await act(async () => {});
+    expect(Brightness.setBrightnessAsync).toHaveBeenLastCalledWith(1);
+    expect(useKeepAwake).toHaveBeenCalled();
+  });
+
+  test('restores the brightness in the background and on close', async () => {
+    mockApi({ '/me/cards': [] });
+    await renderApp('/qr');
+    expect(await screen.findByTestId('full-qr')).toBeOnTheScreen();
+    await act(async () => {});
+    expect(Brightness.setBrightnessAsync).toHaveBeenLastCalledWith(1);
+
+    await act(async () => emitAppState('background'));
+    expect(Brightness.setBrightnessAsync).toHaveBeenLastCalledWith(0.3);
+    await act(async () => emitAppState('active'));
+    expect(Brightness.setBrightnessAsync).toHaveBeenLastCalledWith(1);
+
+    await fireEvent.press(screen.getByRole('button', { name: ro.qr.close }));
+    await act(async () => {});
+    expect(Brightness.setBrightnessAsync).toHaveBeenLastCalledWith(0.3);
+  });
+
+  test('still shows the code when brightness cannot be changed', async () => {
+    jest.mocked(Brightness.getBrightnessAsync).mockRejectedValue(new Error('no permission'));
+    jest.mocked(Brightness.setBrightnessAsync).mockRejectedValue(new Error('no permission'));
+    mockApi({ '/me/cards': [] });
+    await renderApp('/qr');
+
+    expect(await screen.findByTestId('full-qr')).toBeOnTheScreen();
+    await act(async () => {});
+    expect(screen.getByText('Ion')).toBeOnTheScreen();
+  });
 });
 
 test('worst-case data renders in full: long names and rewards, 1/2, 19/20, 12 ready, 30 cards', async () => {
@@ -247,62 +369,4 @@ test('worst-case data renders in full: long names and rewards, 1/2, 19/20, 12 re
   // Nothing user-facing is cut short with an ellipsis.
   const texts = within(screen.getByTestId('cards-list')).getAllByText(/./, { includeHiddenElements: true });
   expect(texts.filter((text) => text.props.numberOfLines !== undefined)).toEqual([]);
-});
-
-describe('full-screen QR', () => {
-  let appStateListener: ((state: AppStateStatus) => void) | undefined;
-
-  beforeEach(() => {
-    jest.mocked(Brightness.getBrightnessAsync).mockResolvedValue(0.3);
-    jest.mocked(Brightness.setBrightnessAsync).mockResolvedValue(undefined);
-    jest.mocked(useKeepAwake).mockClear();
-    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
-      appStateListener = listener as (state: AppStateStatus) => void;
-      return { remove: jest.fn() } as never;
-    });
-  });
-
-  afterEach(() => jest.mocked(AppState.addEventListener).mockRestore());
-
-  test('opens from My cards with the code, full brightness and the screen kept awake', async () => {
-    mockApi({ '/me/cards': [] });
-    await renderApp();
-
-    await fireEvent.press(await screen.findByRole('button', { name: ro.cards.showQr }));
-
-    expect(await screen.findByTestId('full-qr')).toBeOnTheScreen();
-    expect(screen.getByTestId('full-qr').props.value).toBe(me().user.qr);
-    expect(screen).toHavePathname('/qr');
-    await act(async () => {});
-    expect(Brightness.setBrightnessAsync).toHaveBeenLastCalledWith(1);
-    expect(useKeepAwake).toHaveBeenCalled();
-  });
-
-  test('restores the brightness in the background and on close', async () => {
-    mockApi({ '/me/cards': [] });
-    await renderApp('/qr');
-    expect(await screen.findByTestId('full-qr')).toBeOnTheScreen();
-    await act(async () => {});
-    expect(Brightness.setBrightnessAsync).toHaveBeenLastCalledWith(1);
-
-    await act(async () => appStateListener?.('background'));
-    expect(Brightness.setBrightnessAsync).toHaveBeenLastCalledWith(0.3);
-    await act(async () => appStateListener?.('active'));
-    expect(Brightness.setBrightnessAsync).toHaveBeenLastCalledWith(1);
-
-    await fireEvent.press(screen.getByRole('button', { name: ro.qr.close }));
-    await act(async () => {});
-    expect(Brightness.setBrightnessAsync).toHaveBeenLastCalledWith(0.3);
-  });
-
-  test('still shows the code when brightness cannot be changed', async () => {
-    jest.mocked(Brightness.getBrightnessAsync).mockRejectedValue(new Error('no permission'));
-    jest.mocked(Brightness.setBrightnessAsync).mockRejectedValue(new Error('no permission'));
-    mockApi({ '/me/cards': [] });
-    await renderApp('/qr');
-
-    expect(await screen.findByTestId('full-qr')).toBeOnTheScreen();
-    await act(async () => {});
-    expect(screen.getByText('Ion')).toBeOnTheScreen();
-  });
 });

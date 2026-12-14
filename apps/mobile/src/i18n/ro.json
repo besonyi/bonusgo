@@ -71,7 +71,7 @@
     "newQrConfirmBody": "Codul vechi nu va mai funcționa. Ștampilele și recompensele tale rămân neschimbate.",
     "newQrConfirm": "Generează",
     "newQrDone": "Gata, ai un cod QR nou.",
-    "newQrNotLoaded": "Codul QR a fost schimbat, dar nu am putut încărca codul nou. Trage în jos lista de carduri ca să-l actualizezi.",
+    "newQrMaybeChanged": "Nu am primit răspunsul, așa că e posibil să ai deja un cod QR nou. Verifică internetul: pe „Cardurile mele” vezi mereu codul valabil.",
     "logout": "Ieși din cont",
     "logoutConfirmTitle": "Ieși din cont?",
     "logoutConfirmBody": "Ca să intri din nou, îți trimitem un cod prin SMS.",

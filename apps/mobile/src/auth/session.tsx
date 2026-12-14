@@ -14,6 +14,8 @@ export type Session = {
   signIn(token: string): Promise<void>;
   signOut(): Promise<void>;
   refresh(): Promise<void>;
+  /** Shows a just-issued QR code at once (the regenerate answer), without waiting for /me. */
+  setQr(qr: string): void;
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -83,7 +85,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(() => load({ syncLanguage: false }), [load]);
 
-  const value = useMemo<Session>(() => ({ ...state, signIn, signOut, refresh }), [state, signIn, signOut, refresh]);
+  const setQr = useCallback(
+    (qr: string) => {
+      const me = meRef.current;
+      if (me) setState({ status: statusFor(me), me: { ...me, user: { ...me.user, qr } }, startupError: null });
+    },
+    [setState],
+  );
+
+  const value = useMemo<Session>(
+    () => ({ ...state, signIn, signOut, refresh, setQr }),
+    [state, signIn, signOut, refresh, setQr],
+  );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
