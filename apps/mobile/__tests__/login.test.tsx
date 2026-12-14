@@ -238,3 +238,19 @@ test('the six-digit field caps font scaling so six digits fit at 320 dp', async 
   expect(field.props.maxFontSizeMultiplier).toBeGreaterThan(0);
   expect(field.props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.4);
 });
+
+test('a verify answer without a token is an error, not a sign-in', async () => {
+  const calls = fakeApi();
+  await renderApp();
+
+  await enterPhone('069123456');
+  apiMock.mockImplementationOnce(async (path, init) => {
+    calls.push({ path, method: init?.method ?? 'GET', body: init?.body });
+    return { isNewUser: true };
+  });
+  await fireEvent.changeText(await screen.findByLabelText(ro.code.label), '123456');
+
+  expect(await screen.findByText(ro.errors.generic)).toBeOnTheScreen();
+  expect(screen).toHavePathname('/code');
+  expect(calls.map((c) => c.path)).toEqual(['/auth/request-code', '/auth/verify']);
+});

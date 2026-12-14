@@ -57,7 +57,7 @@ function parse(text: string): unknown {
 
 /**
  * Calls the API with the session cookie. The cookie is httpOnly: this code never sees the
- * session token, and the token that /auth/verify also returns is ignored.
+ * session token (/auth/verify returns none to the web client).
  */
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };

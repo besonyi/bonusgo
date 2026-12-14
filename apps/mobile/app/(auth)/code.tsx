@@ -74,6 +74,8 @@ export default function CodeScreen() {
         method: 'POST',
         body: { phone, code: full, client: 'app' },
       });
+      // The app client always gets a token; without one there is no session to sign in with.
+      if (!token) throw new ApiError('generic');
       // The session now loads the profile and the navigator moves on from this screen.
       await signIn(token);
     } catch (e) {

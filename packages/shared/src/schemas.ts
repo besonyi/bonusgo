@@ -9,7 +9,8 @@ export const verifyCodeBody = z.object({
 export type VerifyCodeBody = z.infer<typeof verifyCodeBody>;
 
 export const verifyCodeResponse = z.object({
-  token: z.string(),
+  /** The session token, for `client: 'app'` only; the web client gets it solely as an httpOnly cookie. */
+  token: z.string().optional(),
   isNewUser: z.boolean(),
 });
 export type VerifyCodeResponse = z.infer<typeof verifyCodeResponse>;

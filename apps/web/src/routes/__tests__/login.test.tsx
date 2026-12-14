@@ -12,7 +12,7 @@ test('a visitor without a session is sent to the login page', async () => {
   expect(location()).toBe('/login');
 });
 
-test('logs in with phone and code as the web client and never keeps the token', async () => {
+test('logs in with phone and code as the web client and never keeps the code', async () => {
   let signedIn = false;
   const server = fakeApi({
     'GET /me': () =>
@@ -22,7 +22,8 @@ test('logs in with phone and code as the web client and never keeps the token', 
     'POST /auth/request-code': { status: 204 },
     'POST /auth/verify': () => {
       signedIn = true;
-      return { status: 200, body: { token: 'secret-session-token', isNewUser: false } };
+      // The session comes as an httpOnly cookie; the web client gets no token in the body.
+      return { status: 200, body: { isNewUser: false } };
     },
     'GET /businesses/b1/program': { status: 404, body: { error: 'no_program' } },
   });
@@ -41,7 +42,6 @@ test('logs in with phone and code as the web client and never keeps the token', 
   expect(request.headers['X-Device-Id']).toBe(verify.headers['X-Device-Id']);
   expect(verify.credentials).toBe('include');
   const stored = Object.keys(localStorage).map((key) => localStorage.getItem(key)).join(' ');
-  expect(stored).not.toContain('secret-session-token');
   expect(stored).not.toContain('123456');
 });
 

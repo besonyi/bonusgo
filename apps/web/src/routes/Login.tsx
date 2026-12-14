@@ -112,7 +112,7 @@ function CodeStep({ phone, onChangeNumber }: { phone: string; onChangeNumber: ()
     setVerifying(true);
     setError(null);
     try {
-      // The session arrives as an httpOnly cookie; the token in the body is deliberately ignored.
+      // The session arrives as an httpOnly cookie, its only copy; the body carries no token.
       await api('/auth/verify', { method: 'POST', body: { phone, code: full, client: 'web' } });
       queryClient.removeQueries();
       void navigate('/', { replace: true });

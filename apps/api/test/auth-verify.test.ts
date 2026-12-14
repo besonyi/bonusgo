@@ -207,10 +207,12 @@ describe('web client', () => {
     return { res, cookie };
   };
 
-  test('gets a bg_session cookie that works for GET', async () => {
+  test('gets a bg_session cookie that works for GET, and no token in the body', async () => {
     const { res, cookie } = await webLogin();
+    // The httpOnly cookie is the only copy of the session token.
+    expect(res.json()).toEqual({ isNewUser: true });
     expect(cookie).toMatchObject({
-      value: res.json().token,
+      value: expect.stringMatching(/^[\w-]{43}$/),
       httpOnly: true,
       secure: true,
       sameSite: 'Lax',
@@ -221,9 +223,10 @@ describe('web client', () => {
     expect(me.statusCode).toBe(200);
   });
 
-  test('app client gets no cookie', async () => {
+  test('app client gets the token in the body and no cookie', async () => {
     await t.req('069123456');
     const res = await verify('069123456', t.sms.sent[0].code);
+    expect(res.json()).toEqual({ token: expect.stringMatching(/^[\w-]{43}$/), isNewUser: true });
     expect(res.cookies).toHaveLength(0);
   });
 
@@ -244,8 +247,8 @@ describe('web client', () => {
   });
 
   test('a Bearer request needs no Origin', async () => {
-    const { res } = await webLogin();
-    expect((await call(t.app, 'POST', '/me/qr/regenerate', { token: res.json().token })).statusCode).toBe(200);
+    const { cookie } = await webLogin();
+    expect((await call(t.app, 'POST', '/me/qr/regenerate', { token: cookie.value })).statusCode).toBe(200);
   });
 
   test('logout clears the cookie and revokes', async () => {

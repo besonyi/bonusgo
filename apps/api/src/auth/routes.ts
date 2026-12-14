@@ -19,11 +19,13 @@ export function registerAuthRoutes(app: FastifyInstance): void {
   app.post('/auth/verify', async (req, reply) => {
     const { phone, code, client } = verifyCodeBody.parse(req.body);
     const deviceId = deviceHeader.parse(req.headers)['x-device-id'];
-    const result = await verifyCode(app.deps, { phone, code, deviceId });
+    const { token, isNewUser } = await verifyCode(app.deps, { phone, code, deviceId });
     if (client === 'web') {
-      reply.setCookie(SESSION_COOKIE, result.token, sessionCookieOptions(app.deps.config.sessionDays));
+      // The httpOnly cookie is the only copy: script on the page never sees the token.
+      reply.setCookie(SESSION_COOKIE, token, sessionCookieOptions(app.deps.config.sessionDays));
+      return reply.send({ isNewUser } satisfies VerifyCodeResponse);
     }
-    return reply.send(result satisfies VerifyCodeResponse);
+    return reply.send({ token, isNewUser } satisfies VerifyCodeResponse);
   });
 
   app.post('/auth/logout', async (req, reply) => {

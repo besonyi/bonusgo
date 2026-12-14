@@ -191,6 +191,7 @@ async function login(c, phoneNumber) {
   expectStatus(c, 200, `${c.kind} client logged in with the code from the API log`);
   c.token = c.last.json.token;
   if (c.kind === 'web') {
+    if ('token' in c.last.json) fail(c, 'the web client should get no session token in the body');
     const cookie = c.last.setCookie.find((s) => s.startsWith('bg_session='));
     if (!cookie) fail(c, 'the web client should receive a session cookie');
     c.token = cookie.split(';')[0].slice('bg_session='.length);
