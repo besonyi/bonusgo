@@ -106,6 +106,11 @@ Rough home screen (the first build; the designed look is in §9):
 - The QR content is an opaque, unguessable token, never the phone number or an internal sequential ID. The customer can regenerate it from the app (for example if a screenshot leaked). Regenerating invalidates the old token and updates the wallet passes.
 - **Apple Wallet pass** (store card style) and **Google Wallet pass** (loyalty or generic) show the product logo, the customer's first name, the QR code, and a summary line such as "3 rewards ready" or "5 active cards". The passes update automatically when stamps change, through Apple's pass update service and the Google Wallet API.
 - The same QR is always visible in the app, so the wallet is optional.
+- **Member code** *(owner decided, 2026-12-15)*: each customer also has a six-digit code written `482-177`, shown under the QR in the app, on the member card and on the wallet passes. Staff type it when the QR won't scan (a cracked screen, low brightness, a camera that won't focus), and the customer can say it aloud instead of their phone number.
+  - The code is unique among active customers and is random, never derived from the phone number or the QR token. Codes that look easy (`000-000`, `123-456`, one digit repeated) are not issued *(builder's call)*.
+  - Regenerating the QR also gives a new code, and the old one stops working.
+  - Six digits allow about a million codes, enough for Moldova. If active customers ever pass about 300 000, codes grow to eight digits for new customers *(builder's call)*.
+  - A six-digit code can be guessed, unlike the QR token. So typing a code only finds the customer: the screen shows the first name and last initial, and staff confirm before anything is recorded. Code lookups share the phone-lookup limit of 30 per staff member per hour, and every lookup is logged *(builder's call)*.
 
 ### 6.3 Reward programmes (business side)
 
@@ -135,7 +140,7 @@ One point is worth one leu at that business *(builder's call)*. Points are whole
 **Switching a programme off:** customers stop earning in it. What they have already earned (a ready reward, an earned discount, a points balance) stays usable until used or, for a discount, until it ends *(builder's call)*.
 
 **Flow at the business:**
-1. Staff open the app's **Scan** tab (or the dashboard's scan page as a fallback) and scan the customer's QR (from the wallet or the app). Staff can also look up a customer by phone number if the scan fails.
+1. Staff open the app's **Scan** tab (or the dashboard's scan page as a fallback) and scan the customer's QR (from the wallet or the app). If the scan fails, staff type the customer's member code (§6.2), or look the customer up by phone number.
 2. The screen shows the customer's first name and their progress in each programme the business runs, and whether a reward is ready.
 3. **Stamps:** staff tap **+1**, or pick +2…+5 for several items in one purchase (maximum 5 per scan), then confirm.
 4. **Discount card or points:** staff type the **bill amount**. The screen shows the discount taken off and the amount to collect, then staff confirm. This records a **purchase**. If the customer wants to pay with points, staff tap that and the screen takes them off the amount to collect (up to the balance and up to the bill).
@@ -161,11 +166,11 @@ The amount is whatever staff type; there is no link to the cash register (§3). 
 
 **Roles:**
 - **Owner:** everything, including managing staff and the reward programmes.
-- **Staff:** scan, stamp, record a purchase, redeem and look up customers only.
+- **Staff:** scan, stamp, record a purchase, redeem and look up customers (by QR, member code or phone) only.
 
 *(Builder's call)* **There is one account per person, identified by phone number, and roles attach to it.** The same person can be a customer and also owner or staff at one or more businesses. Owners and staff log in to the dashboard and the app with their phone number and an SMS code, the same identity as the customer app. Staff are invited by phone number, and the invite is accepted on first login. **Staff can't stamp, record a purchase for or redeem their own customer card** at a business where they work.
 
-**Staff mode in the app** *(owner decided, 2026-12-14)*: anyone with an owner or staff role at an approved business gets a **Scan** tab in the mobile app. It uses the native camera and runs the flow in §6.3: scan, stamp, record a purchase, redeem, undo, and phone-number lookup. A person with roles at several businesses picks the business (and location) once, and the app remembers it. Everything else on the business side stays in the web dashboard.
+**Staff mode in the app** *(owner decided, 2026-12-14)*: anyone with an owner or staff role at an approved business gets a **Scan** tab in the mobile app. It uses the native camera and runs the flow in §6.3: scan, stamp, record a purchase, redeem, undo, and lookup by member code or phone number. A person with roles at several businesses picks the business (and location) once, and the app remembers it. Everything else on the business side stays in the web dashboard.
 
 **Pages:**
 - **Scan:** a fallback for a shop tablet or computer, with a big camera view. The app's Scan tab is the main way to stamp.

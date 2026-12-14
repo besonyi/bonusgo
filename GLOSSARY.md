@@ -3,6 +3,9 @@
 **Member card**
 The customer's single identity card in the app. It carries the customer's QR code, which is the same at every business.
 
+**Member code**
+A six-digit code, written like 482-177, that identifies the same customer as their member card's QR code. Staff type it when the QR can't be scanned. It changes whenever the QR is regenerated.
+
 **Business**
 A shop or service provider that runs reward programmes. It has one category and one ink colour.
 
