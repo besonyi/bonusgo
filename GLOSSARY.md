@@ -65,3 +65,6 @@ An announcement a business writes about what it has on now, with dates. Customer
 
 **Business profile**
 What a business shows about itself: its logo, cover photo, description, address, hours, contacts and hot offers.
+
+**Card design**
+The look a customer chooses for their member card. It shows in the app and on the wallet passes.
