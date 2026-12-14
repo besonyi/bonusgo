@@ -1,10 +1,13 @@
+import cookie from '@fastify/cookie';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { registerAuthRoutes } from './auth/routes';
 import type { AdminAlerter, SmsProvider } from './auth/sms';
 import type { Clock } from './clock';
 import type { Config } from './config';
 import type { Db } from './db/client';
+import { registerSessionCookieRefresh } from './http/auth';
 import { registerErrorHandling } from './http/errors';
+import { registerMeRoutes } from './me/routes';
 
 export interface AppDeps {
   db: Db;
@@ -20,10 +23,13 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   const app = Fastify({ logger: deps.logger ?? false, trustProxy: deps.config.trustProxy });
   registerErrorHandling(app);
   app.decorate('deps', deps);
+  app.register(cookie);
+  registerSessionCookieRefresh(app);
 
   app.get('/health', async () => ({ ok: true }));
 
   registerAuthRoutes(app);
+  registerMeRoutes(app);
 
   return app;
 }

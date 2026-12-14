@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { getTableName, sql } from 'drizzle-orm';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { buildApp } from '../src/app';
@@ -82,4 +83,77 @@ export async function createTestApp(overrides: Partial<Config> = {}): Promise<{
       remoteAddress: opts.ip ?? '10.0.0.1',
     });
   return { app, db, clock, sms, alerter, req };
+}
+
+let loginCounter = 0;
+
+export function call(
+  app: FastifyInstance,
+  method: 'GET' | 'POST' | 'PATCH',
+  url: string,
+  opts: { token?: string; payload?: unknown; headers?: Record<string, string> } = {},
+): Promise<LightMyRequestResponse> {
+  return app.inject({
+    method,
+    url,
+    payload: opts.payload as object | undefined,
+    headers: {
+      ...(opts.token ? { authorization: `Bearer ${opts.token}` } : {}),
+      ...opts.headers,
+    },
+  });
+}
+
+export function verifyCode(
+  app: FastifyInstance,
+  phone: string,
+  code: string,
+  opts: { client?: 'app' | 'web'; device?: string } = {},
+): Promise<LightMyRequestResponse> {
+  return app.inject({
+    method: 'POST',
+    url: '/auth/verify',
+    payload: { phone, code, client: opts.client ?? 'app' },
+    headers: { 'x-device-id': opts.device ?? DEFAULT_DEVICE },
+    remoteAddress: '10.0.0.1',
+  });
+}
+
+/**
+ * Logs a user in through request-code and verify, then sets the name. Every call uses its
+ * own device id and IP so it never trips the SMS limits of other tests in the same file.
+ */
+export async function loginAs(
+  app: FastifyInstance,
+  phone: string,
+  firstName?: string,
+): Promise<{ token: string; userId: string }> {
+  const n = ++loginCounter;
+  const device = randomUUID();
+  const ip = `10.${(n >> 16) & 255}.${(n >> 8) & 255}.${n & 255}`;
+  const res = await app.inject({
+    method: 'POST',
+    url: '/auth/request-code',
+    payload: { phone },
+    headers: { 'x-device-id': device },
+    remoteAddress: ip,
+  });
+  if (res.statusCode !== 204) throw new Error(`request-code failed: ${res.body}`);
+  const sms = (app.deps.sms as FakeSms).sent;
+  const code = sms[sms.length - 1].code;
+  const verified = await app.inject({
+    method: 'POST',
+    url: '/auth/verify',
+    payload: { phone, code, client: 'app' },
+    headers: { 'x-device-id': device },
+    remoteAddress: ip,
+  });
+  if (verified.statusCode !== 200) throw new Error(`verify failed: ${verified.body}`);
+  const { token } = verified.json();
+  if (firstName) {
+    const patched = await call(app, 'PATCH', '/me', { token, payload: { firstName } });
+    if (patched.statusCode !== 200) throw new Error(`PATCH /me failed: ${patched.body}`);
+  }
+  const me = await call(app, 'GET', '/me', { token });
+  return { token, userId: me.json().user.id };
 }
