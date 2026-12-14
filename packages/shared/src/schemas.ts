@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LOCALES } from './constants';
+import { BUSINESS_STATUSES, CATEGORIES, CITIES, LOCALES, MEMBERSHIP_ROLES } from './constants';
 
 export const verifyCodeBody = z.object({
   phone: z.string().max(64),
@@ -34,8 +34,8 @@ export const meResponse = z.object({
     z.object({
       businessId: z.string(),
       businessName: z.string(),
-      businessStatus: z.enum(['pending', 'approved', 'rejected', 'suspended']),
-      role: z.enum(['owner', 'staff']),
+      businessStatus: z.enum(BUSINESS_STATUSES),
+      role: z.enum(MEMBERSHIP_ROLES),
       locations: z.array(z.object({ id: z.string(), address: z.string() })),
     }),
   ),
@@ -45,3 +45,56 @@ export type MeResponse = z.infer<typeof meResponse>;
 
 export const qrRegenerateResponse = z.object({ qr: z.string() });
 export type QrRegenerateResponse = z.infer<typeof qrRegenerateResponse>;
+
+export const businessStatus = z.enum(BUSINESS_STATUSES);
+export type BusinessStatus = z.infer<typeof businessStatus>;
+export const membershipRole = z.enum(MEMBERSHIP_ROLES);
+export type MembershipRole = z.infer<typeof membershipRole>;
+
+export const signUpBusinessBody = z.object({
+  name: z.string().trim().min(2).max(80),
+  category: z.enum(CATEGORIES),
+  city: z.enum(CITIES),
+  ownerName: z.string().trim().min(1).max(80),
+  email: z.email(),
+  address: z.string().trim().min(3).max(200),
+});
+export type SignUpBusinessBody = z.infer<typeof signUpBusinessBody>;
+
+export const businessResponse = z.object({
+  id: z.string(),
+  name: z.string(),
+  category: z.string(),
+  city: z.string(),
+  status: businessStatus,
+  plan: z.string(),
+});
+export type Business = z.infer<typeof businessResponse>;
+
+export const businessDetailResponse = businessResponse.extend({
+  locations: z.array(z.object({ id: z.string(), address: z.string() })),
+});
+export type BusinessDetail = z.infer<typeof businessDetailResponse>;
+
+export const staffMemberResponse = z.object({
+  id: z.string(),
+  phone: z.string(),
+  firstName: z.string().nullable(),
+  role: membershipRole,
+  accepted: z.boolean(),
+});
+export type StaffMember = z.infer<typeof staffMemberResponse>;
+
+export const inviteStaffBody = z.object({ phone: z.string().max(64) });
+export type InviteStaffBody = z.infer<typeof inviteStaffBody>;
+
+export const adminBusinessesQuery = z.object({ status: businessStatus.optional() });
+export type AdminBusinessesQuery = z.infer<typeof adminBusinessesQuery>;
+
+export const adminBusinessResponse = businessResponse.extend({
+  ownerName: z.string(),
+  email: z.string(),
+  ownerPhone: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type AdminBusiness = z.infer<typeof adminBusinessResponse>;

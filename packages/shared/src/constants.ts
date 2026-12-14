@@ -12,3 +12,6 @@ export const LIMITS = {
 } as const;
 
 export const QR_PREFIX = 'bg1:';
+
+export const BUSINESS_STATUSES = ['pending', 'approved', 'rejected', 'suspended'] as const;
+export const MEMBERSHIP_ROLES = ['owner', 'staff'] as const;

@@ -1,5 +1,8 @@
+import type { MembershipRole } from '@bonusgo/shared';
+import { and, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { users } from '../db/schema';
+import { z } from 'zod';
+import { memberships, type users } from '../db/schema';
 import { findSession } from '../auth/sessions';
 import { AppError } from './errors';
 
@@ -69,4 +72,44 @@ declare module 'fastify' {
   interface FastifyRequest {
     refreshSessionCookie?: string;
   }
+}
+
+const uuidSchema = z.uuid();
+
+/** Route parameters that are not UUIDs can match nothing: 404, never a database error. */
+export function parseUuidParam(value: unknown): string {
+  const parsed = uuidSchema.safeParse(value);
+  if (!parsed.success) throw new AppError(404, 'not_found');
+  return parsed.data;
+}
+
+/** The user must hold an accepted, non-removed membership of the business with one of the roles. */
+export async function requireMember(
+  request: FastifyRequest,
+  businessId: string,
+  roles: MembershipRole[],
+): Promise<{ user: User; role: MembershipRole }> {
+  const user = await requireUser(request);
+  const id = parseUuidParam(businessId);
+  const rows = await request.server.deps.db
+    .select({ role: memberships.role })
+    .from(memberships)
+    .where(
+      and(
+        eq(memberships.businessId, id),
+        eq(memberships.userId, user.id),
+        isNull(memberships.removedAt),
+        isNotNull(memberships.acceptedAt),
+        inArray(memberships.role, roles),
+      ),
+    )
+    .limit(1);
+  if (rows.length === 0) throw new AppError(403, 'forbidden');
+  return { user, role: rows[0].role };
+}
+
+export async function requireAdmin(request: FastifyRequest): Promise<User> {
+  const user = await requireUser(request);
+  if (!request.server.deps.config.platformAdminPhones.includes(user.phone)) throw new AppError(403, 'forbidden');
+  return user;
 }

@@ -35,12 +35,14 @@ export class FakeAlerter implements AdminAlerter {
 const testUrl =
   process.env.TEST_DATABASE_URL ?? 'postgres://bonusgo:bonusgo@127.0.0.1:5432/bonusgo_test';
 
+export const TEST_ADMIN_PHONE = '+37369990000';
+
 export const testConfig: Config = {
   databaseUrl: testUrl,
   defaultCountry: 'MD',
   smsAllowedPrefixes: ['+373'],
   smsDailyCap: 500,
-  platformAdminPhones: [],
+  platformAdminPhones: [TEST_ADMIN_PHONE],
   webOrigin: 'http://localhost:5173',
   sessionDays: 180,
   trustProxy: false,
@@ -89,7 +91,7 @@ let loginCounter = 0;
 
 export function call(
   app: FastifyInstance,
-  method: 'GET' | 'POST' | 'PATCH',
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
   url: string,
   opts: { token?: string; payload?: unknown; headers?: Record<string, string> } = {},
 ): Promise<LightMyRequestResponse> {
@@ -156,4 +158,41 @@ export async function loginAs(
   }
   const me = await call(app, 'GET', '/me', { token });
   return { token, userId: me.json().user.id };
+}
+
+const adminTokens = new WeakMap<FastifyInstance, Promise<string>>();
+
+/**
+ * Signs a business up and approves it through the real routes. The platform admin is the
+ * test config's admin phone; its login is reused within one app so the phone's SMS limit
+ * is not used up.
+ */
+export async function createApprovedBusiness(
+  app: FastifyInstance,
+  ownerPhone: string,
+): Promise<{ businessId: string; locationId: string; ownerToken: string }> {
+  let admin = adminTokens.get(app);
+  if (!admin) {
+    admin = loginAs(app, TEST_ADMIN_PHONE, 'Admin').then((a) => a.token);
+    adminTokens.set(app, admin);
+  }
+  const { token: ownerToken } = await loginAs(app, ownerPhone, 'Owner');
+  const created = await call(app, 'POST', '/businesses', {
+    token: ownerToken,
+    payload: {
+      name: 'Cafeneaua Test',
+      category: 'coffee',
+      city: 'chisinau',
+      ownerName: 'Owner',
+      email: 'owner@example.com',
+      address: 'Str. Test 1',
+    },
+  });
+  if (created.statusCode !== 201) throw new Error(`sign-up failed: ${created.body}`);
+  const businessId: string = created.json().id;
+  const approved = await call(app, 'POST', `/admin/businesses/${businessId}/approve`, { token: await admin });
+  if (approved.statusCode !== 200) throw new Error(`approve failed: ${approved.body}`);
+  const me = await call(app, 'GET', '/me', { token: ownerToken });
+  const membership = me.json().memberships.find((m: { businessId: string }) => m.businessId === businessId);
+  return { businessId, locationId: membership.locations[0].id, ownerToken };
 }

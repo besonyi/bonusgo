@@ -1,11 +1,13 @@
 import cookie from '@fastify/cookie';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import { registerAdminRoutes } from './admin/routes';
 import { registerAuthRoutes } from './auth/routes';
 import type { AdminAlerter, SmsProvider } from './auth/sms';
 import type { Clock } from './clock';
 import type { Config } from './config';
 import type { Db } from './db/client';
 import { registerSessionCookieRefresh } from './http/auth';
+import { registerBusinessRoutes } from './businesses/routes';
 import { registerErrorHandling } from './http/errors';
 import { registerMeRoutes } from './me/routes';
 
@@ -30,6 +32,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
   registerAuthRoutes(app);
   registerMeRoutes(app);
+  registerBusinessRoutes(app);
+  registerAdminRoutes(app);
 
   return app;
 }

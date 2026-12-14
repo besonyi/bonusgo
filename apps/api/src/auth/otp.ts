@@ -180,7 +180,7 @@ export async function verifyCode(
     await tx
       .update(memberships)
       .set({ userId: user.id, acceptedAt: now })
-      .where(and(eq(memberships.invitedPhone, phone), isNull(memberships.userId)));
+      .where(and(eq(memberships.invitedPhone, phone), isNull(memberships.userId), isNull(memberships.removedAt)));
 
     const token = await createSession(tx, { clock, sessionDays: config.sessionDays }, { userId: user.id, deviceId: input.deviceId });
     return { kind: 'ok', token, isNewUser };
