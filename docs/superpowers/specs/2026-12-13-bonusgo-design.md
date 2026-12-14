@@ -118,13 +118,14 @@ Rough home screen (the first build; the designed look is in §9):
 
 A business runs **programmes**. There are three kinds. The owner switches on the ones they want, **at most one of each kind at the same time**, and sets every number and reward name. Each kind is a fixed rule with free values, so the app can count progress and show it.
 
-**Stamps.** A set number of visits earns a reward. The owner sets:
+**Stamps.** A set number of visits earns a reward. **The Nth visit is the reward** *(owner decided, 2026-12-15)*: with N = 10, the customer pays for 9 coffees, collects 9 stamps, and the 10th coffee is free. The card has N slots and the last one is the reward; it is ready after N − 1 stamps and is used on the next visit, which earns no stamp of its own. Every screen says it the same way: "A 10-a cafea gratuită" / "10-й кофе бесплатно". The owner sets:
 - the name of the stamp ("coffee", "wash", "visit")
-- the number of stamps needed (2–20)
+- the visit that is free, N (2–20), shown on the dashboard as a sentence: "Clientul plătește 9 cafele, a 10-a e gratuită."
+- **what earns a stamp** *(owner decided, 2026-12-15)*: each visit, or each item bought. With "each item", staff set the number of stamps with − / + (1 to 5 per scan, the existing limit); with "each visit", it is one stamp and the − / + is only for corrections.
 - the reward text in Romanian and Russian (anything: a free item, 50% off one visit, a gift)
 - an optional welcome bonus (stamps given on the first visit, 0–2)
 
-Changing the number of stamps needed affects new stamp cards only. Cards already in progress keep their old target until redeemed.
+Changing N affects new stamp cards only. Cards already in progress keep their old target until redeemed.
 
 **Discount card.** A customer's total spend at the business unlocks a percentage discount on later purchases there. The owner sets:
 - one or more **discount levels**, each a total spend and the discount it unlocks ("1 000 MDL → 3%", "5 000 MDL → 5%", "10 000 MDL → 10%"), up to 5 levels, discount 1–50% *(builder's call on the limits)*

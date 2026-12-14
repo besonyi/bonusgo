@@ -19,7 +19,7 @@ Anything a customer gets from a business's programme: a free item from a full st
 A reward rule a business runs. There are three kinds: stamps, discount card and points. A business sets every number and reward name itself and can run at most one programme of each kind at the same time.
 
 **Stamp programme**
-A programme where a set number of stamps earns a reward the business names.
+A programme where a set number of visits earns a reward the business names. The Nth visit is the reward: with ten slots, nine stamps make the card ready and the tenth visit is free. The business decides whether a stamp is given per visit or per item bought.
 
 **Discount card**
 A programme where a customer's total spend at a business unlocks a percentage discount on later purchases there. It can have several discount levels. The business decides how long an earned discount lasts.
@@ -40,7 +40,7 @@ A customer's card for one business in My cards. It shows the customer's progress
 The part of a shop card that shows stamp progress as a grid of slots. The last slot shows the reward.
 
 **Stamp**
-One recorded visit, given by staff. It fills one slot on the stamp card.
+One recorded visit or item, given by staff. It fills one slot on the stamp card.
 
 **Stamp mark**
 The inked picture that fills a slot. Its picture comes from the business's category and its colour is the business's ink colour.

@@ -36,6 +36,9 @@
 8. Member codes exclude one repeated digit, `123456`, `234567`, …, `012345` and the descending runs; unique among all users; up to 10 random tries then 500.
 9. When `validityMonths` changes, existing customers' end dates follow the new value (derived at read time).
 
+10. Stamp rule *(owner decided 2026-12-15)*: the Nth visit is the reward. `stampsRequired` keeps its name and range (2–20) and means N; a card is **ready after N − 1 stamps** (change `applyStamp` in `stamping/engine.ts` and `summarize`; `progress.target` stays N for display, the last slot being the reward). Cards already in progress are migrated so nothing a customer earned is lost: a card whose `stamps ≥ target − 1` becomes `ready`.
+11. Stamps per visit or per item *(owner decided)*: `stamp_programs.stamp_per` `'visit' | 'item'`, default `'visit'`; in `stampsProgramSchema` as `stampPer`. With `'visit'` the staff stepper starts at 1 and is a correction; with `'item'` staff set 1–5.
+
 ## Review Focus
 
 - A bill typed as `450`, `450,5`, `450,50`, `0450` or `450,505` on the staff keypad: the first four are 45000/45050/45050/45000 bani, the last cannot be typed (third decimal refused); a bill over `maxBillMinor` is refused before sending with the ceiling shown. → Task 8 tests.
@@ -209,6 +212,8 @@ expect(lookupBody.safeParse({ code: '482-177' }).success).toBe(true);
   - `undo of a visit after a later visit for the same customer` → 409 `undo_conflict`, wallet unchanged.
   - `two simultaneous visits cannot spend the same points` (fire both with `Promise.all`, balance 84, each uses 84 → one succeeds, one `not_enough_points`).
   - `lookup shows all three parts of the summary and the phone tail`.
+  - `with N = 10 the card is ready after 9 stamps, and redeeming starts a new card` (ruling 10).
+  - `per-item programme accepts 3 stamps in one visit; per-visit programme also accepts a correction of up to 5` (ruling 11).
 - [ ] **Step 2: Run** — fail.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** `pnpm --filter api test && pnpm typecheck` — pass.
