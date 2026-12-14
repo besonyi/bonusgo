@@ -1,0 +1,77 @@
+/*
+ * BonusGo "Compostor" tokens, the same as apps/mobile/src/theme/tokens.ts: ticket paper, one
+ * stamp-pad violet ink, punched holes. Contrast ratios (WCAG) are noted where a pair carries text
+ * or a field edge. Never hard-code a colour elsewhere; use these properties.
+ */
+:root {
+  color-scheme: light dark;
+
+  --background: #f4f2ed; /* ticket paper */
+  --surface: #ffffff;
+  --text: #1c1a22; /* 15.4:1 on background */
+  --text-muted: #5e5a68; /* 6.0:1 on background, 6.6:1 on surface */
+  --border: #857f91; /* field edge, 3.5:1 on background, 3.9:1 on surface */
+  --hairline: #e3dfd8; /* decorative only */
+  --primary: #4e2a9a; /* stamp ink, 9.0:1 on background */
+  --on-primary: #ffffff; /* 9.9:1 */
+  --primary-pressed: #3e1f80;
+  --primary-soft: #ece6f7; /* primary on it 8.1:1 */
+  --danger: #b42318; /* 5.9:1 on background */
+  --danger-soft: #fbe9e7; /* danger on it 5.6:1 */
+  --disabled: #e4e1ea;
+  --on-disabled: #625e6b; /* 4.9:1 */
+  --focus: #4e2a9a;
+
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 0.75rem;
+  --space-lg: 1rem;
+  --space-xl: 1.5rem;
+  --space-xxl: 2rem;
+  --space-xxxl: 3rem;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  --touch: 2.75rem; /* 44 px */
+  --measure: 40rem; /* readable column */
+
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', system-ui, sans-serif;
+  --text-title: 700 1.75rem/2.125rem var(--font); /* 28/34 */
+  --text-heading: 700 1.375rem/1.75rem var(--font); /* 22/28 */
+  --text-body: 400 1.0625rem/1.5rem var(--font); /* 17/24 */
+  --text-body-strong: 600 1.0625rem/1.5rem var(--font);
+  --text-label: 600 0.9375rem/1.25rem var(--font); /* 15/20 */
+  --text-caption: 400 0.875rem/1.25rem var(--font); /* 14/20 */
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --duration: 160ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #15131a;
+    --surface: #1f1c26;
+    --text: #f2eff7; /* 16.2:1 */
+    --text-muted: #aba5b7; /* 7.7:1 */
+    --border: #7a748c; /* 4.1:1 on background */
+    --hairline: #2e2a36;
+    --primary: #b9a3f5;
+    --on-primary: #1a1030; /* 8.3:1 */
+    --primary-pressed: #a58bef;
+    --primary-soft: #2d2543; /* primary on it 6.6:1 */
+    --danger: #ff8a80; /* 8.1:1 */
+    --danger-soft: #3a1f22; /* danger on it 6.6:1 */
+    --disabled: #2a2731;
+    --on-disabled: #9590a1; /* 4.7:1 */
+    --focus: #b9a3f5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration: 0ms;
+  }
+}

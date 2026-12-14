@@ -1,4 +1,5 @@
 import cookie from '@fastify/cookie';
+import cors from '@fastify/cors';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { registerAdminRoutes } from './admin/routes';
 import { registerAuthRoutes } from './auth/routes';
@@ -29,6 +30,14 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.decorate('deps', deps);
   app.decorate('lookupLimiter', createLookupLimiter(deps.clock));
   app.register(cookie);
+  // The web app calls with the session cookie; only its exact origin may read the answers.
+  // The mobile app sends no Origin and is unaffected.
+  app.register(cors, {
+    origin: [deps.config.webOrigin], // a list is matched exactly; a bare string would be sent to everyone
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'X-Device-Id', 'Authorization'],
+  });
   registerSessionCookieRefresh(app);
 
   app.get('/health', async () => ({ ok: true }));
