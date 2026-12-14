@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import { registerAuthRoutes } from './auth/routes';
 import type { AdminAlerter, SmsProvider } from './auth/sms';
 import type { Clock } from './clock';
 import type { Config } from './config';
@@ -16,11 +17,13 @@ export interface AppDeps {
 }
 
 export function buildApp(deps: AppDeps): FastifyInstance {
-  const app = Fastify({ logger: deps.logger ?? false, trustProxy: true });
+  const app = Fastify({ logger: deps.logger ?? false, trustProxy: deps.config.trustProxy });
   registerErrorHandling(app);
   app.decorate('deps', deps);
 
   app.get('/health', async () => ({ ok: true }));
+
+  registerAuthRoutes(app);
 
   return app;
 }

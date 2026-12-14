@@ -1,5 +1,5 @@
 import { getTableName, sql } from 'drizzle-orm';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { buildApp } from '../src/app';
 import type { AdminAlerter, SmsProvider } from '../src/auth/sms';
 import type { Clock } from '../src/clock';
@@ -20,7 +20,7 @@ export class FakeClock implements Clock {
 export class FakeSms implements SmsProvider {
   sent: { phone: string; code: string }[] = [];
   async send(phone: string, text: string): Promise<void> {
-    this.sent.push({ phone, code: text.replace(/\D/g, '') });
+    this.sent.push({ phone, code: /(?<!\d)\d{6}(?!\d)/.exec(text)?.[0] ?? '' });
   }
 }
 
@@ -42,7 +42,10 @@ export const testConfig: Config = {
   platformAdminPhones: [],
   webOrigin: 'http://localhost:5173',
   sessionDays: 180,
+  trustProxy: false,
 };
+
+const DEFAULT_DEVICE = '11111111-1111-4111-8111-111111111111';
 
 const open: FastifyInstance[] = [];
 afterAll(async () => {
@@ -56,6 +59,7 @@ export async function createTestApp(overrides: Partial<Config> = {}): Promise<{
   clock: FakeClock;
   sms: FakeSms;
   alerter: FakeAlerter;
+  req: (phone: string, opts?: { device?: string; ip?: string }) => Promise<LightMyRequestResponse>;
 }> {
   const { db, close } = createDb(testUrl);
   const names = allTables.map((t) => sql.identifier(getTableName(t)));
@@ -69,5 +73,13 @@ export async function createTestApp(overrides: Partial<Config> = {}): Promise<{
     await close();
   });
   await app.ready();
-  return { app, db, clock, sms, alerter };
+  const req = (phone: string, opts: { device?: string; ip?: string } = {}) =>
+    app.inject({
+      method: 'POST',
+      url: '/auth/request-code',
+      payload: { phone },
+      headers: { 'x-device-id': opts.device ?? DEFAULT_DEVICE },
+      remoteAddress: opts.ip ?? '10.0.0.1',
+    });
+  return { app, db, clock, sms, alerter, req };
 }

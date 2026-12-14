@@ -38,6 +38,6 @@ export function registerErrorHandling(app: FastifyInstance): void {
       return reply.status(status).send({ error: 'validation' } satisfies ErrorBody);
     }
     req.log.error(err);
-    return reply.status(500).send({ error: 'internal' });
+    return reply.status(500).send({ error: 'internal' } satisfies ErrorBody);
   });
 }

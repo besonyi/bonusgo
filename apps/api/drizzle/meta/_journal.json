@@ -8,6 +8,13 @@
       "when": 1797206908581,
       "tag": "0000_amazing_raider",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797207130311,
+      "tag": "0001_talented_archangel",
+      "breakpoints": true
     }
   ]
 }

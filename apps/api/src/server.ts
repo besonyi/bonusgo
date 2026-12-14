@@ -1,5 +1,5 @@
 import { buildApp } from './app';
-import type { AdminAlerter, SmsProvider } from './auth/sms';
+import { ConsoleSmsProvider, LoggingAdminAlerter } from './auth/sms';
 import { systemClock } from './clock';
 import { loadConfig } from './config';
 import { createDb } from './db/client';
@@ -7,17 +7,8 @@ import { createDb } from './db/client';
 const config = loadConfig();
 const { db } = createDb(config.databaseUrl);
 
-// Placeholders until Task 3 adds the real providers.
-const sms: SmsProvider = {
-  send: async (phone, text) => {
-    console.log(`[sms] ${phone}: ${text}`);
-  },
-};
-const alerter: AdminAlerter = {
-  alert: async (message) => {
-    console.warn(`[alert] ${message}`);
-  },
-};
+const sms = new ConsoleSmsProvider();
+const alerter = new LoggingAdminAlerter(config.alertWebhookUrl);
 
 const app = buildApp({ db, clock: systemClock, sms, alerter, config, logger: true });
 const port = Number(process.env.PORT ?? 3000);

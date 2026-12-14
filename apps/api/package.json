@@ -4,16 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "PORT=3000 tsx watch src/server.ts",
+    "dev": "PORT=3000 tsx --env-file-if-exists=../../.env watch src/server.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx src/db/migrate.ts"
+    "db:migrate": "tsx --env-file-if-exists=../../.env src/db/migrate.ts"
   },
   "dependencies": {
     "@bonusgo/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.9",
+    "libphonenumber-js": "^1.13.18",
     "postgres": "^4.3.0",
     "zod": "^4.6.7"
   },

@@ -40,6 +40,7 @@ export const otpCodes = pgTable('otp_codes', {
 export const smsDaily = pgTable('sms_daily', {
   day: date('day').primaryKey(),
   count: integer('count').notNull(),
+  alertedAt: ts('alerted_at'),
 });
 
 export const sessions = pgTable('sessions', {
