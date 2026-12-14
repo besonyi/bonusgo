@@ -19,6 +19,20 @@ jest.mock('expo-localization', () => ({
   getLocales: jest.fn(() => [{ languageCode: 'ro', languageTag: 'ro-MD' }]),
 }));
 
+jest.mock('expo-brightness', () => ({
+  getBrightnessAsync: jest.fn(async () => 0.5),
+  setBrightnessAsync: jest.fn(async () => undefined),
+}));
+
+jest.mock('expo-keep-awake', () => ({ useKeepAwake: jest.fn() }));
+
+// A host element that keeps the props, so tests can read the encoded value.
+jest.mock('react-native-qrcode-svg', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  return (props: object) => createElement(View, props);
+});
+
 process.env.EXPO_PUBLIC_API_URL = 'http://api.test';
 
 beforeEach(() => {

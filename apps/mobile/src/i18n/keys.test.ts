@@ -29,3 +29,11 @@ test('no translation is empty', () => {
     expect(empty).toEqual([]);
   }
 });
+
+test('Russian addresses the user formally throughout (вы, not ты)', () => {
+  const informal = /(^|[^а-яё])(ты|тебя|тебе|тобой|твой|твоя|твоё|твои|твоего|твоей|привет)([^а-яё]|$)/i;
+  const strings = flatKeys(ru).map((key) =>
+    key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], ru),
+  );
+  expect(strings.filter((text) => informal.test(String(text)))).toEqual([]);
+});

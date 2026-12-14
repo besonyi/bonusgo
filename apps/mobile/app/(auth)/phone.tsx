@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { api, ApiError } from '@/api/client';
@@ -20,13 +20,17 @@ export default function PhoneScreen() {
   const [phone, setPhone] = useState('');
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<Failure>(null);
+  const inFlight = useRef(false);
 
   async function submit() {
+    // The keyboard's "done" and the button can both fire before a re-render disables anything.
+    if (inFlight.current) return;
     const typed = phone.trim();
     if (!typed) {
       setFailure({ message: t('phone.empty') });
       return;
     }
+    inFlight.current = true;
     setSending(true);
     setFailure(null);
     try {
@@ -36,6 +40,7 @@ export default function PhoneScreen() {
       const e = error instanceof ApiError ? error : new ApiError('generic');
       setFailure({ message: errorMessage(e.code), retryAfterSeconds: e.retryAfterSeconds });
     } finally {
+      inFlight.current = false;
       setSending(false);
     }
   }

@@ -48,6 +48,7 @@ export default function CodeScreen() {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [verifying, setVerifying] = useState(false);
+  const [failedOffline, setFailedOffline] = useState(false);
   const inFlight = useRef(false);
 
   const [resendAt, setResendAt] = useState(() => Date.now() + RESEND_AFTER_SECONDS * 1000);
@@ -66,6 +67,7 @@ export default function CodeScreen() {
     if (inFlight.current) return;
     inFlight.current = true;
     setVerifying(true);
+    setFailedOffline(false);
     setError(null);
     try {
       const { token } = await api<VerifyCodeResponse>('/auth/verify', {
@@ -76,7 +78,10 @@ export default function CodeScreen() {
       await signIn(token);
     } catch (e) {
       setError(messageFor(e));
-      setCode('');
+      // A dropped connection says nothing about the code: keep it so it can be sent again.
+      const offline = e instanceof ApiError && e.code === 'network';
+      setFailedOffline(offline);
+      if (!offline) setCode('');
       inFlight.current = false;
       setVerifying(false);
     }
@@ -86,6 +91,7 @@ export default function CodeScreen() {
     if (inFlight.current) return;
     const digits = text.replace(/\D/g, '').slice(0, CODE_LENGTH);
     setCode(digits);
+    setFailedOffline(false);
     if (error && digits.length > 0) setError(null);
     if (digits.length === CODE_LENGTH) void verify(digits);
   }
@@ -138,6 +144,10 @@ export default function CodeScreen() {
             {verifying ? <ActivityIndicator color={theme.colors.primary} accessibilityLabel={t('common.loading')} /> : null}
           </View>
         </View>
+
+        {failedOffline && code.length === CODE_LENGTH ? (
+          <Button label={t('common.retry')} onPress={() => void verify(code)} />
+        ) : null}
 
         <Button
           variant="quiet"

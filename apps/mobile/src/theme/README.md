@@ -15,16 +15,21 @@ nothing to load, and respects the user's text size. Hierarchy comes from size an
 (`title` 28/700, `body` 17, `label` 15/600, `caption` 14). Digits that people compare or type
 (codes, stamp counts) use `tabular-nums`.
 
-**Shape**: radius `md` 12 for fields and buttons, `pill` for switches and chips. The signature is
-the **punched hole**: a filled `primary` circle (wordmark dot, the six code dots). Stamp progress in
-Task 12 should use the same holes, empty outline then filled, not stars or coins.
+**Shape**: radius `md` 12 for fields, buttons and card rows, `lg` for the QR pass, `pill` for
+switches and chips. The signature is the **punched hole**: a filled `primary` circle (wordmark dot,
+the six code dots, `StampHoles`). Stamp progress is holes, empty outline then filled, never stars
+or coins; up to 10 per row, 11-20 in two even rows.
 
 **Spacing**: 4-point scale; screens pad `xl` (24) and stack sections with `xl`. More space above a
 heading than below it.
 
 **Components** (`components/`): `Screen` (safe area + scroll, so long Russian text or big fonts
 scroll and never clip), `Text`, `Button` (`primary` one per screen, `quiet` for text actions),
-`TextField` (label above, error line below announced as an alert), `SegmentedSwitch`, `Wordmark`.
+`TextField` (label above, error line below announced as an alert), `SegmentedSwitch`, `Wordmark`,
+`StampHoles`, `QrCode` (always near-black on a white tile with a 4-module quiet zone, in both
+schemes), `TabIcon` (24 grid, 1.8 stroke). `SchemeOverride` pins a subtree to one scheme (the
+full-screen QR is always light). A ready reward is a `primarySoft` row with a full `primary`
+border and a `primary` chip; no side bars.
 
 **Rules for later screens**
 - Never use `numberOfLines` on user-facing copy; let rows wrap. Russian runs about 20% longer.

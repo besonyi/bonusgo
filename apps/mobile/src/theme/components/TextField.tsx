@@ -4,13 +4,16 @@ import { touchTarget } from '../tokens';
 import { useTheme } from '../useTheme';
 import { Text } from './Text';
 
+/** 30 pt digits at 1.3x with 10 pt tracking: six take about 240 dp, inside a 320 dp screen's field. */
+const CODE_MAX_FONT_SCALE = 1.3;
+
 type Props = Omit<TextInputProps, 'style'> & {
   label: string;
   /** Shown under the field and announced; the field edge turns red. */
   error?: string | null;
   /** A second line under the error, e.g. how long to wait. */
   note?: string | null;
-  /** Larger, letter-spaced digits for the one-time code. */
+  /** Larger, letter-spaced digits for the one-time code; their scaling is capped so six fit at 320 dp. */
   large?: boolean;
 };
 
@@ -31,6 +34,7 @@ export function TextField({ label, error, note, large = false, onFocus, onBlur, 
         placeholderTextColor={colors.textMuted}
         selectionColor={colors.primary}
         cursorColor={colors.primary}
+        maxFontSizeMultiplier={large ? CODE_MAX_FONT_SCALE : input.maxFontSizeMultiplier}
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);

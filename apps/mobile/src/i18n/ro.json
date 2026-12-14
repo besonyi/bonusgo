@@ -1,7 +1,8 @@
 {
   "common": {
     "retry": "Încearcă din nou",
-    "loading": "Se încarcă"
+    "loading": "Se încarcă",
+    "cancel": "Anulează"
   },
   "language": {
     "label": "Limba",
@@ -40,10 +41,41 @@
     "birthdayInvalid": "Data nu este completă sau corectă.",
     "save": "Gata"
   },
-  "home": {
-    "greeting": "Bună, {{name}}!",
-    "placeholder": "Aici vor apărea cardurile tale cu ștampile.",
-    "logout": "Ieși din cont"
+  "tabs": {
+    "cards": "Cardurile mele",
+    "profile": "Profil"
+  },
+  "cards": {
+    "title": "Cardurile mele",
+    "qrLabel": "Codul tău QR",
+    "qrHint": "Arată codul la casă ca să primești ștampila.",
+    "showQr": "Arată codul mare",
+    "rewardReady": "Recompensa e gata",
+    "rewardsReady": "Recompense gata: {{count}}",
+    "rowLabel": "{{business}}, {{stamps}} din {{target}}, {{reward}}",
+    "empty": "Încă nu ai niciun card cu ștampile.",
+    "emptyHint": "Arată codul de mai sus la casă, într-un local care lucrează cu BonusGo, și primești primul card.",
+    "staleNotice": "Nu am putut actualiza cardurile. Vezi datele de la ultima încărcare."
+  },
+  "qr": {
+    "close": "Închide",
+    "hint": "Arată acest cod persoanei de la casă."
+  },
+  "profile": {
+    "title": "Profil",
+    "language": "Limba aplicației",
+    "qrTitle": "Codul QR",
+    "newQrHint": "Dacă cineva ți-a fotografiat codul, fă-ți unul nou. Cel vechi nu va mai funcționa.",
+    "newQr": "Generează un cod QR nou",
+    "newQrConfirmTitle": "Generezi un cod QR nou?",
+    "newQrConfirmBody": "Codul vechi nu va mai funcționa. Ștampilele și recompensele tale rămân neschimbate.",
+    "newQrConfirm": "Generează",
+    "newQrDone": "Gata, ai un cod QR nou.",
+    "newQrNotLoaded": "Codul QR a fost schimbat, dar nu am putut încărca codul nou. Trage în jos lista de carduri ca să-l actualizezi.",
+    "logout": "Ieși din cont",
+    "logoutConfirmTitle": "Ieși din cont?",
+    "logoutConfirmBody": "Ca să intri din nou, îți trimitem un cod prin SMS.",
+    "logoutConfirm": "Ieși"
   },
   "errors": {
     "invalid_phone": "Numărul de telefon nu pare corect.",

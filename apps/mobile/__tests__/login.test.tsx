@@ -4,12 +4,15 @@ import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { api, ApiError } from '@/api/client';
 import ro from '@/i18n/ro.json';
 import ru from '@/i18n/ru.json';
-import RootLayout from '../app/_layout';
+import * as RootLayout from '../app/_layout';
 import * as AuthLayout from '../app/(auth)/_layout';
 import CodeScreen from '../app/(auth)/code';
 import NameScreen from '../app/(auth)/name';
 import PhoneScreen from '../app/(auth)/phone';
-import HomeScreen from '../app/(tabs)/index';
+import TabsLayout from '../app/(tabs)/_layout';
+import MyCards from '../app/(tabs)/index';
+import ProfileScreen from '../app/(tabs)/profile';
+import QrScreen from '../app/qr';
 
 jest.mock('@/api/client', () => ({ ...jest.requireActual('@/api/client'), api: jest.fn() }));
 const apiMock = jest.mocked(api);
@@ -41,6 +44,7 @@ function fakeApi(): Call[] {
       return me(firstName);
     }
     if (path === '/me') return me(firstName);
+    if (path === '/me/cards') return [];
     throw new Error(`unexpected call ${call.method} ${path}`);
   });
   return calls;
@@ -54,7 +58,10 @@ function renderApp() {
       '(auth)/phone': PhoneScreen,
       '(auth)/code': CodeScreen,
       '(auth)/name': NameScreen,
-      '(tabs)/index': HomeScreen,
+      '(tabs)/_layout': TabsLayout,
+      '(tabs)/index': MyCards,
+      '(tabs)/profile': ProfileScreen,
+      qr: QrScreen,
     },
     { initialUrl: '/' },
   );
@@ -76,9 +83,10 @@ test('phone → code → name → signed in', async () => {
   await fireEvent.changeText(await screen.findByLabelText(ro.name.firstName), 'Ion');
   await fireEvent.press(screen.getByRole('button', { name: ro.name.save }));
 
-  expect(await screen.findByText(ro.home.greeting.replace('{{name}}', 'Ion'))).toBeOnTheScreen();
+  expect(await screen.findByText(ro.cards.empty)).toBeOnTheScreen();
+  expect(screen.getByText('Ion')).toBeOnTheScreen();
   expect(screen).toHavePathname('/');
-  expect(calls).toEqual([
+  expect(calls.filter((c) => c.path !== '/me/cards')).toEqual([
     { path: '/auth/request-code', method: 'POST', body: { phone: '069123456' } },
     { path: '/auth/verify', method: 'POST', body: { phone: '069123456', code: '123456', client: 'app' } },
     { path: '/me', method: 'GET', body: undefined },
@@ -104,7 +112,8 @@ test('switching to RU changes the labels', async () => {
   await renderApp();
   expect(await screen.findByRole('button', { name: ro.phone.continue })).toBeOnTheScreen();
 
-  await fireEvent.press(screen.getByRole('radio', { name: ru.language.ruName }));
+  // The spoken name starts with the visible text, so "tap RU" works with voice control.
+  await fireEvent.press(screen.getByRole('radio', { name: `${ru.language.ruShort}, ${ru.language.ruName}` }));
 
   expect(await screen.findByRole('button', { name: ru.phone.continue })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: ro.phone.continue })).toBeNull();
@@ -166,4 +175,66 @@ test('an incomplete birthday shows an error and is not sent', async () => {
 
   expect(await screen.findByText(ro.name.birthdayInvalid)).toBeOnTheScreen();
   expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+});
+
+test('pressing continue twice quickly sends one code request', async () => {
+  fakeApi();
+  let requests = 0;
+  const releases: (() => void)[] = [];
+  const inner = apiMock.getMockImplementation()!;
+  apiMock.mockImplementation(async (path, init) => {
+    if (path === '/auth/request-code') {
+      requests += 1;
+      await new Promise<void>((resolve) => releases.push(resolve));
+    }
+    return inner(path, init);
+  });
+  await renderApp();
+
+  await fireEvent.changeText(await screen.findByLabelText(ro.phone.label), '069123456');
+  const field = screen.getByLabelText(ro.phone.label);
+  await fireEvent(field, 'submitEditing');
+  await fireEvent(field, 'submitEditing');
+  releases.forEach((release) => release());
+
+  expect(await screen.findByLabelText(ro.code.label)).toBeOnTheScreen();
+  expect(requests).toBe(1);
+});
+
+test('a network error on the code screen keeps the typed code', async () => {
+  fakeApi();
+  await renderApp();
+
+  await enterPhone('069123456');
+  apiMock.mockRejectedValueOnce(new ApiError('network'));
+  const field = await screen.findByLabelText(ro.code.label);
+  await fireEvent.changeText(field, '123456');
+
+  expect(await screen.findByText(ro.errors.network)).toBeOnTheScreen();
+  expect(screen.getByLabelText(ro.code.label).props.value).toBe('123456');
+
+  await fireEvent.press(screen.getByRole('button', { name: ro.common.retry }));
+  expect(await screen.findByLabelText(ro.name.firstName)).toBeOnTheScreen();
+});
+
+test('a wrong code clears the field for the next try', async () => {
+  fakeApi();
+  await renderApp();
+
+  await enterPhone('069123456');
+  await fireEvent.changeText(await screen.findByLabelText(ro.code.label), '000000');
+
+  expect(await screen.findByText(ro.errors.code_invalid)).toBeOnTheScreen();
+  expect(screen.getByLabelText(ro.code.label).props.value).toBe('');
+});
+
+test('the six-digit field caps font scaling so six digits fit at 320 dp', async () => {
+  fakeApi();
+  await renderApp();
+
+  await enterPhone('069123456');
+  const field = await screen.findByLabelText(ro.code.label);
+
+  expect(field.props.maxFontSizeMultiplier).toBeGreaterThan(0);
+  expect(field.props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.4);
 });
