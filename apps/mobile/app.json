@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "BonusGo",
+    "slug": "bonusgo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "bonusgo",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-localization",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FBF8F3",
+          "dark": { "backgroundColor": "#161412" }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

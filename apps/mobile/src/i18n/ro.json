@@ -1,0 +1,72 @@
+{
+  "common": {
+    "retry": "Încearcă din nou",
+    "loading": "Se încarcă"
+  },
+  "language": {
+    "label": "Limba",
+    "roShort": "RO",
+    "ruShort": "RU",
+    "roName": "Română",
+    "ruName": "Русский"
+  },
+  "phone": {
+    "title": "Intră cu numărul de telefon",
+    "subtitle": "Îți trimitem un cod prin SMS. Fără parole.",
+    "label": "Număr de telefon",
+    "placeholder": "ex. 069 123 456",
+    "continue": "Continuă",
+    "empty": "Scrie numărul de telefon.",
+    "retryAfter": "Poți încerca din nou peste {{seconds}} s."
+  },
+  "code": {
+    "title": "Introdu codul din SMS",
+    "subtitle": "L-am trimis la {{phone}}.",
+    "label": "Codul din 6 cifre",
+    "resend": "Trimite codul din nou",
+    "resendIn": "Poți cere un cod nou peste {{seconds}} s",
+    "resent": "Ți-am trimis un cod nou.",
+    "changeNumber": "Schimbă numărul"
+  },
+  "name": {
+    "title": "Cum te numești?",
+    "subtitle": "Prenumele îl vede personalul când îți pune ștampila.",
+    "firstName": "Prenume",
+    "firstNameRequired": "Scrie-ți prenumele.",
+    "birthday": "Data nașterii (opțional)",
+    "day": "Zi",
+    "month": "Lună",
+    "year": "An",
+    "birthdayInvalid": "Data nu este completă sau corectă.",
+    "save": "Gata"
+  },
+  "home": {
+    "greeting": "Bună, {{name}}!",
+    "placeholder": "Aici vor apărea cardurile tale cu ștampile.",
+    "logout": "Ieși din cont"
+  },
+  "errors": {
+    "invalid_phone": "Numărul de telefon nu pare corect.",
+    "country_not_allowed": "Deocamdată nu putem trimite SMS la acest număr.",
+    "rate_limited": "Prea multe încercări. Așteaptă puțin.",
+    "sms_cap_reached": "Acum nu putem trimite SMS-uri. Încearcă mai târziu.",
+    "code_invalid": "Codul nu este corect.",
+    "code_expired": "Codul a expirat. Cere unul nou.",
+    "too_many_attempts": "Prea multe coduri greșite. Cere un cod nou.",
+    "unauthenticated": "Sesiunea a expirat. Intră din nou în cont.",
+    "forbidden": "Nu ai acces la această acțiune.",
+    "not_found": "Nu am găsit ce căutai.",
+    "validation": "Verifică datele introduse.",
+    "business_not_approved": "Afacerea nu a fost încă aprobată.",
+    "unknown_card": "Card necunoscut.",
+    "cooldown": "Clientul tocmai a primit o ștampilă. Încearcă puțin mai târziu.",
+    "self_stamp_forbidden": "Nu îți poți pune ștampile pe propriul card.",
+    "no_reward_ready": "Clientul nu are încă o recompensă.",
+    "undo_not_allowed": "Această acțiune nu mai poate fi anulată.",
+    "undo_conflict": "Acțiunea a fost deja anulată sau modificată.",
+    "no_program": "Afacerea nu are încă un card cu ștampile.",
+    "internal": "Ceva n-a mers bine la noi. Încearcă din nou.",
+    "network": "Nu există conexiune. Verifică internetul și încearcă din nou.",
+    "generic": "Ceva n-a mers bine. Încearcă din nou."
+  }
+}
