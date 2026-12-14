@@ -240,6 +240,24 @@ export function stamp(
   });
 }
 
+/** POST /businesses/:id/redemptions; a fresh idempotency key unless the body gives one. */
+export function redeem(
+  app: FastifyInstance,
+  token: string,
+  businessId: string,
+  body: { customerId: string; locationId: string; idempotencyKey?: string },
+): Promise<LightMyRequestResponse> {
+  return call(app, 'POST', `/businesses/${businessId}/redemptions`, {
+    token,
+    payload: { idempotencyKey: randomUUID(), ...body },
+  });
+}
+
+/** POST /businesses/:id/events/:eventId/undo */
+export function undo(app: FastifyInstance, token: string, businessId: string, eventId: string): Promise<LightMyRequestResponse> {
+  return call(app, 'POST', `/businesses/${businessId}/events/${eventId}/undo`, { token });
+}
+
 /** Sets the stamp card of a business through the real route. */
 export async function setProgram(
   app: FastifyInstance,

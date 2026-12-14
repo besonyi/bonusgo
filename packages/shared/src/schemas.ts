@@ -144,3 +144,13 @@ export const actionResult = z.object({
   undoUntil: z.string(),
 });
 export type ActionResult = z.infer<typeof actionResult>;
+
+export const redeemBody = z.object({
+  customerId: z.uuid(),
+  locationId: z.uuid(),
+  idempotencyKey: z.uuid(),
+});
+export type RedeemBody = z.infer<typeof redeemBody>;
+
+export const undoResponse = z.object({ progress: progressSchema });
+export type UndoResult = z.infer<typeof undoResponse>;

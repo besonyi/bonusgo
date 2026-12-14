@@ -10,6 +10,7 @@ import { registerSessionCookieRefresh } from './http/auth';
 import { registerBusinessRoutes } from './businesses/routes';
 import { registerErrorHandling } from './http/errors';
 import { registerMeRoutes } from './me/routes';
+import { createLookupLimiter, type LookupLimiter } from './stamping/lookupLimiter';
 import { registerStampingRoutes } from './stamping/routes';
 
 export interface AppDeps {
@@ -26,6 +27,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   const app = Fastify({ logger: deps.logger ?? false, trustProxy: deps.config.trustProxy });
   registerErrorHandling(app);
   app.decorate('deps', deps);
+  app.decorate('lookupLimiter', createLookupLimiter(deps.clock));
   app.register(cookie);
   registerSessionCookieRefresh(app);
 
@@ -43,5 +45,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 declare module 'fastify' {
   interface FastifyInstance {
     deps: AppDeps;
+    /** Phone lookups per staff member; in memory, so per app instance. */
+    lookupLimiter: LookupLimiter;
   }
 }

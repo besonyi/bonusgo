@@ -8,6 +8,7 @@ import {
   createTestApp,
   lookup as lookupAs,
   loginAs,
+  redeem as redeemAs,
   setProgram,
   stamp as stampAs,
 } from './helpers';
@@ -337,4 +338,42 @@ test('a card in progress keeps its target after the owner changes the program', 
   t.clock.advance(121);
   expect((await lookup({ qr: customer.qr })).json().progress).toEqual({ stamps: 6, target: 10, readyRewards: 0 });
   expect((await stamp({ amount: 1 })).json().progress).toEqual({ stamps: 7, target: 10, readyRewards: 0 });
+});
+
+test('a stamp exactly 120 s after the previous one succeeds; at 119 s it is refused', async () => {
+  await stamp({ amount: 1 });
+  t.clock.advance(119);
+  expect((await stamp({ amount: 1 })).json()).toEqual({ error: 'cooldown', retryAfterSeconds: 1 });
+  t.clock.advance(1);
+  expect((await stamp({ amount: 1 })).statusCode).toBe(200);
+});
+
+test('a customer whose only cards are redeemed gets no welcome bonus', async () => {
+  await setProgram(t.app, owner.token, businessId, { stampsRequired: 2, welcomeBonus: 1 });
+  expect((await stamp({ amount: 1 })).json().progress).toEqual({ stamps: 0, target: 2, readyRewards: 1 });
+  expect((await redeemAs(t.app, staff.token, businessId, { customerId: customer.id, locationId })).statusCode).toBe(200);
+  t.clock.advance(121);
+  const res = await stamp({ amount: 1 });
+  expect(res.json().progress).toEqual({ stamps: 1, target: 2, readyRewards: 0 });
+  expect((await events()).filter((e) => e.type === 'stamp').map((e) => e.bonus)).toEqual([1, 0]);
+});
+
+test('phone lookups are limited to 30 per staff member per rolling hour', async () => {
+  expect((await lookup({ phone: '069555555' })).statusCode).toBe(200);
+  t.clock.advance(10);
+  for (let i = 0; i < 29; i++) {
+    // Found or not, every phone lookup counts.
+    expect((await lookup({ phone: i % 2 ? '069555555' : '069999999' })).statusCode).not.toBe(429);
+  }
+  const limited = await lookup({ phone: '069555555' });
+  expect(limited.statusCode).toBe(429);
+  expect(limited.json()).toEqual({ error: 'rate_limited', retryAfterSeconds: 3590 });
+
+  // QR lookups and other staff members are not affected.
+  expect((await lookup({ qr: customer.qr })).statusCode).toBe(200);
+  expect((await lookup({ phone: '069555555' }, staff2)).statusCode).toBe(200);
+
+  t.clock.advance(3590); // the first lookup leaves the window
+  expect((await lookup({ phone: '069555555' })).statusCode).toBe(200);
+  expect((await lookup({ phone: '069555555' })).json()).toEqual({ error: 'rate_limited', retryAfterSeconds: 10 });
 });
