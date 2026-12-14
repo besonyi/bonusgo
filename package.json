@@ -1,0 +1,10 @@
+{
+  "name": "bonusgo",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "test": "pnpm -r --if-present test",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down"
+  }
+}
