@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BUSINESS_STATUSES, CATEGORIES, CITIES, LOCALES, MEMBERSHIP_ROLES } from './constants';
+import { BUSINESS_STATUSES, CATEGORIES, CITIES, LIMITS, LOCALES, MEMBERSHIP_ROLES } from './constants';
 
 export const verifyCodeBody = z.object({
   phone: z.string().max(64),
@@ -98,3 +98,12 @@ export const adminBusinessResponse = businessResponse.extend({
   createdAt: z.string(),
 });
 export type AdminBusiness = z.infer<typeof adminBusinessResponse>;
+
+export const programSchema = z.object({
+  stampName: z.string().trim().min(1).max(30),
+  stampsRequired: z.number().int().min(LIMITS.stampsRequiredMin).max(LIMITS.stampsRequiredMax),
+  rewardTextRo: z.string().trim().min(1).max(120),
+  rewardTextRu: z.string().trim().min(1).max(120),
+  welcomeBonus: z.number().int().min(0).max(LIMITS.welcomeBonusMax),
+});
+export type Program = z.infer<typeof programSchema>;

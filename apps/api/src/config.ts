@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { normalizePhone } from './auth/phone';
 
 export interface Config {
   databaseUrl: string;
@@ -32,12 +33,17 @@ const envSchema = z.object({
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const e = envSchema.parse(env);
+  const platformAdminPhones = list(e.PLATFORM_ADMIN_PHONES).map((entry) => {
+    const phone = normalizePhone(entry, e.DEFAULT_COUNTRY);
+    if (!phone) throw new Error(`PLATFORM_ADMIN_PHONES contains an invalid phone number: "${entry}"`);
+    return phone;
+  });
   return {
     databaseUrl: e.DATABASE_URL,
     defaultCountry: e.DEFAULT_COUNTRY,
     smsAllowedPrefixes: list(e.SMS_ALLOWED_PREFIXES),
     smsDailyCap: e.SMS_DAILY_CAP,
-    platformAdminPhones: list(e.PLATFORM_ADMIN_PHONES),
+    platformAdminPhones,
     webOrigin: e.WEB_ORIGIN,
     sessionDays: 180,
     alertWebhookUrl: e.ALERT_WEBHOOK_URL || undefined,

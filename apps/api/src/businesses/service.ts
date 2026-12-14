@@ -1,8 +1,8 @@
-import type { Business, BusinessDetail, SignUpBusinessBody, StaffMember } from '@bonusgo/shared';
+import type { Business, BusinessDetail, Program, SignUpBusinessBody, StaffMember } from '@bonusgo/shared';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { AppDeps } from '../app';
 import { normalizePhone } from '../auth/phone';
-import { businesses, locations, memberships, users } from '../db/schema';
+import { businesses, locations, memberships, stampPrograms, users } from '../db/schema';
 import { AppError } from '../http/errors';
 
 type Deps = Pick<AppDeps, 'db' | 'clock' | 'config'>;
@@ -123,4 +123,28 @@ export async function removeStaff(deps: Deps, businessId: string, membershipId: 
     .update(memberships)
     .set({ removedAt: clock.now() })
     .where(and(eq(memberships.id, membershipId), isNull(memberships.removedAt)));
+}
+
+export async function getProgram(db: Deps['db'], businessId: string): Promise<Program | null> {
+  const [row] = await db
+    .select({
+      stampName: stampPrograms.stampName,
+      stampsRequired: stampPrograms.stampsRequired,
+      rewardTextRo: stampPrograms.rewardTextRo,
+      rewardTextRu: stampPrograms.rewardTextRu,
+      welcomeBonus: stampPrograms.welcomeBonus,
+    })
+    .from(stampPrograms)
+    .where(eq(stampPrograms.businessId, businessId));
+  return row ?? null;
+}
+
+/** Creates or replaces the business's one stamp card. */
+export async function setProgram(deps: Deps, businessId: string, program: Program): Promise<Program> {
+  const values = { ...program, updatedAt: deps.clock.now() };
+  await deps.db
+    .insert(stampPrograms)
+    .values({ businessId, ...values })
+    .onConflictDoUpdate({ target: stampPrograms.businessId, set: values });
+  return program;
 }

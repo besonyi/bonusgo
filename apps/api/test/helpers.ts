@@ -91,7 +91,7 @@ let loginCounter = 0;
 
 export function call(
   app: FastifyInstance,
-  method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   url: string,
   opts: { token?: string; payload?: unknown; headers?: Record<string, string> } = {},
 ): Promise<LightMyRequestResponse> {
@@ -195,4 +195,27 @@ export async function createApprovedBusiness(
   const me = await call(app, 'GET', '/me', { token: ownerToken });
   const membership = me.json().memberships.find((m: { businessId: string }) => m.businessId === businessId);
   return { businessId, locationId: membership.locations[0].id, ownerToken };
+}
+
+export const DEFAULT_PROGRAM = {
+  stampName: 'cafea',
+  stampsRequired: 10,
+  rewardTextRo: 'O cafea gratuită',
+  rewardTextRu: 'Бесплатный кофе',
+  welcomeBonus: 0,
+};
+
+/** Sets the stamp card of a business through the real route. */
+export async function setProgram(
+  app: FastifyInstance,
+  ownerToken: string,
+  businessId: string,
+  program: Partial<typeof DEFAULT_PROGRAM> = {},
+): Promise<typeof DEFAULT_PROGRAM> {
+  const res = await call(app, 'PUT', `/businesses/${businessId}/program`, {
+    token: ownerToken,
+    payload: { ...DEFAULT_PROGRAM, ...program },
+  });
+  if (res.statusCode !== 200) throw new Error(`set program failed: ${res.body}`);
+  return res.json();
 }

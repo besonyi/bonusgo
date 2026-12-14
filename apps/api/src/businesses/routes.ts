@@ -1,7 +1,8 @@
-import { inviteStaffBody, signUpBusinessBody } from '@bonusgo/shared';
+import { inviteStaffBody, programSchema, signUpBusinessBody } from '@bonusgo/shared';
 import type { FastifyInstance } from 'fastify';
+import { AppError } from '../http/errors';
 import { parseUuidParam, requireMember, requireUser } from '../http/auth';
-import { getBusiness, inviteStaff, listStaff, removeStaff, signUpBusiness } from './service';
+import { getBusiness, getProgram, inviteStaff, listStaff, removeStaff, setProgram, signUpBusiness } from './service';
 
 export function registerBusinessRoutes(app: FastifyInstance): void {
   app.post('/businesses', async (req, reply) => {
@@ -34,5 +35,19 @@ export function registerBusinessRoutes(app: FastifyInstance): void {
     await requireMember(req, id, ['owner']);
     await removeStaff(app.deps, id, parseUuidParam(membershipId));
     return reply.status(204).send();
+  });
+
+  app.put('/businesses/:id/program', async (req) => {
+    const { id } = req.params as { id: string };
+    await requireMember(req, id, ['owner']);
+    return setProgram(app.deps, id, programSchema.parse(req.body));
+  });
+
+  app.get('/businesses/:id/program', async (req) => {
+    const { id } = req.params as { id: string };
+    await requireMember(req, id, ['owner', 'staff']);
+    const program = await getProgram(app.deps.db, id);
+    if (!program) throw new AppError(404, 'no_program');
+    return program;
   });
 }
