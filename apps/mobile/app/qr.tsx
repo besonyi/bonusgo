@@ -5,13 +5,15 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSession } from '@/auth/session';
+import { fullQrSize, QR_SIDE } from '@/qr/fullQrSize';
 import { useFullBrightness } from '@/qr/useFullBrightness';
 import { QrCode } from '@/theme/components/QrCode';
 import { Text } from '@/theme/components/Text';
 import { SchemeOverride, useTheme } from '@/theme/useTheme';
 
-const QR_MAX = 360;
-const CARD_PADDING = 24;
+/** Screen padding and card padding share the room the old screen left beside the code. */
+const SCREEN_PADDING = 12;
+const CARD_PADDING = QR_SIDE - SCREEN_PADDING;
 
 /**
  * The code large, on a white card on the green, at full brightness and with the screen kept on,
@@ -25,7 +27,7 @@ function FullQr() {
   const { width, height } = useWindowDimensions();
   useKeepAwake();
   useFullBrightness();
-  const size = Math.min(QR_MAX, width - 2 * theme.spacing.xl - 2 * CARD_PADDING, height * 0.5);
+  const size = fullQrSize(width, height);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
@@ -48,7 +50,7 @@ function FullQr() {
           </Text>
         </Pressable>
       </View>
-      <ScrollView contentContainerStyle={[styles.body, { gap: theme.spacing.xl, padding: theme.spacing.xl }]}>
+      <ScrollView contentContainerStyle={[styles.body, { gap: theme.spacing.xl, paddingVertical: theme.spacing.xl, paddingHorizontal: SCREEN_PADDING }]}>
         <View style={[styles.card, { gap: theme.spacing.md, padding: CARD_PADDING, borderRadius: theme.radius.xl + 4, backgroundColor: colors.surface }]}>
           {me ? <QrCode testID="full-qr" value={me.user.qr} size={size} accessibilityLabel={t('cards.qrLabel')} /> : null}
           {me?.user.firstName ? (

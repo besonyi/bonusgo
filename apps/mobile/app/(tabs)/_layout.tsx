@@ -40,13 +40,15 @@ function TabBarWithQr({ afterIndex, ...props }: BottomTabBarProps & { afterIndex
         testID="tab-qr"
         accessibilityRole="button"
         accessibilityLabel={t('cards.qrLabel')}
-        onPress={() => router.push('/qr')}
+        onPress={() => router.navigate('/qr')}
         style={({ pressed }) => [
           styles.qr,
           {
             left: `${share * 100}%`,
             marginLeft: offset,
             backgroundColor: pressed ? colors.primaryPressed : colors.primary,
+            // The ring is the page ground, as in the mock-up: above the bar it melts into the strip
+            // behind the button, and over the white bar it reads as a notch cut around the button.
             borderColor: colors.background,
           },
           pressed && styles.pressed,

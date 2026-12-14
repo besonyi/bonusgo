@@ -1,5 +1,4 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -9,9 +8,10 @@ import { createQueryClient } from '@/api/queryClient';
 import { SessionProvider, useSession } from '@/auth/session';
 import { Splash } from '@/auth/Splash';
 import { initLanguage } from '@/i18n';
+import { useFontsReady } from '@/theme/useFontsReady';
 import { useTheme } from '@/theme/useTheme';
 
-// The native splash stays up until Manrope is ready, so no text is ever drawn in a fallback face.
+// The native splash stays up until Manrope is ready (at most FONT_WAIT_MS), so text is not redrawn in another face.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 /** Only the weights the type scale uses (tokens.ts `fonts`); each is its own family. */
@@ -52,9 +52,8 @@ export default function RootLayout() {
   const [languageReady, setLanguageReady] = useState(false);
   const [queryClient] = useState(createQueryClient);
   const clearCache = useCallback(() => queryClient.clear(), [queryClient]);
-  // A font that fails to load falls back to the system face rather than keeping the app closed.
-  const [fontsLoaded, fontError] = useFonts(MANROPE);
-  const fontsReady = fontsLoaded || fontError != null;
+  // A font that fails or is slow to load falls back to the system face rather than keeping the app closed.
+  const fontsReady = useFontsReady(MANROPE);
   useEffect(() => {
     void initLanguage().finally(() => setLanguageReady(true));
   }, []);

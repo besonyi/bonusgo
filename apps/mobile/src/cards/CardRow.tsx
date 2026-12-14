@@ -14,18 +14,16 @@ const initialOf = (name: string) => (Array.from(name.trim())[0] ?? '?').toLocale
 
 /**
  * One business: a tinted initial, the name and its category, `stamps/target`, the stamp dots
- * (gold while a reward is waiting), and how many are left to the reward. Read as one sentence.
+ * (gold while a reward is waiting), and how many are left to the reward. Read as one sentence;
+ * a waiting reward is announced by its banner, so the row does not repeat it.
  */
 export function CardRow({ card }: { card: MyCard }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { stamps, target, readyRewards } = card.progress;
   const reward = i18n.language === 'ru' ? card.rewardTextRu : card.rewardTextRo;
-  const readyText =
-    readyRewards > 1 ? t('cards.rewardsReady', { count: readyRewards }) : readyRewards === 1 ? t('cards.rewardReady') : null;
-  const label = [t('cards.rowLabel', { business: card.businessName, stamps, target, reward }), readyText]
-    .filter(Boolean)
-    .join(', ');
+  // A ready reward is announced once, by its banner above the list, not again here.
+  const label = t('cards.rowLabel', { business: card.businessName, stamps, target, reward });
   const tint = theme.tintFor(card.category);
 
   return (

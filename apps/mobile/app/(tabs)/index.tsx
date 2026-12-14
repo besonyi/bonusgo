@@ -32,7 +32,7 @@ function MemberCard() {
       <View style={styles.memberTop}>
         <Wordmark onPrimary />
         {/* Tapping the code is what people try first; the button below is the labelled control. */}
-        <Pressable accessible={false} onPress={() => router.push('/qr')} style={({ pressed }) => pressed && styles.pressed}>
+        <Pressable accessible={false} onPress={() => router.navigate('/qr')} style={({ pressed }) => pressed && styles.pressed}>
           <QrCode testID="my-qr" value={me.user.qr} size={QR_TILE} accessibilityLabel={t('cards.qrLabel')} />
         </Pressable>
       </View>
@@ -172,7 +172,7 @@ export default function MyCards() {
         </Text>
       </View>
       <MemberCard />
-      <Button variant="inverse" icon="qr" label={t('cards.showQr')} onPress={() => router.push('/qr')} />
+      <Button variant="inverse" icon="qr" label={t('cards.showQr')} onPress={() => router.navigate('/qr')} />
       {ready.map((card) => (
         <ReadyBanner key={card.businessId} card={card} />
       ))}

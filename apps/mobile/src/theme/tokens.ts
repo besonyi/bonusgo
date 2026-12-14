@@ -107,8 +107,11 @@ export const radius = { sm: 10, md: 14, lg: 20, xl: 24, pill: 999 } as const;
 export const touchTarget = 44;
 
 /**
- * Manrope, loaded in the root layout before anything is drawn (`fontFamilies`). Each weight is its
- * own family on Android, so styles name the family and never set `fontWeight`. Sizes follow the
+ * Manrope, loaded in the root layout (`useFontsReady`) while the splash is up. Each weight is its
+ * own family, so styles name the family and do not set `fontWeight`: on Android a weight on top of
+ * a single-weight custom family can be faked (drawn bolder still). If Manrope fails to load, or
+ * takes longer than `FONT_WAIT_MS`, an unknown family falls back to the system face at its regular
+ * weight, so headings and labels lose their boldness until the font arrives. Sizes follow the
  * user's text size.
  */
 export const fonts = {

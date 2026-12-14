@@ -847,3 +847,22 @@ test('the whole flow reads in Russian', async () => {
   expect(screen.getByText(ru.scan.done.rewardEarned)).toBeOnTheScreen();
   expect(screen.getByText(ru.scan.customer.redeem)).toBeOnTheScreen();
 });
+
+test('for staff the round QR button sits beside three tabs and opens the code', async () => {
+  mockApi({});
+  await renderApp('/scan');
+
+  expect(tab(ro.tabs.scan)).toBeOnTheScreen();
+  // A button beside the tabs, not a tab: the bar has exactly the three tabs.
+  const tabTitles = screen
+    .getAllByRole('button')
+    .filter((b) => typeof b.props.accessibilityState?.selected === 'boolean')
+    .map((b) => (b.props.accessibilityLabel as string).split(',')[0]);
+  expect(tabTitles).toEqual([ro.tabs.cards, ro.tabs.scan, ro.tabs.profile]);
+
+  await fireEvent.press(screen.getByTestId('tab-qr'));
+
+  expect(await screen.findByTestId('full-qr')).toBeOnTheScreen();
+  expect(screen.getByTestId('full-qr').props.value).toBe(me().user.qr);
+  expect(screen).toHavePathname('/qr');
+});
