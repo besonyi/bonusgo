@@ -26,6 +26,16 @@
 - Stamping at the till is a scan and one tap for +1. No typing.
 - Our own visual identity; do not copy UDS's look, name or branding.
 
+## Design skills for the UI tasks (11–14)
+
+The owner asked for these skills to be used on every screen. Invoke each one at the point named.
+
+- `impeccable`: before building a screen, for its design; again at the end of each UI task for critique and accessibility.
+- `mattpocock-skills:prototype`: when a screen's layout is undecided (My cards, the Scan customer panel), build variants and let the owner pick.
+- `emil-design-eng`: after a screen works, for spacing, press states and interaction feel.
+- `break-ui`: before a UI task is committed, with long business names, long Russian reward text, 20-stamp cards, empty lists and many ready rewards.
+- `animate`: before adding any motion. In the Expo app use `animate-expo`, its React Native counterpart, for the implementation.
+
 **Not in this plan** (later steps of spec §11): wallet passes, push notifications, Discover and business pages, customers list, stats, owner corrections after the undo window, managing several locations, account deletion, admin suspend, deployment and the production SMS provider.
 
 ## Review Focus
