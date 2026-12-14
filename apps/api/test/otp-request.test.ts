@@ -110,7 +110,7 @@ test('31st code from one IP inside 1 hour is refused', async () => {
 
 test('simultaneous requests for one phone cannot exceed the limit', async () => {
   const results = await Promise.all(
-    Array.from({ length: 8 }, () => req('069123456', { device: device() })),
+    Array.from({ length: 8 }, (_, i) => req('069123456', { device: device(), ip: `10.2.0.${i + 1}` })),
   );
   const codes = results.map((r) => r.statusCode).sort();
   expect(codes).toEqual([204, 204, 204, 429, 429, 429, 429, 429]);
@@ -159,7 +159,7 @@ describe('daily cap', () => {
   test('simultaneous requests cannot exceed the cap', async () => {
     const c = await createTestApp({ smsDailyCap: 5 });
     const results = await Promise.all(
-      Array.from({ length: 20 }, (_, i) => c.req(phoneN(i), { device: device() })),
+      Array.from({ length: 20 }, (_, i) => c.req(phoneN(i), { device: device(), ip: `10.3.0.${i + 1}` })),
     );
     expect(results.filter((r) => r.statusCode === 204)).toHaveLength(5);
     expect(results.filter((r) => r.statusCode === 503)).toHaveLength(15);
