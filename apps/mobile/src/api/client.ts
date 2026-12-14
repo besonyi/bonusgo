@@ -40,21 +40,27 @@ function parse(text: string): unknown {
   }
 }
 
-export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+/** `timeoutMs`: give up after this long and report `network`, so no screen waits for ever on a dead connection. */
+export async function api<T>(path: string, init: { method?: string; body?: unknown; timeoutMs?: number } = {}): Promise<T> {
   const [token, deviceId] = await Promise.all([getToken(), getDeviceId()]);
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Device-Id': deviceId };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (init.body !== undefined) headers['Content-Type'] = 'application/json';
 
+  const abort = init.timeoutMs === undefined ? null : new AbortController();
+  const timer = abort ? setTimeout(() => abort.abort(), init.timeoutMs) : undefined;
   let response: Response;
   try {
     response = await fetch(`${baseUrl()}${path}`, {
       method: init.method ?? 'GET',
       headers,
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      signal: abort?.signal,
     });
   } catch {
     throw new ApiError('network');
+  } finally {
+    clearTimeout(timer);
   }
 
   const body = parse(await response.text().catch(() => ''));

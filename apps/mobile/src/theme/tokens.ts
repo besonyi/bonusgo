@@ -49,9 +49,13 @@ export const typography = {
   title: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.3 },
   body: { fontSize: 17, lineHeight: 24, fontWeight: '400' },
   bodyStrong: { fontSize: 17, lineHeight: 24, fontWeight: '600' },
+  heading: { fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.2 },
   label: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   caption: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
   wordmark: { fontSize: 20, lineHeight: 24, fontWeight: '800', letterSpacing: -0.4 },
+  /** The till: the +1 button and the customer's `7/10`, readable at arm's length. */
+  hero: { fontSize: 34, lineHeight: 40, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  count: { fontSize: 64, lineHeight: 68, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] },
   code: { fontSize: 30, lineHeight: 38, fontWeight: '600', letterSpacing: 10, fontVariant: ['tabular-nums'] },
 } as const satisfies Record<string, TextStyle>;
 

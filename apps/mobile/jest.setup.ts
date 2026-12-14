@@ -33,8 +33,50 @@ jest.mock('react-native-qrcode-svg', () => {
   return (props: object) => createElement(View, props);
 });
 
+jest.mock('expo-haptics', () => ({
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
+  notificationAsync: jest.fn(async () => undefined),
+  impactAsync: jest.fn(async () => undefined),
+}));
+
+/**
+ * The camera as a host element that keeps its props (tests call `onBarcodeScanned` themselves),
+ * and a permission that tests set with `__setCameraPermission(now, afterAsking)`. Granted by default.
+ */
+type MockCameraPermission = { granted: boolean; canAskAgain: boolean; status: string };
+const mockCameraGranted: MockCameraPermission = { granted: true, canAskAgain: true, status: 'granted' };
+const mockCamera = { now: mockCameraGranted, afterAsking: mockCameraGranted };
+
+jest.mock('expo-camera', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const { createElement, useState } = jest.requireActual<typeof import('react')>('react');
+  return {
+    CameraView: (props: object) => createElement(View, props),
+    useCameraPermissions: () => {
+      const [permission, setPermission] = useState(mockCamera.now);
+      const request = async () => {
+        mockCamera.now = mockCamera.afterAsking;
+        setPermission(mockCamera.now);
+        return mockCamera.now;
+      };
+      const get = async () => {
+        setPermission(mockCamera.now);
+        return mockCamera.now;
+      };
+      return [permission, request, get];
+    },
+    __setCameraPermission: (now: MockCameraPermission, afterAsking: MockCameraPermission = now) => {
+      mockCamera.now = now;
+      mockCamera.afterAsking = afterAsking;
+    },
+  };
+});
+
 process.env.EXPO_PUBLIC_API_URL = 'http://api.test';
 
 beforeEach(() => {
   mockSecureStore.clear();
+  mockCamera.now = mockCameraGranted;
+  mockCamera.afterAsking = mockCameraGranted;
 });

@@ -88,3 +88,22 @@ test('a 401 on an authenticated call notifies the unauthorized handler', async (
   await expect(api('/me')).rejects.toMatchObject({ code: 'unauthenticated' });
   expect(onUnauthorized).toHaveBeenCalledTimes(1);
 });
+
+test('a call that outlives its timeout is aborted and becomes code network', async () => {
+  jest.useFakeTimers();
+  try {
+    fetchMock.mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
+        }),
+    );
+
+    const pending = api('/slow', { timeoutMs: 15000 }).catch((e: unknown) => e);
+    await jest.advanceTimersByTimeAsync(15000);
+
+    expect(await pending).toMatchObject({ code: 'network' });
+  } finally {
+    jest.useRealTimers();
+  }
+});

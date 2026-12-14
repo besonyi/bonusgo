@@ -1,5 +1,6 @@
 import type { MeResponse } from '@bonusgo/shared';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { api, ApiError, setUnauthorizedHandler, type ClientErrorCode } from '@/api/client';
 import { clearToken, getToken, setToken } from '@/api/credentials';
 import { hasChosenLanguage, i18n, type Locale } from '@/i18n';
@@ -69,6 +70,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     })();
     return () => setUnauthorizedHandler(null);
   }, [clearLocal, load, setState]);
+
+  // Back in the app: a new staff invitation, a removal or a suspension shows without logging in again.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active' && meRef.current) void load({ syncLanguage: false }).catch(() => undefined);
+    });
+    return () => subscription.remove();
+  }, [load]);
 
   const signIn = useCallback(
     async (token: string) => {
