@@ -107,3 +107,10 @@ export const programSchema = z.object({
   welcomeBonus: z.number().int().min(0).max(LIMITS.welcomeBonusMax),
 });
 export type Program = z.infer<typeof programSchema>;
+
+export const progressSchema = z.object({
+  stamps: z.number().int().min(0),
+  target: z.number().int().min(1),
+  readyRewards: z.number().int().min(0),
+});
+export type Progress = z.infer<typeof progressSchema>;
