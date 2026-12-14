@@ -7,6 +7,7 @@
     "test": "pnpm -r --if-present test",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
-    "typecheck": "pnpm -r --if-present typecheck"
+    "typecheck": "pnpm -r --if-present typecheck",
+    "e2e": "node scripts/e2e.mjs"
   }
 }

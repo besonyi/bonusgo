@@ -36,7 +36,6 @@ type EventRow = typeof stampEvents.$inferSelect;
 type ActionType = 'stamp' | 'redeem';
 const ACTION_TYPES: ActionType[] = ['stamp', 'redeem'];
 
-const COOLDOWN_MS = LIMITS.cooldownSeconds * 1000;
 const UNDO_WINDOW_MS = LIMITS.undoWindowSeconds * 1000;
 
 /** Read on every request, so a suspension takes effect at once. */
@@ -60,7 +59,13 @@ export async function loadCards(db: Executor, businessId: string, customerId: st
 }
 
 /** Whole seconds, rounded up, until the customer may be stamped again; 0 when not cooling down. */
-async function cooldownSecondsLeft(db: Executor, businessId: string, customerId: string, now: Date): Promise<number> {
+async function cooldownSecondsLeft(
+  db: Executor,
+  businessId: string,
+  customerId: string,
+  now: Date,
+  cooldownSeconds: number,
+): Promise<number> {
   const [last] = await db
     .select({ createdAt: stampEvents.createdAt })
     .from(stampEvents)
@@ -75,7 +80,7 @@ async function cooldownSecondsLeft(db: Executor, businessId: string, customerId:
     .orderBy(desc(stampEvents.createdAt))
     .limit(1);
   if (!last) return 0;
-  const leftMs = last.createdAt.getTime() + COOLDOWN_MS - now.getTime();
+  const leftMs = last.createdAt.getTime() + cooldownSeconds * 1000 - now.getTime();
   return leftMs > 0 ? Math.ceil(leftMs / 1000) : 0;
 }
 
@@ -152,7 +157,7 @@ export async function lookupCustomer(deps: Deps, staffId: string, businessId: st
   return {
     customer: { id: customer.id, firstName: customer.firstName },
     progress,
-    cooldownSecondsLeft: await cooldownSecondsLeft(db, businessId, customer.id, clock.now()),
+    cooldownSecondsLeft: await cooldownSecondsLeft(db, businessId, customer.id, clock.now(), config.stampCooldownSeconds),
   };
 }
 
@@ -237,14 +242,14 @@ async function requireActionTarget(
 }
 
 export async function stampCustomer(deps: Deps, staffId: string, businessId: string, body: StampBody): Promise<ActionResult> {
-  const { db, clock } = deps;
+  const { db, clock, config } = deps;
   return idempotentAction(db, 'stamp', businessId, body, async (tx) => {
     await requireActionTarget(tx, staffId, businessId, body);
     const program = await getProgram(tx, businessId);
     if (!program) throw new AppError(404, 'no_program');
 
     const now = clock.now();
-    const retryAfterSeconds = await cooldownSecondsLeft(tx, businessId, body.customerId, now);
+    const retryAfterSeconds = await cooldownSecondsLeft(tx, businessId, body.customerId, now, config.stampCooldownSeconds);
     if (retryAfterSeconds > 0) throw new AppError(429, 'cooldown', { retryAfterSeconds });
 
     const before = await loadCards(tx, businessId, body.customerId);

@@ -45,6 +45,7 @@ export const testConfig: Config = {
   platformAdminPhones: [TEST_ADMIN_PHONE],
   webOrigin: 'http://localhost:5173',
   sessionDays: 180,
+  stampCooldownSeconds: 120,
   trustProxy: false,
 };
 

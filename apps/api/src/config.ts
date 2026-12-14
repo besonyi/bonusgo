@@ -1,3 +1,4 @@
+import { LIMITS } from '@bonusgo/shared';
 import { z } from 'zod';
 import { normalizePhone } from './auth/phone';
 
@@ -9,6 +10,8 @@ export interface Config {
   platformAdminPhones: string[];
   webOrigin: string;
   sessionDays: number;
+  /** Seconds before the same customer can be stamped again at a business. */
+  stampCooldownSeconds: number;
   alertWebhookUrl?: string;
   /** True when the API sits behind a proxy whose X-Forwarded-For can be trusted. */
   trustProxy: boolean;
@@ -28,6 +31,7 @@ const envSchema = z.object({
   PLATFORM_ADMIN_PHONES: z.string().default(''),
   WEB_ORIGIN: z.string().default('http://localhost:5173'),
   ALERT_WEBHOOK_URL: z.string().optional(),
+  STAMP_COOLDOWN_SECONDS: z.coerce.number().int().positive().default(LIMITS.cooldownSeconds),
   TRUST_PROXY: z.enum(['true', 'false']).default('false'),
 });
 
@@ -46,6 +50,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     platformAdminPhones,
     webOrigin: e.WEB_ORIGIN,
     sessionDays: 180,
+    stampCooldownSeconds: e.STAMP_COOLDOWN_SECONDS,
     alertWebhookUrl: e.ALERT_WEBHOOK_URL || undefined,
     trustProxy: e.TRUST_PROXY === 'true',
   };

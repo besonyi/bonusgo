@@ -1,3 +1,4 @@
+import { LIMITS } from '@bonusgo/shared';
 import { loadConfig } from '../src/config';
 
 const base = { DATABASE_URL: 'postgres://x' };
@@ -15,4 +16,17 @@ test('an invalid admin phone fails config loading with a clear error', () => {
   expect(() => loadConfig({ ...base, PLATFORM_ADMIN_PHONES: '069123456,not-a-phone' })).toThrow(
     /PLATFORM_ADMIN_PHONES.*not-a-phone/,
   );
+});
+
+test('the stamp cooldown defaults to the shared limit', () => {
+  expect(loadConfig(base).stampCooldownSeconds).toBe(LIMITS.cooldownSeconds);
+});
+
+test('STAMP_COOLDOWN_SECONDS overrides the cooldown', () => {
+  expect(loadConfig({ ...base, STAMP_COOLDOWN_SECONDS: '3' }).stampCooldownSeconds).toBe(3);
+});
+
+test('a cooldown that is not a positive whole number fails config loading', () => {
+  expect(() => loadConfig({ ...base, STAMP_COOLDOWN_SECONDS: '0' })).toThrow();
+  expect(() => loadConfig({ ...base, STAMP_COOLDOWN_SECONDS: 'soon' })).toThrow();
 });
