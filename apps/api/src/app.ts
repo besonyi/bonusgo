@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import type { AdminAlerter, SmsProvider } from './auth/sms';
 import type { Clock } from './clock';
 import type { Config } from './config';
@@ -11,10 +11,12 @@ export interface AppDeps {
   sms: SmsProvider;
   alerter: AdminAlerter;
   config: Config;
+  /** Fastify logger setting; off by default so test output stays quiet. */
+  logger?: FastifyServerOptions['logger'];
 }
 
 export function buildApp(deps: AppDeps): FastifyInstance {
-  const app = Fastify({ logger: false, trustProxy: true });
+  const app = Fastify({ logger: deps.logger ?? false, trustProxy: true });
   registerErrorHandling(app);
   app.decorate('deps', deps);
 
