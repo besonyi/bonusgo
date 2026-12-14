@@ -41,7 +41,7 @@
   },
   "name": {
     "title": "Cum te numești?",
-    "subtitle": "Prenumele îl vede echipa ta și persoana de la casă când îți pune ștampila.",
+    "subtitle": "Prenumele îl vede echipa ta și persoana de la casă când îți dă bonusul.",
     "label": "Prenume",
     "required": "Scrie-ți prenumele.",
     "save": "Continuă"

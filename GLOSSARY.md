@@ -4,10 +4,13 @@
 The customer's single identity card in the app. It carries the customer's QR code, which is the same at every business.
 
 **Business**
-A shop or service provider that gives stamps. It has one category and one ink colour.
+A shop or service provider that runs reward programmes. It has one category and one ink colour.
 
 **Category**
 The kind of business, such as coffee, restaurants, barber, beauty, auto, shops, fitness or health. Customers browse Discover by category. It decides the picture used for the stamp mark.
+
+**Reward**
+Anything a customer gets from a business's programme: a free item from a full stamp card, a discount, points to spend. It is the app's umbrella word; customer-facing text speaks of rewards and bonuses, and says "stamp" only for the stamp programme.
 
 **Programme**
 A reward rule a business runs. There are three kinds: stamps, discount card and points. A business sets every number and reward name itself and can run at most one programme of each kind at the same time.

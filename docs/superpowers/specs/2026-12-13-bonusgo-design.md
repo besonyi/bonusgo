@@ -47,6 +47,7 @@ A loyalty app for **local service businesses in Moldova**: coffee shops, barbers
 
 ## 5. Constraints
 
+- **Wording** *(owner decided, 2026-12-15)*: BonusGo is about bonuses and rewards, not about stamps. Customer-facing text speaks of *recompense* / *награды* (rewards) and *bonusuri* / *бонусы*, for example "Prima recompensă te așteaptă". The word *ștampilă* / *штамп* appears only where it names the stamp programme itself: the stamp grid, giving a stamp in staff mode, and the stamp programme in the dashboard.
 - **Market:** Moldova. Languages Romanian (default) and Russian, chosen per device and switchable in settings. Phone numbers use +373, but the format must not be hard-coded.
 - **Platforms:** iOS and Android app built with React Native and Expo *(owner decided)*, used by customers and, in staff mode, by staff with the phone's native camera. Business dashboard in a browser, with a camera scan page as a fallback.
 - **Accounts and costs:** an Apple Developer Program membership ($99/year) is needed for the App Store and for signing Apple Wallet passes. Google Play costs $25 once. Google Wallet needs a Google Pay & Wallet Console issuer account. SMS login codes cost money per message, so the SMS provider must sit behind an interface that can be swapped for a local Moldovan provider.
