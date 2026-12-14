@@ -151,6 +151,7 @@
   "staff": {
     "title": "Echipa",
     "intro": "Cei pe care îi inviți intră în aplicația BonusGo cu acest număr de telefon și pot pune ștampile.",
+    "notApproved": "Vei putea invita echipa după ce afacerea e aprobată.",
     "phoneLabel": "Numărul de telefon al persoanei",
     "phonePlaceholder": "ex. 069 123 456",
     "phoneEmpty": "Scrie numărul de telefon.",

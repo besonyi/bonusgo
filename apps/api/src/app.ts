@@ -10,9 +10,11 @@ import type { Db } from './db/client';
 import { registerSessionCookieRefresh } from './http/auth';
 import { registerBusinessRoutes } from './businesses/routes';
 import { registerErrorHandling } from './http/errors';
+import { createRateLimiter, type RateLimiter } from './http/rateLimiter';
 import { registerMeRoutes } from './me/routes';
-import { createLookupLimiter, type LookupLimiter } from './stamping/lookupLimiter';
 import { registerStampingRoutes } from './stamping/routes';
+
+const HOUR_MS = 60 * 60 * 1000;
 
 export interface AppDeps {
   db: Db;
@@ -28,7 +30,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   const app = Fastify({ logger: deps.logger ?? false, trustProxy: deps.config.trustProxy });
   registerErrorHandling(app);
   app.decorate('deps', deps);
-  app.decorate('lookupLimiter', createLookupLimiter(deps.clock));
+  app.decorate('lookupLimiter', createRateLimiter(deps.clock, 30, HOUR_MS));
+  app.decorate('staffInviteLimiter', createRateLimiter(deps.clock, 20, HOUR_MS));
   app.register(cookie);
   // The web app calls with the session cookie; only its exact origin may read the answers.
   // The mobile app sends no Origin and is unaffected.
@@ -55,6 +58,8 @@ declare module 'fastify' {
   interface FastifyInstance {
     deps: AppDeps;
     /** Phone lookups per staff member; in memory, so per app instance. */
-    lookupLimiter: LookupLimiter;
+    lookupLimiter: RateLimiter;
+    /** Staff invites per owner; in memory, so per app instance. */
+    staffInviteLimiter: RateLimiter;
   }
 }

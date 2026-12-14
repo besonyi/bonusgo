@@ -60,3 +60,32 @@ test('an invalid phone is a field error', async () => {
   expect(phone).toHaveAccessibleDescription(expect.stringContaining(ro.errors.invalid_phone));
   expect(phone).toHaveFocus();
 });
+
+test.each(['pending', 'rejected'] as const)('a %s business lists staff but explains that inviting waits for approval', async (status) => {
+  const server = fakeApi({
+    'GET /me': { status: 200, body: me({ memberships: [ownerOf('b1', 'Cafeneaua Albastră', status)] }) },
+    'GET /businesses/b1/staff': { status: 200, body: [ownerRow] },
+  });
+  renderApp('/b/b1/staff');
+
+  expect(await screen.findByRole('listitem', { name: /Ana/ })).toBeInTheDocument();
+  expect(screen.getByText(ro.staff.notApproved)).toBeInTheDocument();
+  expect(screen.queryByLabelText(ro.staff.phoneLabel)).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: ro.staff.invite })).not.toBeInTheDocument();
+  // The empty-list hint points at the form, which is not there.
+  expect(screen.queryByText(ro.staff.empty)).not.toBeInTheDocument();
+  expect(server.callsTo('POST', '/businesses/b1/staff')).toHaveLength(0);
+});
+
+test('too many invites shows the wait', async () => {
+  fakeApi({
+    'GET /me': { status: 200, body: me({ memberships: [ownerOf('b1', 'Cafeneaua Albastră')] }) },
+    'GET /businesses/b1/staff': { status: 200, body: [ownerRow] },
+    'POST /businesses/b1/staff': { status: 429, body: { error: 'rate_limited', retryAfterSeconds: 120 } },
+  });
+  const { user } = renderApp('/b/b1/staff');
+
+  await user.type(await screen.findByLabelText(ro.staff.phoneLabel), '069 333 444{Enter}');
+
+  expect(await screen.findByText(`${ro.errors.rate_limited} Poți încerca din nou peste 120 s.`)).toBeInTheDocument();
+});

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { call, createApprovedBusiness, createTestApp, loginAs } from './helpers';
+import { call, createApprovedBusiness, createTestApp, loginAs, TEST_ADMIN_PHONE } from './helpers';
 import { memberships } from '../src/db/schema';
 
 type T = Awaited<ReturnType<typeof createTestApp>>;
@@ -252,4 +252,67 @@ test('business routes require login', async () => {
   const { businessId } = await createApprovedBusiness(t.app, '069000001');
   expect((await call(t.app, 'GET', `/businesses/${businessId}`)).statusCode).toBe(401);
   expect((await call(t.app, 'GET', `/businesses/${businessId}/staff`)).statusCode).toBe(401);
+});
+
+/** Signs a business up and, unless `decision` is 'pending', has the admin decide on it. */
+async function unapprovedBusiness(decision: 'pending' | 'rejected') {
+  const { token } = await loginAs(t.app, '069000001', 'Ana');
+  const businessId: string = (await post('/businesses', token, signUpBody)).json().id;
+  if (decision === 'rejected') {
+    const admin = await loginAs(t.app, TEST_ADMIN_PHONE, 'Admin');
+    expect((await post(`/admin/businesses/${businessId}/reject`, admin.token)).statusCode).toBe(200);
+  }
+  return { businessId, ownerToken: token };
+}
+
+test.each(['pending', 'rejected'] as const)('a %s business cannot invite staff', async (decision) => {
+  const { businessId, ownerToken } = await unapprovedBusiness(decision);
+  await loginAs(t.app, '069000002', 'Vlad'); // a registered phone gets the same answer
+  for (const phone of ['069000002', '069000003']) {
+    const res = await post(`/businesses/${businessId}/staff`, ownerToken, { phone });
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toEqual({ error: 'business_not_approved' });
+  }
+  const rows = await t.db.select().from(memberships).where(eq(memberships.businessId, businessId));
+  expect(rows).toMatchObject([{ role: 'owner' }]);
+});
+
+test('a business that is not approved can still list and remove staff', async () => {
+  const { businessId, ownerToken } = await unapprovedBusiness('pending');
+  const [invited] = await t.db
+    .insert(memberships)
+    .values({ businessId, invitedPhone: '+37369000002', role: 'staff' })
+    .returning();
+  const list = await get(`/businesses/${businessId}/staff`, ownerToken);
+  expect(list.statusCode).toBe(200);
+  expect(list.json()).toMatchObject([{ role: 'owner' }, { phone: '+37369000002', role: 'staff' }]);
+  expect((await del(`/businesses/${businessId}/staff/${invited.id}`, ownerToken)).statusCode).toBe(204);
+  expect((await get(`/businesses/${businessId}/staff`, ownerToken)).json()).toHaveLength(1);
+});
+
+test('invites are limited to 20 per owner per rolling hour', async () => {
+  const a = await createApprovedBusiness(t.app, '069000001');
+  const b = await createApprovedBusiness(t.app, '069000099');
+  await loginAs(t.app, '069100000', 'Known');
+  const invite = (phone: string, who = a) => post(`/businesses/${who.businessId}/staff`, who.ownerToken, { phone });
+
+  expect((await invite('069100000')).statusCode).toBe(201);
+  t.clock.advance(10);
+  for (let i = 1; i < 20; i++) {
+    // Registered or not, valid or not, every invite counts.
+    const res = await invite(i % 5 === 0 ? '12' : `0691000${String(i).padStart(2, '0')}`);
+    expect(res.statusCode).not.toBe(429);
+  }
+  const limited = await invite('069100050');
+  expect(limited.statusCode).toBe(429);
+  expect(limited.json()).toEqual({ error: 'rate_limited', retryAfterSeconds: 3590 });
+  const rows = await t.db.select().from(memberships).where(eq(memberships.invitedPhone, '+37369100050'));
+  expect(rows).toEqual([]);
+
+  // Another owner is not affected.
+  expect((await invite('069100051', b)).statusCode).toBe(201);
+
+  t.clock.advance(3590); // the first invite leaves the window
+  expect((await invite('069100050')).statusCode).toBe(201);
+  expect((await invite('069100052')).json()).toEqual({ error: 'rate_limited', retryAfterSeconds: 10 });
 });

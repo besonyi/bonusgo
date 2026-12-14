@@ -30,7 +30,11 @@ function InviteForm({ businessId, onInvited }: { businessId: string; onInvited: 
       onInvited(member);
     },
     onError: (e) => {
-      setError(errorMessage(toApiError(e).code));
+      const failure = toApiError(e);
+      const message = errorMessage(failure.code);
+      setError(
+        failure.retryAfterSeconds !== undefined ? `${message} ${t('login.retryAfter', { seconds: failure.retryAfterSeconds })}` : message,
+      );
       inputRef.current?.focus();
     },
   });
@@ -147,7 +151,7 @@ function MemberRow({
 
 export function Staff() {
   const { t } = useTranslation();
-  const { businessId } = useBusiness();
+  const { businessId, businessStatus } = useBusiness();
   const { data: me } = useMe();
   const staff = useQuery({ queryKey: staffKey(businessId), queryFn: () => api<StaffMember[]>(`/businesses/${businessId}/staff`) });
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
@@ -163,7 +167,11 @@ export function Staff() {
         <p>{t('staff.intro')}</p>
       </div>
       <div className="stack-sm">
-        <InviteForm businessId={businessId} onInvited={(m) => setMessage(t('staff.invited', { phone: m.phone }))} />
+        {businessStatus === 'approved' ? (
+          <InviteForm businessId={businessId} onInvited={(m) => setMessage(t('staff.invited', { phone: m.phone }))} />
+        ) : (
+          <Notice title={t('staff.notApproved')} />
+        )}
         <p className="status-line" role="status">
           {message}
         </p>
@@ -201,7 +209,7 @@ export function Staff() {
                 />
               ))}
             </ul>
-            {others.length === 0 ? <p className="muted">{t('staff.empty')}</p> : null}
+            {others.length === 0 && businessStatus === 'approved' ? <p className="muted">{t('staff.empty')}</p> : null}
           </>
         )}
       </section>

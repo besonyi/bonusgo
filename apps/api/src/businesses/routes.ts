@@ -2,6 +2,7 @@ import { inviteStaffBody, programSchema, signUpBusinessBody } from '@bonusgo/sha
 import type { FastifyInstance } from 'fastify';
 import { AppError } from '../http/errors';
 import { parseUuidParam, requireMember, requireUser } from '../http/auth';
+import { requireApprovedBusiness } from '../stamping/service';
 import { getBusiness, getProgram, inviteStaff, listStaff, removeStaff, setProgram, signUpBusiness } from './service';
 
 export function registerBusinessRoutes(app: FastifyInstance): void {
@@ -25,7 +26,12 @@ export function registerBusinessRoutes(app: FastifyInstance): void {
 
   app.post('/businesses/:id/staff', async (req, reply) => {
     const { id } = req.params as { id: string };
-    await requireMember(req, id, ['owner']);
+    const { user } = await requireMember(req, id, ['owner']);
+    // An unvetted business could otherwise probe phones and enrol strangers as its staff.
+    await requireApprovedBusiness(app.deps.db, id);
+    // Counted whether or not the phone is registered or valid, so numbers cannot be probed in bulk.
+    const retryAfterSeconds = app.staffInviteLimiter.hit(user.id);
+    if (retryAfterSeconds > 0) throw new AppError(429, 'rate_limited', { retryAfterSeconds });
     const body = inviteStaffBody.parse(req.body);
     return reply.status(201).send(await inviteStaff(app.deps, id, body.phone));
   });
