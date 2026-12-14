@@ -257,6 +257,17 @@ describe('web client', () => {
     expect((await call(t.app, 'GET', '/me', { headers })).statusCode).toBe(401);
   });
 
+  test('logout after an hour still clears the cookie instead of renewing it', async () => {
+    const { cookie } = await webLogin();
+    t.clock.advance(2 * 3600);
+    const headers = { cookie: `bg_session=${cookie.value}`, origin: 'http://localhost:5173' };
+    const out = await call(t.app, 'POST', '/auth/logout', { headers });
+    expect(out.statusCode).toBe(204);
+    const cookies = out.cookies.filter((c) => c.name === 'bg_session');
+    expect(cookies).toHaveLength(1);
+    expect(cookies[0]).toMatchObject({ value: '', maxAge: 0, path: '/' });
+  });
+
   test('logout by cookie without Origin is refused', async () => {
     const { cookie } = await webLogin();
     const res = await call(t.app, 'POST', '/auth/logout', { headers: { cookie: `bg_session=${cookie.value}` } });

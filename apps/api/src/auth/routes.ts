@@ -29,6 +29,8 @@ export function registerAuthRoutes(app: FastifyInstance): void {
   app.post('/auth/logout', async (req, reply) => {
     const { sessionId } = await authenticate(req);
     await revokeSession(app.deps, sessionId);
+    // Authenticating may have queued a cookie renewal; the cookie is being cleared instead.
+    req.refreshSessionCookie = undefined;
     const { path } = sessionCookieOptions(app.deps.config.sessionDays);
     reply.clearCookie(SESSION_COOKIE, { path });
     return reply.status(204).send();
