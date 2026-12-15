@@ -18,16 +18,23 @@ const run = (cards: CardState[], amount: number, bonus = 0, currentTarget = 10) 
 
 test('first stamp creates a card', () => expect(summarize(run([], 1).after, 10)).toEqual({ stamps: 1, target: 10, readyRewards: 0 }));
 test('welcome bonus is added', () => expect(summarize(run([], 1, 2).after, 10)).toEqual({ stamps: 3, target: 10, readyRewards: 0 }));
-test('reaching the target makes the card ready', () =>
-  expect(summarize(run([card({ stamps: 9 })], 1).after, 10)).toEqual({ stamps: 0, target: 10, readyRewards: 1 }));
+// Ruling 10: the Nth visit is the reward, so a card with target N is ready after N − 1 stamps.
+test('the (N − 1)th stamp makes the card ready', () =>
+  expect(summarize(run([card({ stamps: 8 })], 1).after, 10)).toEqual({ stamps: 0, target: 10, readyRewards: 1 }));
+test('with N = 10 a card holds 9 stamps when ready', () => {
+  const { deltas } = run([card({ stamps: 8 })], 1);
+  expect(deltas).toMatchObject([{ stampsBefore: 8, stampsAfter: 9, statusAfter: 'ready', target: 10 }]);
+});
+test('8 stamps of 10 are not yet ready', () =>
+  expect(summarize(run([card({ stamps: 7 })], 1).after, 10)).toEqual({ stamps: 8, target: 10, readyRewards: 0 }));
 test('extra stamps carry over', () =>
-  expect(summarize(run([card({ stamps: 8 })], 5).after, 10)).toEqual({ stamps: 3, target: 10, readyRewards: 1 }));
-test('one scan can fill several small cards', () =>
-  expect(summarize(run([card({ stamps: 1, target: 2 })], 5, 0, 2).after, 2)).toEqual({ stamps: 0, target: 2, readyRewards: 3 }));
+  expect(summarize(run([card({ stamps: 7 })], 5).after, 10)).toEqual({ stamps: 3, target: 10, readyRewards: 1 }));
+test('with N = 2 every stamp completes a card', () =>
+  expect(summarize(run([], 5, 0, 2).after, 2)).toEqual({ stamps: 0, target: 2, readyRewards: 5 }));
 test('a card in progress keeps its old target', () =>
   expect(summarize(run([card({ stamps: 6, target: 10 })], 1, 0, 5).after, 5)).toEqual({ stamps: 7, target: 10, readyRewards: 0 }));
 test('the carry-over card uses the new target', () =>
-  expect(summarize(run([card({ stamps: 9, target: 10 })], 3, 0, 5).after, 5)).toEqual({ stamps: 2, target: 5, readyRewards: 1 }));
+  expect(summarize(run([card({ stamps: 8, target: 10 })], 3, 0, 5).after, 5)).toEqual({ stamps: 2, target: 5, readyRewards: 1 }));
 
 test('redeem takes the oldest ready card', () => {
   const cards = [
@@ -97,7 +104,7 @@ test('applyDeltas throws when the card status differs from statusBefore', () => 
 });
 
 test('an undo that no longer applies throws', () => {
-  const before = [card({ stamps: 8 })];
+  const before = [card({ stamps: 7 })];
   const { deltas, after } = run(before, 1);
   const moved = run(after, 1).after;
   expect(() => applyDeltas(moved, invertDeltas(deltas), new Date(2))).toThrow(EngineError);
@@ -117,9 +124,15 @@ test('applyStamp throws when more than one card is active', () => {
   expect(() => run([card({ id: 'a' }), card({ id: 'b' })], 1)).toThrow(EngineError);
 });
 
-test('an active card already at its target is treated as full and everything carries onward', () => {
+test('a card at N − 1 from before ruling 10 is completed by the next stamp without taking it', () => {
+  const { deltas, after } = run([card({ stamps: 9 })], 1);
+  expect(deltas[0]).toMatchObject({ stampsBefore: 9, stampsAfter: 9, statusAfter: 'ready' });
+  expect(summarize(after, 10)).toEqual({ stamps: 1, target: 10, readyRewards: 1 });
+});
+
+test('an active card already at its capacity is treated as full, keeps its stamps, and everything carries onward', () => {
   const { deltas, after } = run([card({ stamps: 12 })], 2, 1);
-  expect(deltas[0]).toMatchObject({ cardId: 'c1', statusBefore: 'active', statusAfter: 'ready' });
+  expect(deltas[0]).toMatchObject({ cardId: 'c1', statusBefore: 'active', statusAfter: 'ready', stampsBefore: 12, stampsAfter: 12 });
   expect(after.find((c) => c.id === 'c1')?.status).toBe('ready');
   expect(summarize(after, 10)).toEqual({ stamps: 3, target: 10, readyRewards: 1 });
 });

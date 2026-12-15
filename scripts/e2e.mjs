@@ -230,7 +230,7 @@ async function walk() {
   if (!locationId) fail(owner, 'the business should have a location');
   await owner.call('PUT', `/businesses/${businessId}/program`, {
     stampName: 'cafea',
-    stampsRequired: 3,
+    stampsRequired: 4, // ruling 10: ready after 3 stamps
     rewardTextRo: 'O cafea gratis',
     rewardTextRu: 'Бесплатный кофе',
     welcomeBonus: 1,
@@ -266,9 +266,9 @@ async function walk() {
   await staff.call('POST', stampUrl, firstBody);
   expectStatus(staff, 200, 'stamp +1');
   const first = staff.last.json;
-  expectEqual(staff, [first.progress.stamps, first.progress.target], [2, 3], 'staff sees 2/3 (1 stamp + welcome bonus)');
+  expectEqual(staff, [first.progress.stamps, first.progress.target], [2, 4], 'staff sees 2/4 (1 stamp + welcome bonus)');
   await customer.call('GET', '/me/cards');
-  expectEqual(customer, customer.last.json[0]?.progress, { stamps: 2, target: 3, readyRewards: 0 }, 'customer sees 2/3');
+  expectEqual(customer, customer.last.json[0]?.progress, { stamps: 2, target: 4, readyRewards: 0 }, 'customer sees 2/4');
 
   step('Immediate second stamp is refused; a retry of the first one returns the same event');
   await staff.call('POST', stampUrl, { customerId, amount: 1, locationId, idempotencyKey: randomUUID() });
@@ -284,15 +284,15 @@ async function walk() {
   await sleep((COOLDOWN_SECONDS + 1) * 1000);
   await staff.call('POST', stampUrl, { customerId, amount: 2, locationId, idempotencyKey: randomUUID() });
   expectStatus(staff, 200, 'stamp +2');
-  expectEqual(staff, staff.last.json.progress, { stamps: 1, target: 3, readyRewards: 1 }, 'reward ready, 1/3');
+  expectEqual(staff, staff.last.json.progress, { stamps: 1, target: 4, readyRewards: 1 }, 'reward ready, 1/4');
   const redeemUrl = `/businesses/${businessId}/redemptions`;
   await staff.call('POST', redeemUrl, { customerId, locationId, idempotencyKey: randomUUID() });
   expectStatus(staff, 200, 'redeem');
-  expectEqual(staff, staff.last.json.progress, { stamps: 1, target: 3, readyRewards: 0 }, 'reward used, 1/3');
+  expectEqual(staff, staff.last.json.progress, { stamps: 1, target: 4, readyRewards: 0 }, 'reward used, 1/4');
   const redeemEvent = staff.last.json.eventId;
   await staff.call('POST', `/businesses/${businessId}/events/${redeemEvent}/undo`);
   expectStatus(staff, 200, 'undo the redemption');
-  expectEqual(staff, staff.last.json.progress, { stamps: 1, target: 3, readyRewards: 1 }, 'reward ready again');
+  expectEqual(staff, staff.last.json.progress, { stamps: 1, target: 4, readyRewards: 1 }, 'reward ready again');
   await staff.call('POST', redeemUrl, { customerId, locationId, idempotencyKey: randomUUID() });
   expectStatus(staff, 200, 'redeem again');
   expectEqual(staff, staff.last.json.progress.readyRewards, 0, 'reward used again');

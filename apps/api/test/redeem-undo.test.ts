@@ -45,7 +45,10 @@ const redeem = (body: { idempotencyKey?: string; customerId?: string; locationId
 const undo = (eventId: string, who: Who = staff) => undoAs(t.app, who.token, businessId, eventId);
 const progress = async () => (await lookupAs(t.app, owner.token, businessId, { qr: customer.qr })).json().progress;
 
-/** Stamps n times one stamp each, with the clock moved past the cooldown before each. */
+/**
+ * Stamps n times one stamp each, with the clock moved past the cooldown before each. With
+ * stampsRequired 3 a card is ready after 2 stamps (ruling 10: the third visit is the reward).
+ */
 async function fill(n: number, who: Who = staff) {
   for (let i = 0; i < n; i++) {
     t.clock.advance(121);
@@ -78,7 +81,7 @@ const customerCards = () =>
 
 describe('redeeming', () => {
   test('redeem a ready reward', async () => {
-    await fill(3);
+    await fill(2);
     t.clock.advance(1);
     const res = await redeem();
     expect(res.statusCode).toBe(200);
@@ -87,7 +90,7 @@ describe('redeeming', () => {
   });
 
   test('a redemption records who, where and when, and the card gets redeemed_at', async () => {
-    await fill(3);
+    await fill(2);
     t.clock.advance(5);
     const res = await redeem();
     const rows = await events();
@@ -101,14 +104,14 @@ describe('redeeming', () => {
       business_id: businessId,
       created_at: t.clock.now(),
     });
-    expect(last.deltas).toMatchObject([{ created: false, stampsBefore: 3, stampsAfter: 3, statusBefore: 'ready', statusAfter: 'redeemed' }]);
+    expect(last.deltas).toMatchObject([{ created: false, stampsBefore: 2, stampsAfter: 2, statusBefore: 'ready', statusAfter: 'redeemed' }]);
     expect(res.json().undoUntil).toBe(new Date(t.clock.now().getTime() + 600_000).toISOString());
     const [card] = await customerCards();
     expect(card).toMatchObject({ status: 'redeemed', redeemedAt: t.clock.now() });
   });
 
   test('the oldest ready card is redeemed first', async () => {
-    await stamp({ amount: 5 }); // 3 ready + 2/3
+    await stamp({ amount: 3 }); // 2 ready + 1/3
     t.clock.advance(121);
     await stamp({ amount: 1 }); // second card full
     const before = await customerCards();
@@ -118,14 +121,14 @@ describe('redeeming', () => {
   });
 
   test('redeem right after the filling stamp is not blocked by the cooldown', async () => {
-    await fill(3);
+    await fill(2);
     const res = await redeem();
     expect(res.statusCode).toBe(200);
     expect(res.json().progress).toEqual({ stamps: 0, target: 3, readyRewards: 0 });
   });
 
   test('a redemption does not start a cooldown', async () => {
-    await fill(3);
+    await fill(2);
     t.clock.advance(121);
     expect((await redeem()).statusCode).toBe(200);
     expect((await stamp({ amount: 1 })).statusCode).toBe(200);
@@ -135,13 +138,13 @@ describe('redeeming', () => {
     const res = await redeem();
     expect(res.statusCode).toBe(409);
     expect(res.json()).toEqual({ error: 'no_reward_ready' });
-    await fill(2);
+    await fill(1);
     expect((await redeem()).json()).toEqual({ error: 'no_reward_ready' });
     expect((await events()).filter((e) => e.type === 'redeem')).toHaveLength(0);
   });
 
   test('redeem retry with the same key redeems once', async () => {
-    await stamp({ amount: 5 });
+    await stamp({ amount: 3 });
     t.clock.advance(121);
     await stamp({ amount: 1 }); // two ready rewards
     const key = randomUUID();
@@ -156,7 +159,7 @@ describe('redeeming', () => {
   });
 
   test('two simultaneous redemptions with the same key redeem once', async () => {
-    await stamp({ amount: 5 });
+    await stamp({ amount: 3 });
     t.clock.advance(121);
     await stamp({ amount: 1 });
     const key = randomUUID();
@@ -167,7 +170,7 @@ describe('redeeming', () => {
   });
 
   test('an idempotency key is shared between stamps and redemptions', async () => {
-    await fill(3);
+    await fill(2);
     const key = randomUUID();
     t.clock.advance(121);
     expect((await stamp({ amount: 1, idempotencyKey: key })).statusCode).toBe(200);
@@ -185,7 +188,7 @@ describe('redeeming', () => {
   });
 
   test('the same redemption key for another customer is rejected', async () => {
-    await fill(3);
+    await fill(2);
     const other = await loginAs(t.app, '069555556', 'Maria');
     const key = randomUUID();
     await redeem({ idempotencyKey: key });
@@ -195,7 +198,7 @@ describe('redeeming', () => {
   });
 
   test('staff cannot redeem their own reward', async () => {
-    await stampAs(t.app, staff2.token, businessId, { customerId: staff.userId, locationId, amount: 3 });
+    await stampAs(t.app, staff2.token, businessId, { customerId: staff.userId, locationId, amount: 2 });
     const res = await redeem({ customerId: staff.userId });
     expect(res.statusCode).toBe(403);
     expect(res.json()).toEqual({ error: 'self_stamp_forbidden' });
@@ -210,7 +213,7 @@ describe('redeeming', () => {
 
   test('redeem for an unknown customer is an unknown card; a foreign location is rejected', async () => {
     expect((await redeem({ customerId: randomUUID() })).json()).toEqual({ error: 'unknown_card' });
-    await fill(3);
+    await fill(2);
     const other = await createApprovedBusiness(t.app, '069000004');
     const res = await redeem({ locationId: other.locationId });
     expect(res.statusCode).toBe(400);
@@ -219,7 +222,7 @@ describe('redeeming', () => {
   });
 
   test.each(['pending', 'suspended'] as const)('business %s cannot redeem', async (status) => {
-    await fill(3);
+    await fill(2);
     await t.db.update(businesses).set({ status }).where(eq(businesses.id, businessId));
     const res = await redeem();
     expect(res.statusCode).toBe(403);
@@ -227,7 +230,7 @@ describe('redeeming', () => {
   });
 
   test('removed staff and outsiders cannot redeem', async () => {
-    await fill(3);
+    await fill(2);
     await call(t.app, 'DELETE', `/businesses/${businessId}/staff/${staff2.membershipId}`, { token: owner.token });
     expect((await redeem({}, staff2)).json()).toEqual({ error: 'forbidden' });
     const outsider = await loginAs(t.app, '069000009', 'Out');
@@ -237,19 +240,19 @@ describe('redeeming', () => {
 
 describe('undo', () => {
   test('undo a stamp, including carry-over cards', async () => {
-    await fill(2);
+    await fill(1);
     t.clock.advance(121);
-    const s = await stamp({ amount: 5 }); // 2+5 = 7 → two ready, 1/3
+    const s = await stamp({ amount: 4 }); // 1+4 = 5 → two ready, 1/3
     expect(s.json().progress).toEqual({ stamps: 1, target: 3, readyRewards: 2 });
     const res = await undo(s.json().eventId);
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ progress: { stamps: 2, target: 3, readyRewards: 0 } });
+    expect(res.json()).toEqual({ progress: { stamps: 1, target: 3, readyRewards: 0 } });
     expect(await customerCards()).toHaveLength(1);
-    expect(await progress()).toEqual({ stamps: 2, target: 3, readyRewards: 0 });
+    expect(await progress()).toEqual({ stamps: 1, target: 3, readyRewards: 0 });
   });
 
   test('undo records an undo event and marks the original undone', async () => {
-    const s = await stamp({ amount: 2 });
+    const s = await stamp({ amount: 1 });
     t.clock.advance(30);
     await undo(s.json().eventId);
     const rows = await events();
@@ -266,7 +269,7 @@ describe('undo', () => {
       business_id: businessId,
       created_at: t.clock.now(),
     });
-    expect(u.deltas).toMatchObject([{ stampsBefore: 2, stampsAfter: 0, statusBefore: 'active', statusAfter: null }]);
+    expect(u.deltas).toMatchObject([{ stampsBefore: 1, stampsAfter: 0, statusBefore: 'active', statusAfter: null }]);
     expect(u.idempotency_key).not.toBe(original.idempotency_key);
   });
 
@@ -291,7 +294,7 @@ describe('undo', () => {
   });
 
   test('undo a redemption gives the reward back', async () => {
-    await fill(3);
+    await fill(2);
     t.clock.advance(1);
     const r = await redeem();
     expect(r.json().progress.readyRewards).toBe(0);
@@ -353,7 +356,7 @@ describe('undo', () => {
     const res = await undo(a.json().eventId, staff);
     expect(res.statusCode).toBe(409);
     expect(res.json()).toEqual({ error: 'undo_conflict' });
-    expect(await progress()).toEqual({ stamps: 2, target: 3, readyRewards: 0 });
+    expect(await progress()).toEqual({ stamps: 0, target: 3, readyRewards: 1 }); // 2 stamps of 3: ready
     expect((await events()).filter((e) => e.type === 'undo')).toHaveLength(0);
   });
 
@@ -377,13 +380,13 @@ describe('undo', () => {
   });
 
   test('cards that no longer match the event are an undo_conflict and nothing changes', async () => {
-    const s = await stamp({ amount: 2 });
-    await t.db.update(cards).set({ stamps: 1 }).where(eq(cards.userId, customer.id));
+    const s = await stamp({ amount: 1 });
+    await t.db.update(cards).set({ stamps: 0 }).where(eq(cards.userId, customer.id));
     const res = await undo(s.json().eventId);
     expect(res.statusCode).toBe(409);
     expect(res.json()).toEqual({ error: 'undo_conflict' });
     expect((await events()).map((e) => [e.type, e.undone_at])).toEqual([['stamp', null]]);
-    expect(await progress()).toEqual({ stamps: 1, target: 3, readyRewards: 0 });
+    expect(await progress()).toEqual({ stamps: 0, target: 3, readyRewards: 0 });
   });
 
   test.each([

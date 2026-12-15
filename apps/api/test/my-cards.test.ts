@@ -39,7 +39,8 @@ const getCards = (token = customer.token) => call(t.app, 'GET', '/me/cards', { t
 beforeEach(async () => {
   t = await createTestApp();
   a = await shop('069000001', '069000002', 'A', { stampsRequired: 10, stampName: 'cafea' });
-  b = await shop('069000003', '069000004', 'B', { stampsRequired: 2, stampName: 'pizza' });
+  // Ruling 10: a card of 3 is ready after 2 stamps (with 2, every single stamp would complete one).
+  b = await shop('069000003', '069000004', 'B', { stampsRequired: 3, stampName: 'pizza' });
   c = await shop('069000005', '069000006', 'C', { stampsRequired: 3 });
   customer = await loginAs(t.app, '069555555', 'Ion');
 });
@@ -61,7 +62,7 @@ test('lists progress per business, ready rewards first', async () => {
     businessId: b.businessId,
     category: 'coffee',
     stampName: 'pizza',
-    progress: { stamps: 0, target: 2, readyRewards: 1 },
+    progress: { stamps: 0, target: 3, readyRewards: 1 },
     rewardTextRo: expect.any(String),
     rewardTextRu: expect.any(String),
     rewardTextEn: null,
@@ -90,7 +91,7 @@ test('a business where every card is redeemed shows 0/target', async () => {
   const res = await redeem(t.app, b.staffToken, b.businessId, { customerId: customer.userId, locationId: b.locationId });
   expect(res.statusCode).toBe(200);
   const [entry] = (await getCards()).json();
-  expect(entry).toMatchObject({ businessId: b.businessId, progress: { stamps: 0, target: 2, readyRewards: 0 } });
+  expect(entry).toMatchObject({ businessId: b.businessId, progress: { stamps: 0, target: 3, readyRewards: 0 } });
 });
 
 test('matches the numbers staff see in the lookup', async () => {
