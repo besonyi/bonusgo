@@ -1,10 +1,11 @@
-import type { ActionResult, Lookup, UndoResult } from '@bonusgo/shared';
+import { LIMITS, type ActionResult, type Lookup, type LookupBody, type Programs, type UndoResult, type VisitResult } from '@bonusgo/shared';
+import { useQuery } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, type ClientErrorCode } from '@/api/client';
 import { useSession } from '@/auth/session';
-import { scanReducer, type ScanAction, type ScanEvent, type ScanState } from './scanMachine';
+import { scanReducer, type BillKey, type ScanAction, type ScanEvent, type ScanState } from './scanMachine';
 
 /** A dead connection is reported as `network` after this long, so the screen never waits for ever. */
 const REQUEST_TIMEOUT_MS = 20_000;
@@ -25,7 +26,19 @@ const success = () => buzz(() => Haptics.notificationAsync(Haptics.NotificationF
 const failure = () => buzz(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error));
 const read = () => buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
 
-export type PhoneLookupProblem = { code: ClientErrorCode; retryAfterSeconds?: number };
+export type LookupProblem = { code: ClientErrorCode; retryAfterSeconds?: number };
+/** The business's programmes change rarely; the till reads them once in a while, not per customer. */
+const PROGRAMS_STALE_MS = 5 * 60_000;
+
+/** The business's programmes (the bill ceiling, stamps per visit or per item), cached per business. */
+export function usePrograms(businessId: string | null) {
+  return useQuery({
+    queryKey: ['businesses', businessId, 'programs'],
+    queryFn: () => api<Programs>(`/businesses/${businessId}/programs`, { timeoutMs: REQUEST_TIMEOUT_MS }),
+    enabled: businessId !== null,
+    staleTime: PROGRAMS_STALE_MS,
+  });
+}
 
 /**
  * The scan flow's side effects around `scanReducer`: requests, haptics and timers. `active` is
@@ -33,6 +46,9 @@ export type PhoneLookupProblem = { code: ClientErrorCode; retryAfterSeconds?: nu
  */
 export function useScanFlow(businessId: string | null, locationId: string | null, active: boolean) {
   const { refresh } = useSession();
+  const programs = usePrograms(businessId).data ?? null;
+  // Until the programmes arrive the server's ceiling is the only check; it refuses with `bill_too_high`.
+  const maxBillMinor = programs?.maxBillMinor ?? LIMITS.maxBillMinorMax;
   const [state, setState] = useState<ScanState>({ step: 'scanning' });
   // The reducer's latest answer, readable at once inside handlers (two taps can land before a render).
   const current = useRef<ScanState>(state);
@@ -67,7 +83,7 @@ export function useScanFlow(businessId: string | null, locationId: string | null
   useEffect(() => reset(), [businessId, locationId, reset]);
 
   const lookup = useCallback(
-    async (body: { qr: string } | { phone: string }): Promise<PhoneLookupProblem | null> => {
+    async (body: LookupBody): Promise<LookupProblem | null> => {
       if (!base) return { code: 'generic' };
       const mine = ++lookupNumber.current;
       try {
@@ -102,11 +118,11 @@ export function useScanFlow(businessId: string | null, locationId: string | null
     [dispatch, lookup],
   );
 
-  /** Resolves to what went wrong, for the form to show, or null when the customer is on screen. */
-  const lookupByPhone = useCallback(
-    async (phone: string): Promise<PhoneLookupProblem | null> => {
+  /** By member code or phone. Resolves to what went wrong, for the form to show, or null when the customer is on screen. */
+  const lookupBy = useCallback(
+    async (body: { code: string } | { phone: string }): Promise<LookupProblem | null> => {
       if (current.current.step !== 'scanning') return null;
-      const problem = await lookup({ phone });
+      const problem = await lookup(body);
       // Losing access is said on the scanner (or, when the tab goes, by the tabs), not in the form.
       if (problem && ACCESS_LOST.includes(problem.code)) dispatch({ type: 'lookupFailed', code: problem.code });
       return problem;
@@ -115,10 +131,10 @@ export function useScanFlow(businessId: string | null, locationId: string | null
   );
 
   const send = useCallback(
-    async (action: ScanAction, amount: number, idempotencyKey: string) => {
+    async (action: ScanAction, idempotencyKey: string) => {
       if (!base) return;
       const before = current.current;
-      const started = dispatch({ type: 'submit', action, amount, idempotencyKey });
+      const started = dispatch({ type: 'submit', action, idempotencyKey, maxBillMinor });
       // The reducer refuses a submit while one is in flight, so a second tap never sends a second request.
       if (started === before || started.step !== 'submitting') return;
       const customerId = started.lookup.customer.id;
@@ -126,42 +142,53 @@ export function useScanFlow(businessId: string | null, locationId: string | null
       const slow = setTimeout(() => dispatch({ type: 'stillWaiting' }), SLOW_AFTER_MS);
       try {
         const options = { method: 'POST', timeoutMs: REQUEST_TIMEOUT_MS };
-        const result =
-          action === 'stamp'
-            ? await api<ActionResult>(`${base}/stamps`, { ...options, body: { customerId, amount, locationId, idempotencyKey } })
-            : action === 'redeem'
-              ? await api<ActionResult>(`${base}/redemptions`, { ...options, body: { customerId, locationId, idempotencyKey } })
-              : await api<UndoResult>(`${base}/events/${eventId}/undo`, options);
-        resultAt.current = Date.now();
-        dispatch({ type: 'actionOk', kind: action, result });
+        if (started.action === 'visit') {
+          const body = { customerId, locationId, idempotencyKey, ...started.visit };
+          const result = await api<VisitResult>(`${base}/visits`, { ...options, body });
+          resultAt.current = Date.now();
+          dispatch({ type: 'actionOk', kind: 'visit', result });
+        } else if (started.action === 'redeem') {
+          const result = await api<ActionResult>(`${base}/redemptions`, { ...options, body: { customerId, locationId, idempotencyKey } });
+          resultAt.current = Date.now();
+          dispatch({ type: 'actionOk', kind: 'redeem', result });
+        } else {
+          const result = await api<UndoResult>(`${base}/events/${eventId}/undo`, options);
+          resultAt.current = Date.now();
+          dispatch({ type: 'actionOk', kind: 'undo', result });
+        }
         success();
       } catch (error) {
         const code = codeOf(error);
-        dispatch({ type: 'actionFailed', code, retryAfterSeconds: error instanceof ApiError ? error.retryAfterSeconds : undefined });
+        const details = error instanceof ApiError ? { retryAfterSeconds: error.retryAfterSeconds, maxBillMinor: error.maxBillMinor } : {};
+        dispatch({ type: 'actionFailed', code, ...details });
         failure();
         accessMayBeLost(code);
       } finally {
         clearTimeout(slow);
       }
     },
-    [base, locationId, dispatch, accessMayBeLost],
+    [base, locationId, maxBillMinor, dispatch, accessMayBeLost],
   );
 
   // One key per tap; "Try again" is the only way an old key is sent again.
-  const stamp = useCallback((amount: number) => void send('stamp', amount, randomUUID()), [send]);
+  const visit = useCallback(() => void send('visit', randomUUID()), [send]);
   const tooSoon = () => current.current.step === 'done' && Date.now() - resultAt.current < RESULT_GUARD_MS;
   const redeem = useCallback(() => {
-    if (!tooSoon()) void send('redeem', 1, randomUUID());
+    if (!tooSoon()) void send('redeem', randomUUID());
   }, [send]);
   const undo = useCallback(() => {
-    if (!tooSoon()) void send('undo', 1, randomUUID());
+    if (!tooSoon()) void send('undo', randomUUID());
   }, [send]);
   const retry = useCallback(() => {
     const now = current.current;
     const again = now.step === 'customer' || now.step === 'done' ? now.retry : undefined;
-    if (again) void send(again.action, again.amount, again.idempotencyKey);
+    if (again) void send(again.action, again.idempotencyKey);
   }, [send]);
   const pick = useCallback((amount: number) => void dispatch({ type: 'pick', amount }), [dispatch]);
+  const keypad = useCallback((open: boolean) => void dispatch({ type: 'keypad', open }), [dispatch]);
+  const billKey = useCallback((key: BillKey) => void dispatch({ type: 'billKey', key }), [dispatch]);
+  const billClear = useCallback(() => void dispatch({ type: 'billClear' }), [dispatch]);
+  const togglePoints = useCallback(() => void dispatch({ type: 'togglePoints' }), [dispatch]);
 
   const next = useCallback(() => {
     if (!tooSoon()) reset();
@@ -189,14 +216,20 @@ export function useScanFlow(businessId: string | null, locationId: string | null
   return {
     state,
     onScanned,
-    lookupByPhone,
+    lookupBy,
     pick,
-    stamp,
+    keypad,
+    billKey,
+    billClear,
+    togglePoints,
+    visit,
     redeem,
     undo,
     retry,
     next,
     touch,
+    maxBillMinor,
+    stampPer: programs?.stamps?.stampPer ?? 'visit',
     canUndo: undoUntil !== null && expired !== undoUntil,
     willReturn: settled && touched !== state,
   };

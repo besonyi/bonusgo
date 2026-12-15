@@ -151,20 +151,29 @@
       "title": "Find the customer by phone",
       "label": "Customer's number",
       "submit": "Search",
-      "back": "Back to scanning",
       "notFound": "We couldn't find a customer with this number.",
       "rateLimited": "Too many phone searches. You can search again in {{minutes}} min. Scanning a QR code still works."
     },
     "customer": {
       "noName": "Customer",
       "progressLabel": "{{name}}, {{stamps}} of {{target}} stamps",
-      "stampHint": "Add stamps to the customer's card",
       "more": "More stamps",
-      "confirm": "Confirm +{{amount}}",
       "redeem": "Give the reward",
       "cooldown": "They already got a stamp. The next one in {{time}}.",
       "another": "Scan another customer",
-      "slow": "Still trying. Don't close the app."
+      "slow": "Still trying. Don't close the app.",
+      "phoneTail": "Phone ending in {{tail}}",
+      "stamp": "Give a stamp",
+      "stampMany": "Give {{count}} stamps",
+      "bill": "Enter the bill amount",
+      "stampsLabel": "Stamps",
+      "itemsLabel": "Items",
+      "fewer": "Fewer stamps",
+      "points": "Points",
+      "discount": "Discount",
+      "discountNone": "not yet · {{spent}} of {{next}}",
+      "discountNow": "{{percent}}%",
+      "thisVisit": "This visit"
     },
     "done": {
       "stampedOne": "Stamp added",
@@ -173,9 +182,16 @@
       "redeemed": "Reward given",
       "undone": "Undone",
       "next": "Scan the next one",
-      "undoStamp": "Undo the stamp",
       "undoRedeem": "Undo the reward",
-      "autoNext": "The scanner comes back by itself in a few seconds."
+      "autoNext": "The scanner comes back by itself in a few seconds.",
+      "visit": "Visit recorded",
+      "bill": "Bill",
+      "discount": "Discount {{percent}}%",
+      "pointsUsed": "Paid with points",
+      "pay": "To collect",
+      "pointsEarned": "Points earned",
+      "pointsTotal": "Points in total",
+      "undoVisit": "Undo this visit"
     },
     "problem": {
       "nothingTitle": "Nothing was recorded",
@@ -183,11 +199,50 @@
       "unsureBody": "The answer didn't arrive. Tap “Try again”: the action won't be recorded twice.",
       "undoRefusedTitle": "This can't be undone from here",
       "undoRefusedBody": "The action stays recorded. The owner can correct it.",
-      "undoUnsureBody": "The undo may already have worked. Scan the customer again to check."
+      "undoUnsureBody": "The undo may already have worked. Scan the customer again to check.",
+      "programOff": "The owner switched this programme off. What the customer earned stays valid.",
+      "billTooHigh": "That's over the {{max}} limit per bill. Check the amount.",
+      "notEnoughPoints": "The customer no longer has enough points. Record it again: paying with points was switched off."
     },
     "accessLost": {
       "title": "Scanning is no longer available",
       "body": "You're no longer on the staff or the business is no longer active. Ask the owner."
+    },
+    "code": {
+      "open": "Enter the code",
+      "title": "Customer's code",
+      "label": "Customer's code, 6 digits",
+      "hint": "The 6-digit code is under the customer's QR code. Check the name before you confirm.",
+      "submit": "Find the customer",
+      "incomplete": "The code has 6 digits.",
+      "notFound": "We couldn't find a customer with this code.",
+      "rateLimited": "Too many code or phone searches. You can search again in {{minutes}} min. Scanning a QR code still works.",
+      "back": "Back to scanning"
+    },
+    "bill": {
+      "title": "Bill amount",
+      "back": "Back",
+      "amount": "Bill amount",
+      "discount": "Customer discount {{percent}}%",
+      "pay": "To collect",
+      "pointsHas": "The customer has {{points}} · 1 point = 1 leu",
+      "pointsUsed": "Paid with points",
+      "earns": "The customer gets {{what}}",
+      "and": " and ",
+      "ceiling": "Up to {{max}} per bill.",
+      "overCeiling": "That's over the {{max}} limit. Check the bill.",
+      "confirm": "Record · {{amount}}",
+      "confirmEmpty": "Record",
+      "comma": "Comma",
+      "erase": "Delete",
+      "usePoints_one": "Pay with {{count}} point",
+      "usePoints_few": "Pay with {{count}} points",
+      "usePoints_many": "Pay with {{count}} points",
+      "usePoints_other": "Pay with {{count}} points",
+      "earnStamps_one": "+{{count}} stamp",
+      "earnStamps_few": "+{{count}} stamps",
+      "earnStamps_many": "+{{count}} stamps",
+      "earnStamps_other": "+{{count}} stamps"
     }
   },
   "errors": {

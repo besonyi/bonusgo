@@ -7,7 +7,7 @@ import { useSession } from '@/auth/session';
 import { errorMessage } from '@/i18n';
 import { useStaffContext } from '@/staff/context';
 import { CustomerPanel } from '@/staff/CustomerPanel';
-import { PhoneLookup } from '@/staff/PhoneLookup';
+import { CustomerLookup } from '@/staff/PhoneLookup';
 import { PlaceChooser } from '@/staff/PlaceChooser';
 import { Scanner } from '@/staff/Scanner';
 import { useScanFlow } from '@/staff/useScanFlow';
@@ -79,7 +79,7 @@ function StaffHeader() {
 }
 
 /**
- * Staff mode: scan the customer's code, one tap to stamp. The scanner stays mounted under the
+ * Staff mode: scan the customer's code (or type the member code); a stamp is one tap, a bill is the amount and one tap. The scanner stays mounted under the
  * customer panel so "Scan next" is instant; it is released when the screen or the app is not in front.
  * Staff reach it by choosing "Casier" on the sign-in page; it is the whole app for them.
  */
@@ -96,7 +96,7 @@ export default function ScanScreen() {
   const flow = useScanFlow(place?.businessId ?? null, place?.locationId ?? null, inFront);
   const { state } = flow;
   const [choosing, setChoosing] = useState(false);
-  const [byPhone, setByPhone] = useState(false);
+  const [byCode, setByCode] = useState(false);
   const hadAccess = useRef(false);
   if (staff.businesses.length > 0) hadAccess.current = true;
 
@@ -145,7 +145,7 @@ export default function ScanScreen() {
     );
   } else {
     const customer = state.step === 'customer' || state.step === 'submitting' || state.step === 'done' ? state : null;
-    const scannerShown = !customer && !byPhone;
+    const scannerShown = !customer && !byCode;
     const placeLabel = t('scan.place.label', { business: business?.businessName, address: location?.address });
     // The one place a name is cut short: an 80-character name and a 200-character address would
     // push the camera off a small screen, and both are shown in full where they are chosen.
@@ -196,42 +196,48 @@ export default function ScanScreen() {
               {placeText}
             </View>
           )}
-          {/* Under the phone form the camera is let go: typing a number takes a while. */}
+          {/* Under the code form the camera is let go: typing a code takes a while. */}
           <Scanner
-            live={inFront && !byPhone}
+            live={inFront && !byCode}
             reading={state.step === 'scanning' && scannerShown}
             looking={state.step === 'lookingUp'}
             onScanned={flow.onScanned}
           />
           {notice}
-          <Button variant="secondary" label={t('scan.phone.open')} disabled={state.step === 'lookingUp'} onPress={() => setByPhone(true)} />
+          <Button variant="secondary" label={t('scan.code.open')} disabled={state.step === 'lookingUp'} onPress={() => setByCode(true)} />
         </ScrollView>
-        {customer || byPhone ? (
+        {customer || byCode ? (
           <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
-            {scroll(
-              customer ? (
-                <CustomerPanel
-                  state={customer}
-                  pick={flow.pick}
-                  stamp={flow.stamp}
-                  redeem={flow.redeem}
-                  undo={flow.undo}
-                  retry={flow.retry}
-                  next={flow.next}
-                  touch={flow.touch}
-                  canUndo={flow.canUndo}
-                  willReturn={flow.willReturn}
-                />
-              ) : (
-                <PhoneLookup
-                  onLookup={async (phone) => {
-                    const problem = await flow.lookupByPhone(phone);
-                    if (!problem) setByPhone(false); // found: after this customer the scanner is back, not the form
+            {customer ? (
+              <CustomerPanel
+                state={customer}
+                pick={flow.pick}
+                keypad={flow.keypad}
+                billKey={flow.billKey}
+                billClear={flow.billClear}
+                togglePoints={flow.togglePoints}
+                visit={flow.visit}
+                maxBillMinor={flow.maxBillMinor}
+                stampPer={flow.stampPer}
+                redeem={flow.redeem}
+                undo={flow.undo}
+                retry={flow.retry}
+                next={flow.next}
+                touch={flow.touch}
+                canUndo={flow.canUndo}
+                willReturn={flow.willReturn}
+              />
+            ) : (
+              scroll(
+                <CustomerLookup
+                  onLookup={async (body) => {
+                    const problem = await flow.lookupBy(body);
+                    if (!problem) setByCode(false); // found: after this customer the scanner is back, not the form
                     return problem;
                   }}
-                  onBack={() => setByPhone(false)}
-                />
-              ),
+                  onBack={() => setByCode(false)}
+                />,
+              )
             )}
           </View>
         ) : null}

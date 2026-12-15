@@ -246,7 +246,7 @@ describe('undo', () => {
     expect(s.json().progress).toEqual({ stamps: 1, target: 3, readyRewards: 2 });
     const res = await undo(s.json().eventId);
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ progress: { stamps: 1, target: 3, readyRewards: 0 } });
+    expect(res.json()).toMatchObject({ progress: { stamps: 1, target: 3, readyRewards: 0 }, summary: { stamps: { progress: { stamps: 1, target: 3, readyRewards: 0 } } } });
     expect(await customerCards()).toHaveLength(1);
     expect(await progress()).toEqual({ stamps: 1, target: 3, readyRewards: 0 });
   });
@@ -300,7 +300,7 @@ describe('undo', () => {
     expect(r.json().progress.readyRewards).toBe(0);
     const res = await undo(r.json().eventId);
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ progress: { stamps: 0, target: 3, readyRewards: 1 } });
+    expect(res.json()).toMatchObject({ progress: { stamps: 0, target: 3, readyRewards: 1 }, summary: { stamps: { progress: { stamps: 0, target: 3, readyRewards: 1 } } } });
     const [card] = await customerCards();
     expect(card).toMatchObject({ status: 'ready', redeemedAt: null });
   });
@@ -367,7 +367,7 @@ describe('undo', () => {
     expect((await undo(b.json().eventId, staff2)).statusCode).toBe(200);
     const res = await undo(a.json().eventId, staff);
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ progress: { stamps: 0, target: 3, readyRewards: 0 } });
+    expect(res.json()).toMatchObject({ progress: { stamps: 0, target: 3, readyRewards: 0 }, summary: { stamps: { progress: { stamps: 0, target: 3, readyRewards: 0 } } } });
   });
 
   test('two simultaneous undo calls produce one undo', async () => {

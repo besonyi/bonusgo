@@ -256,7 +256,7 @@ describe('visits', () => {
     expect(redeemed.json().progress).toEqual({ stamps: 0, target: 10, readyRewards: 0 });
     const undone = await undo(redeemed.json().eventId);
     expect(undone.statusCode).toBe(200);
-    expect(undone.json()).toEqual({ progress: { stamps: 0, target: 10, readyRewards: 1 } });
+    expect(undone.json()).toMatchObject({ progress: { stamps: 0, target: 10, readyRewards: 1 }, summary: { stamps: { enabled: false } } });
   });
 
   test('a bill at a shop with neither discount nor points is program_off; stamps alone still work', async () => {
@@ -342,7 +342,11 @@ describe('visits', () => {
     t.clock.advance(10);
     const res = await undo(second.eventId);
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ progress: { stamps: 0, target: 10, readyRewards: 0 } });
+    expect(res.json()).toEqual({
+      progress: { stamps: 0, target: 10, readyRewards: 0 },
+      summary: (await lookup()).summary,
+    });
+    expect(res.json().summary).toMatchObject({ discount: { spentMinor: 320_000, percent: 3 }, points: { balance: 160 } });
     expect(await wallet()).toEqual(before);
     const rows = await events();
     expect(rows.at(-1)).toMatchObject({ type: 'undo', undoesEventId: second.eventId, walletDelta: { created: false } });
@@ -389,8 +393,28 @@ describe('visits', () => {
   test('a stamp-only visit can be undone at a shop without wallets', async () => {
     await setup({ ...ALL, discount: null, points: null });
     const res = await visitOk({ stamps: 3 });
-    expect((await undo(res.eventId)).json()).toEqual({ progress: { stamps: 0, target: 10, readyRewards: 0 } });
+    expect((await undo(res.eventId)).json()).toMatchObject({
+      progress: { stamps: 0, target: 10, readyRewards: 0 },
+      summary: { stamps: { progress: { stamps: 0, target: 10, readyRewards: 0 } }, discount: null, points: null },
+    });
     expect(await t.db.select().from(cards).where(eq(cards.userId, customer.userId))).toHaveLength(0);
+  });
+
+  test('undo at a shop without a stamp programme answers with no progress and the restored summary', async () => {
+    await setup({ ...ALL, stamps: null });
+    await visitOk({ billMinor: 320_000 }, staff2);
+    const res = await visitOk({ billMinor: 45_000, pointsToUse: 50 });
+    t.clock.advance(10);
+    const undone = await undo(res.eventId);
+    expect(undone.statusCode).toBe(200);
+    expect(undone.json()).toEqual({
+      progress: null,
+      summary: {
+        stamps: null,
+        discount: expect.objectContaining({ percent: 3, spentMinor: 320_000 }),
+        points: { enabled: true, balance: 160, percent: 5 },
+      },
+    });
   });
 
   test('two simultaneous visits cannot spend the same points', async () => {

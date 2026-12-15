@@ -221,6 +221,10 @@ export const customerSummarySchema = z.object({
 });
 export type CustomerSummary = z.infer<typeof customerSummarySchema>;
 
+/** The customer after an undo. `progress` is null when the business has no stamp programme. */
+export const undoResponse = z.object({ progress: progressSchema.nullable(), summary: customerSummarySchema });
+export type UndoResult = z.infer<typeof undoResponse>;
+
 /** Exactly one of `qr` (the scanned text), `phone` (any local or E.164 form) or `code` (the member code). */
 export const lookupBody = z.union([
   z.strictObject({ qr: z.string().max(512) }),
@@ -261,8 +265,7 @@ export const redeemBody = z.object({
 });
 export type RedeemBody = z.infer<typeof redeemBody>;
 
-export const undoResponse = z.object({ progress: progressSchema });
-export type UndoResult = z.infer<typeof undoResponse>;
+
 
 export const visitBody = z
   .object({

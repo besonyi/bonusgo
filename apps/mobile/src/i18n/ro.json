@@ -151,20 +151,29 @@
       "title": "Caută clientul după telefon",
       "label": "Numărul clientului",
       "submit": "Caută",
-      "back": "Înapoi la scanare",
       "notFound": "Nu am găsit niciun client cu acest număr.",
       "rateLimited": "Prea multe căutări după telefon. Poți căuta din nou peste {{minutes}} min. Scanarea codului QR merge în continuare."
     },
     "customer": {
       "noName": "Client",
       "progressLabel": "{{name}}, {{stamps}} din {{target}} ștampile",
-      "stampHint": "Pune ștampile pe cardul clientului",
       "more": "Mai multe ștampile",
-      "confirm": "Confirmă +{{amount}}",
       "redeem": "Dă recompensa",
       "cooldown": "A primit deja o ștampilă. Următoarea peste {{time}}.",
       "another": "Scanează alt client",
-      "slow": "Încă se încearcă. Nu închide aplicația."
+      "slow": "Încă se încearcă. Nu închide aplicația.",
+      "phoneTail": "Telefonul se termină în {{tail}}",
+      "stamp": "Dă o ștampilă",
+      "stampMany": "Dă {{count}} ștampile",
+      "bill": "Introdu suma bonului",
+      "stampsLabel": "Ștampile",
+      "itemsLabel": "Produse",
+      "fewer": "Mai puține ștampile",
+      "points": "Puncte",
+      "discount": "Reducere",
+      "discountNone": "încă nu · {{spent}} din {{next}}",
+      "discountNow": "{{percent}}%",
+      "thisVisit": "La vizita asta"
     },
     "done": {
       "stampedOne": "Ștampilă pusă",
@@ -173,9 +182,16 @@
       "redeemed": "Recompensă dată",
       "undone": "Anulat",
       "next": "Scanează următorul",
-      "undoStamp": "Anulează ștampila",
       "undoRedeem": "Anulează recompensa",
-      "autoNext": "Scanerul revine singur în câteva secunde."
+      "autoNext": "Scanerul revine singur în câteva secunde.",
+      "visit": "Vizită înregistrată",
+      "bill": "Bon",
+      "discount": "Reducere {{percent}}%",
+      "pointsUsed": "Plătit cu puncte",
+      "pay": "De încasat",
+      "pointsEarned": "Puncte primite",
+      "pointsTotal": "Total puncte",
+      "undoVisit": "Anulează înregistrarea"
     },
     "problem": {
       "nothingTitle": "Nu s-a înregistrat nimic",
@@ -183,11 +199,50 @@
       "unsureBody": "Răspunsul nu a ajuns. Apasă „Încearcă din nou”: acțiunea nu se înregistrează de două ori.",
       "undoRefusedTitle": "Nu se mai poate anula de aici",
       "undoRefusedBody": "Acțiunea rămâne înregistrată. Proprietarul o poate corecta.",
-      "undoUnsureBody": "E posibil ca anularea să fi reușit deja. Scanează din nou clientul ca să verifici."
+      "undoUnsureBody": "E posibil ca anularea să fi reușit deja. Scanează din nou clientul ca să verifici.",
+      "programOff": "Proprietarul a oprit acest program. Ce a câștigat clientul rămâne valabil.",
+      "billTooHigh": "Suma e peste maximul de {{max}} pe un bon. Verifică suma.",
+      "notEnoughPoints": "Clientul nu mai are destule puncte. Înregistrează din nou: plata cu puncte a fost oprită."
     },
     "accessLost": {
       "title": "Scanarea nu mai e disponibilă",
       "body": "Nu mai faci parte din personal sau afacerea nu mai e activă. Întreabă proprietarul."
+    },
+    "code": {
+      "open": "Introdu codul",
+      "title": "Codul clientului",
+      "label": "Codul clientului, 6 cifre",
+      "hint": "Codul din 6 cifre e sub codul QR al clientului. Verifică numele înainte să confirmi.",
+      "submit": "Caută clientul",
+      "incomplete": "Codul are 6 cifre.",
+      "notFound": "Nu am găsit niciun client cu acest cod.",
+      "rateLimited": "Prea multe căutări după cod sau telefon. Poți căuta din nou peste {{minutes}} min. Scanarea codului QR merge în continuare.",
+      "back": "Înapoi la scanare"
+    },
+    "bill": {
+      "title": "Suma bonului",
+      "back": "Înapoi",
+      "amount": "Suma bonului",
+      "discount": "Reducere client {{percent}}%",
+      "pay": "De încasat",
+      "pointsHas": "Clientul are {{points}} · 1 punct = 1 leu",
+      "pointsUsed": "Plătit cu puncte",
+      "earns": "Clientul primește {{what}}",
+      "and": " și ",
+      "ceiling": "Maximum {{max}} pe un bon.",
+      "overCeiling": "Suma e peste maximul de {{max}}. Verifică bonul.",
+      "confirm": "Înregistrează · {{amount}}",
+      "confirmEmpty": "Înregistrează",
+      "comma": "Virgulă",
+      "erase": "Șterge",
+      "usePoints_one": "Plătește cu {{count}} punct",
+      "usePoints_few": "Plătește cu {{count}} puncte",
+      "usePoints_many": "Plătește cu {{count}} de puncte",
+      "usePoints_other": "Plătește cu {{count}} de puncte",
+      "earnStamps_one": "+{{count}} ștampilă",
+      "earnStamps_few": "+{{count}} ștampile",
+      "earnStamps_many": "+{{count}} de ștampile",
+      "earnStamps_other": "+{{count}} de ștampile"
     }
   },
   "errors": {
@@ -211,7 +266,7 @@
     "undo_conflict": "Nu se mai poate anula de aici: clientul are deja o acțiune mai nouă. Proprietarul poate corecta.",
     "no_program": "Afacerea nu are încă un card cu ștampile.",
     "program_off": "Programul este oprit.",
-    "bill_too_high": "Suma notei este prea mare.",
+    "bill_too_high": "Suma bonului este prea mare.",
     "not_enough_points": "Clientul nu are destule puncte.",
     "internal": "Ceva n-a mers bine la noi. Încearcă din nou.",
     "network": "Nu există conexiune. Verifică internetul și încearcă din nou.",

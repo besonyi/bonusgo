@@ -56,6 +56,10 @@ not a tab, and sits between the first two tabs. The full-screen QR shows the mem
 white text and a check in a white circle; a failure is a `danger` `Notice` whose title says whether
 anything was recorded. Actions sit at the bottom in thumb reach, the harmless one ("scan next", dark)
 where the +1 was. No authored motion: it is used a hundred times a day.
+Each till step splits in two: what to read scrolls, what to tap stays at the bottom. The bill step
+keeps the typed amount (green-edged box), the `BillKeypad` and the one confirm ("Înregistrează · 436,50 MDL",
+the amount to collect) together in that footer; below 700 pt of height the keys drop to 44 pt and the
+confirm to default size so all three fit a 320×568 phone. A recorded purchase puts "De încasat" in the green card.
 
 **Rules for later screens**
 - Never use `numberOfLines` on user-facing copy; let rows wrap. Russian runs about 20% longer.

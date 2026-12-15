@@ -1,5 +1,5 @@
 // Kept outside app/: Expo Router treats every file under app/ as a route.
-import { LIMITS, type Lookup, type MeResponse, type Progress } from '@bonusgo/shared';
+import { formatMdl, LIMITS, type CustomerSummary, type Lookup, type MeResponse, type Programs, type Progress, type VisitResult } from '@bonusgo/shared';
 import * as Camera from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
@@ -8,6 +8,7 @@ import { api, ApiError } from '@/api/client';
 import { setMode, setToken, type AppMode } from '@/api/credentials';
 import { i18n, setLanguage } from '@/i18n';
 import ro from '@/i18n/ro.json';
+import en from '@/i18n/en.json';
 import ru from '@/i18n/ru.json';
 import * as RootLayout from '../app/_layout';
 import * as AuthLayout from '../app/(auth)/_layout';
@@ -45,14 +46,63 @@ const me = (memberships = [business(1)]): MeResponse => ({
 });
 
 const progress = (stamps: number, readyRewards = 0, target = 10): Progress => ({ stamps, target, readyRewards });
-const found = (overrides: Partial<Lookup> = {}): Lookup => ({
-  customer: { id: 'u1', firstName: 'Ana', phoneTail: '456' },
-  progress: progress(2),
-  summary: { stamps: null, discount: null, points: null },
-  cooldownSecondsLeft: 0,
+const stampsPart = (p: Progress, enabled = true): CustomerSummary['stamps'] => ({
+  enabled,
+  progress: p,
+  stampName: 'cafea',
+  rewardTextRo: 'O cafea gratuită',
+  rewardTextRu: 'Бесплатный кофе',
+  rewardTextEn: 'A free coffee',
+});
+const discountPart = (percent: number, spentMinor = 320_000): CustomerSummary['discount'] => ({
+  enabled: true,
+  percent,
+  spentMinor,
+  levels: [
+    { spendMinor: 100_000, percent: 3 },
+    { spendMinor: 1_000_000, percent: 5 },
+  ],
+  nextLevel: percent >= 5 ? null : { spendMinor: percent >= 3 ? 1_000_000 : 100_000, percent: percent >= 3 ? 5 : 3 },
+  endsAt: null,
+});
+const pointsPart = (balance: number, enabled = true): CustomerSummary['points'] => ({ enabled, balance, percent: 5 });
+/** A customer at a shop; by default one with stamps only. `summary` adds or replaces programme parts. */
+const found = (overrides: Partial<Lookup> = {}, summary: Partial<CustomerSummary> = {}): Lookup => {
+  const p = overrides.progress === undefined ? progress(2) : overrides.progress;
+  const parts: CustomerSummary = { stamps: p && stampsPart(p), discount: null, points: null, ...summary };
+  return { customer: { id: 'u1', firstName: 'Ana', phoneTail: '456' }, cooldownSecondsLeft: 0, ...overrides, progress: parts.stamps?.progress ?? null, summary: parts };
+};
+/** A customer at a shop running all three programmes: 2/10 stamps, 3 % discount, 84 points. */
+const everything = (overrides: Partial<Lookup> = {}, summary: Partial<CustomerSummary> = {}) =>
+  found(overrides, { discount: discountPart(3), points: pointsPart(84), ...summary });
+const undoUntil = () => new Date(Date.now() + 600_000).toISOString();
+const done = (p: Progress, eventId = 'e1') => ({ eventId, progress: p, undoUntil: undoUntil() });
+const visited = (p: Progress | null, extra: Partial<VisitResult> = {}): VisitResult => ({
+  eventId: 'e1',
+  undoUntil: undoUntil(),
+  summary: { stamps: p && stampsPart(p), discount: null, points: null },
+  receipt: null,
+  rewardEarned: false,
+  ...extra,
+});
+const undone = (p: Progress) => ({ progress: p, summary: { stamps: stampsPart(p), discount: null, points: null } });
+const programs = (overrides: Partial<Programs> = {}): Programs => ({
+  stamps: {
+    stampName: 'cafea',
+    stampsRequired: 10,
+    rewardTextRo: 'O cafea gratuită',
+    rewardTextRu: 'Бесплатный кофе',
+    rewardTextEn: 'A free coffee',
+    welcomeBonus: 0,
+    enabled: true,
+    stampPer: 'visit',
+  },
+  discount: null,
+  points: null,
+  maxBillMinor: 1_000_000,
+  inkColor: null,
   ...overrides,
 });
-const done = (p: Progress, eventId = 'e1') => ({ eventId, progress: p, undoUntil: new Date(Date.now() + 600_000).toISOString() });
 
 type Init = { method?: string; body?: unknown; timeoutMs?: number };
 type Call = { path: string; body: Record<string, unknown> };
@@ -63,7 +113,7 @@ const apiCalls = (suffix: string) => calls.filter((call) => call.path.endsWith(s
 /** Answers by path; a function value is called (it may throw or return a promise). Every call is recorded. */
 function mockApi(routes: Routes) {
   calls = [];
-  const answers: Routes = { '/me': me(), '/me/shop-cards': [], '/businesses/b1/lookup': found(), ...routes };
+  const answers: Routes = { '/me': me(), '/me/shop-cards': [], '/businesses/b1/lookup': found(), '/businesses/b1/programs': programs(), ...routes };
   apiMock.mockImplementation(async (path, init) => {
     calls.push({ path, body: (init?.body ?? {}) as Record<string, unknown> });
     if (!(path in answers)) throw new Error(`unexpected call ${init?.method ?? 'GET'} ${path}`);
@@ -74,7 +124,7 @@ function mockApi(routes: Routes) {
 }
 
 /** Signed in on this phone; staff mode unless the customer side is asked for. */
-async function renderApp(initialUrl = '/staff', mode: AppMode = 'staff') {
+async function renderApp(initialUrl = '/staff', mode: AppMode = 'staff', staffModeText = ro.staff.mode) {
   await setToken('tok');
   await setMode(mode);
   const result = await renderRouter(
@@ -90,7 +140,7 @@ async function renderApp(initialUrl = '/staff', mode: AppMode = 'staff') {
     },
     { initialUrl },
   );
-  if (mode === 'staff') await screen.findByText(ro.staff.mode);
+  if (mode === 'staff') await screen.findByText(staffModeText);
   else await screen.findByRole('button', { name: tabName(ro.tabs.profile) });
   return result;
 }
@@ -105,6 +155,11 @@ const button = (name: string) => screen.getByRole('button', { name });
 const tabName = (title: string) => new RegExp(`^${title}`);
 const tab = (title: string) => screen.queryByRole('button', { name: tabName(title) });
 const stampButton = () => screen.getByTestId('stamp-button');
+const STAMP = ro.scan.customer.stamp;
+/** Types on the bill keypad, one key per character (`<` erases). */
+const typeBill = async (text: string) => {
+  for (const key of text) await fireEvent.press(screen.getByTestId(`key-${key === '<' ? 'back' : key}`));
+};
 
 function emitAppState(state: AppStateStatus) {
   const results = jest.mocked(AppState.addEventListener).mock.results;
@@ -200,7 +255,7 @@ describe('where the stamps go', () => {
 
   test('two businesses: choose first, then the choice shows in the header and can be changed', async () => {
     jest.useFakeTimers();
-    mockApi({ '/me': me([business(1), business(2, 2)]), '/businesses/b2/lookup': found(), '/businesses/b2/stamps': () => done(progress(3)) });
+    mockApi({ '/me': me([business(1), business(2, 2)]), '/businesses/b2/lookup': found(), '/businesses/b2/visits': () => visited(progress(3)) });
     await renderApp();
 
     expect(await screen.findByText(ro.scan.place.title)).toBeOnTheScreen();
@@ -210,9 +265,9 @@ describe('where the stamps go', () => {
     expect(await screen.findByTestId('scanner-camera')).toBeOnTheScreen();
     expect(screen.getByText('Cafeneaua 2')).toBeOnTheScreen();
     await fireScan(validQr);
-    await press('+1');
+    await press(STAMP);
     expect(await screen.findByText(ro.scan.done.stampedOne)).toBeOnTheScreen();
-    expect(apiCalls('/b2/stamps')[0].body).toMatchObject({ locationId: 'l21' });
+    expect(apiCalls('/b2/visits')[0].body).toMatchObject({ locationId: 'l21' });
     await act(async () => jest.advanceTimersByTimeAsync(500)); // a result ignores "next" for a moment
     await press(ro.scan.done.next);
 
@@ -226,16 +281,16 @@ describe('where the stamps go', () => {
 
 describe('scanning', () => {
   test('scan then +1 sends one stamp request', async () => {
-    mockApi({ '/businesses/b1/stamps': () => done(progress(3)) });
+    mockApi({ '/businesses/b1/visits': () => visited(progress(3)) });
     await renderApp();
 
     await fireScan(validQr);
-    await fireEvent.press(await screen.findByText('+1'));
+    await fireEvent.press(await screen.findByText(STAMP));
 
     expect(apiCalls('/lookup')[0].body).toEqual({ qr: validQr });
-    expect(apiCalls('/stamps')).toHaveLength(1);
-    expect(apiCalls('/stamps')[0].body).toMatchObject({ amount: 1, customerId: 'u1', locationId: 'l1' });
-    expect(apiCalls('/stamps')[0].body.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
+    expect(apiCalls('/visits')).toHaveLength(1);
+    expect(apiCalls('/visits')[0].body).toEqual({ stamps: 1, customerId: 'u1', locationId: 'l1', idempotencyKey: expect.any(String) });
+    expect(apiCalls('/visits')[0].body.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
     expect(await screen.findByText('3/10')).toBeTruthy();
     expect(screen.getByText(ro.scan.done.stampedOne)).toBeOnTheScreen();
     expect(screen.getByText('Ana')).toBeOnTheScreen();
@@ -244,24 +299,24 @@ describe('scanning', () => {
 
   test('a second tap while the first is being sent does not send a second request', async () => {
     let answer: (value: unknown) => void = () => {};
-    mockApi({ '/businesses/b1/stamps': () => new Promise((resolve) => (answer = resolve)) });
+    mockApi({ '/businesses/b1/visits': () => new Promise((resolve) => (answer = resolve)) });
     await renderApp();
     await fireScan(validQr);
 
-    await fireEvent.press(await screen.findByText('+1'));
+    await fireEvent.press(await screen.findByText(STAMP));
     await waitFor(() => expect(stampButton()).toBeDisabled());
     expect(stampButton()).toBeBusy();
     await fireEvent.press(stampButton());
     expect(button(ro.scan.customer.another)).toBeDisabled();
-    expect(screen.getByLabelText('+3')).toBeDisabled();
+    expect(button(ro.scan.customer.more)).toBeDisabled();
 
-    await act(async () => answer(done(progress(3))));
+    await act(async () => answer(visited(progress(3))));
     expect(await screen.findByText('3/10')).toBeOnTheScreen();
-    expect(apiCalls('/stamps')).toHaveLength(1);
+    expect(apiCalls('/visits')).toHaveLength(1);
   });
 
   test('a code that is not a BonusGo code shows "unknown" without asking the server, and the scanner keeps working', async () => {
-    mockApi({ '/businesses/b1/stamps': () => done(progress(3)) });
+    mockApi({ '/businesses/b1/visits': () => visited(progress(3)) });
     await renderApp();
 
     await fireScan('https://example.com/pay?id=42');
@@ -366,33 +421,44 @@ describe('scanning', () => {
 });
 
 describe('the customer panel', () => {
-  test('+3 needs Confirm', async () => {
-    mockApi({ '/businesses/b1/stamps': () => done(progress(5)) });
+  test('per visit the stepper starts at 1 and corrects the stamps of this visit, up to the max', async () => {
+    mockApi({ '/businesses/b1/visits': () => visited(progress(5)) });
     await renderApp();
     await fireScan(validQr);
 
-    await fireEvent.press(await screen.findByLabelText('+3'));
-    expect(apiCalls('/stamps')).toHaveLength(0);
-    expect(screen.getByLabelText('+3')).toBeChecked();
-    expect(screen.queryByText('+1')).toBeNull();
+    expect(await screen.findByTestId('stamp-count')).toHaveTextContent('1');
+    expect(screen.getByText(ro.scan.customer.thisVisit)).toBeOnTheScreen();
+    expect(button(ro.scan.customer.fewer)).toBeDisabled();
+    for (let i = 0; i < LIMITS.maxStampsPerScan + 2; i += 1) await fireEvent.press(button(ro.scan.customer.more));
+    expect(screen.getByTestId('stamp-count')).toHaveTextContent(String(LIMITS.maxStampsPerScan));
+    expect(button(ro.scan.customer.more)).toBeDisabled();
+    await fireEvent.press(button(ro.scan.customer.fewer));
+    await fireEvent.press(button(ro.scan.customer.fewer));
+    expect(apiCalls('/visits')).toHaveLength(0);
 
-    await press(ro.scan.customer.confirm.replace('{{amount}}', '3'));
+    await press(ro.scan.customer.stampMany.replace('{{count}}', '3'));
     expect(await screen.findByText('5/10')).toBeOnTheScreen();
-    expect(apiCalls('/stamps')).toHaveLength(1);
-    expect(apiCalls('/stamps')[0].body).toMatchObject({ amount: 3 });
+    expect(apiCalls('/visits')).toHaveLength(1);
+    expect(apiCalls('/visits')[0].body).toMatchObject({ stamps: 3 });
+    expect(apiCalls('/visits')[0].body).not.toHaveProperty('billMinor');
     expect(screen.getByText(ro.scan.done.stampedMany.replace('{{amount}}', '3'))).toBeOnTheScreen();
   });
 
-  test('tapping the picked amount again goes back to +1', async () => {
-    mockApi({});
+  test('per item the stepper counts the items bought', async () => {
+    mockApi({
+      '/businesses/b1/programs': programs({
+        stamps: { ...programs().stamps!, stampPer: 'item' },
+      }),
+      '/businesses/b1/visits': () => visited(progress(4)),
+    });
     await renderApp();
     await fireScan(validQr);
 
-    await fireEvent.press(await screen.findByLabelText('+5'));
-    await fireEvent.press(screen.getByLabelText('+5'));
-
-    expect(screen.getByText('+1')).toBeOnTheScreen();
-    expect(screen.getAllByRole('radio').map((chip) => chip.props.accessibilityLabel)).toEqual(['+2', '+3', '+4', '+5']);
+    expect(await screen.findByText(ro.scan.customer.itemsLabel)).toBeOnTheScreen();
+    await fireEvent.press(button(ro.scan.customer.more));
+    await press(ro.scan.customer.stampMany.replace('{{count}}', '2'));
+    expect(await screen.findByText('4/10')).toBeOnTheScreen();
+    expect(apiCalls('/visits')[0].body).toMatchObject({ stamps: 2 });
   });
 
   test('a customer without a first name gets a neutral placeholder; ready rewards show as a count', async () => {
@@ -405,20 +471,18 @@ describe('the customer panel', () => {
     expect(screen.getByText('19/20')).toBeOnTheScreen();
     expect(screen.getByText(ro.cards.rewardsReady.replace('{{count}}', '12'))).toBeOnTheScreen();
     expect(screen.getAllByTestId('stamp-holes-row', { includeHiddenElements: true })).toHaveLength(2);
-    expect(screen.getByTestId('customer-card').props.accessibilityLabel).toBe(
-      `Client, 19 din 20 ștampile. ${ro.cards.rewardsReady.replace('{{count}}', '12')}`,
-    );
+    expect(screen.getByLabelText(`Client, 19 din 20 ștampile. ${ro.cards.rewardsReady.replace('{{count}}', '12')}`)).toBeOnTheScreen();
   });
 
   test('a business without a stamp programme shows the customer with no stamp section', async () => {
-    mockApi({ '/businesses/b1/lookup': found({ progress: null }) });
+    mockApi({ '/businesses/b1/lookup': found({ progress: null }, { discount: discountPart(0, 64_000) }) });
     await renderApp();
 
     await fireScan(validQr);
 
     expect(await screen.findByText('Ana')).toBeOnTheScreen();
     expect(screen.queryByTestId('stamp-button')).toBeNull();
-    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByLabelText(ro.scan.customer.more)).toBeNull();
     expect(screen.queryByText(/\d+\/\d+/)).toBeNull();
     expect(screen.queryByTestId('stamp-holes-row', { includeHiddenElements: true })).toBeNull();
     expect(screen.queryByText(ro.scan.customer.redeem)).toBeNull();
@@ -430,14 +494,14 @@ describe('the customer panel', () => {
     mockApi({
       '/businesses/b1/lookup': found({ progress: progress(1, 1), cooldownSecondsLeft: 3 }),
       '/businesses/b1/redemptions': () => done(progress(1, 0), 'e2'),
-      '/businesses/b1/stamps': () => done(progress(2, 1)),
+      '/businesses/b1/visits': () => visited(progress(2, 1)),
     });
     await renderApp();
     await fireScan(validQr);
 
     expect(await screen.findByText(ro.scan.customer.cooldown.replace('{{time}}', '0:03'))).toBeOnTheScreen();
     expect(stampButton()).toBeDisabled();
-    expect(screen.getByLabelText('+2')).toBeDisabled();
+    expect(button(ro.scan.customer.more)).toBeDisabled();
     expect(button(ro.scan.customer.redeem)).toBeEnabled();
 
     // The countdown runs on the phone and gives the buttons back at zero, without another lookup.
@@ -456,14 +520,14 @@ describe('the customer panel', () => {
 
   test('a cooldown answer to the stamp itself is shown as the same countdown', async () => {
     mockApi({
-      '/businesses/b1/stamps': () => {
+      '/businesses/b1/visits': () => {
         throw new ApiError('cooldown', 95);
       },
     });
     await renderApp();
     await fireScan(validQr);
 
-    await fireEvent.press(await screen.findByText('+1'));
+    await fireEvent.press(await screen.findByText(STAMP));
 
     expect(await screen.findByText(ro.scan.customer.cooldown.replace('{{time}}', '1:35'))).toBeOnTheScreen();
     expect(stampButton()).toBeDisabled();
@@ -475,69 +539,69 @@ describe('when the answer does not come', () => {
   test('Try again after a network error reuses the idempotency key', async () => {
     let attempts = 0;
     mockApi({
-      '/businesses/b1/stamps': () => {
+      '/businesses/b1/visits': () => {
         attempts += 1;
         if (attempts === 1) throw new ApiError('network');
-        return done(progress(3));
+        return visited(progress(3));
       },
     });
     await renderApp();
     await fireScan(validQr);
 
-    await fireEvent.press(await screen.findByText('+1'));
+    await fireEvent.press(await screen.findByText(STAMP));
     expect(await screen.findByText(ro.scan.problem.unsureTitle)).toBeOnTheScreen();
     expect(screen.getByText(ro.scan.problem.unsureBody)).toBeOnTheScreen();
     expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Error);
     // Until the answer is known there is one thing to do: no fresh +1 that could stamp twice.
-    expect(screen.queryByText('+1')).toBeNull();
-    expect(screen.queryByLabelText('+2')).toBeNull();
+    expect(screen.queryByText(STAMP)).toBeNull();
+    expect(screen.queryByLabelText(ro.scan.customer.more)).toBeNull();
 
     await press(ro.common.retry);
     expect(await screen.findByText('3/10')).toBeOnTheScreen();
 
-    expect(apiCalls('/stamps')).toHaveLength(2);
-    expect(apiCalls('/stamps')[1].body.idempotencyKey).toBe(apiCalls('/stamps')[0].body.idempotencyKey);
-    expect(apiCalls('/stamps')[1].body).toEqual(apiCalls('/stamps')[0].body);
+    expect(apiCalls('/visits')).toHaveLength(2);
+    expect(apiCalls('/visits')[1].body.idempotencyKey).toBe(apiCalls('/visits')[0].body.idempotencyKey);
+    expect(apiCalls('/visits')[1].body).toEqual(apiCalls('/visits')[0].body);
     expect(screen.queryByText(ro.scan.problem.unsureTitle)).toBeNull();
   });
 
   test('a new tap after a refusal gets a new key', async () => {
     let attempts = 0;
     mockApi({
-      '/businesses/b1/stamps': () => {
+      '/businesses/b1/visits': () => {
         attempts += 1;
         if (attempts === 1) throw new ApiError('validation');
-        return done(progress(3));
+        return visited(progress(3));
       },
     });
     await renderApp();
     await fireScan(validQr);
 
-    await fireEvent.press(await screen.findByText('+1'));
+    await fireEvent.press(await screen.findByText(STAMP));
     expect(await screen.findByText(ro.scan.problem.nothingTitle)).toBeOnTheScreen();
     expect(screen.getByText(ro.errors.validation)).toBeOnTheScreen();
     expect(screen.queryByText(ro.common.retry)).toBeNull();
 
-    await press('+1');
+    await press(STAMP);
     expect(await screen.findByText('3/10')).toBeOnTheScreen();
-    expect(apiCalls('/stamps')[1].body.idempotencyKey).not.toBe(apiCalls('/stamps')[0].body.idempotencyKey);
+    expect(apiCalls('/visits')[1].body.idempotencyKey).not.toBe(apiCalls('/visits')[0].body.idempotencyKey);
   });
 
   test('after 8 seconds without an answer the screen says it is still trying', async () => {
     jest.useFakeTimers();
     let answer: (value: unknown) => void = () => {};
-    mockApi({ '/businesses/b1/stamps': () => new Promise((resolve) => (answer = resolve)) });
+    mockApi({ '/businesses/b1/visits': () => new Promise((resolve) => (answer = resolve)) });
     await renderApp();
     await fireScan(validQr);
-    await fireEvent.press(await screen.findByText('+1'));
+    await fireEvent.press(await screen.findByText(STAMP));
 
     await act(async () => jest.advanceTimersByTimeAsync(7900));
     expect(screen.queryByText(ro.scan.customer.slow)).toBeNull();
     await act(async () => jest.advanceTimersByTimeAsync(200));
     expect(screen.getByText(ro.scan.customer.slow)).toBeOnTheScreen();
-    expect(apiMock.mock.calls.find(([path]) => path.endsWith('/stamps'))?.[1]).toMatchObject({ timeoutMs: 20000 });
+    expect(apiMock.mock.calls.find(([path]) => path.endsWith('/visits'))?.[1]).toMatchObject({ timeoutMs: 20000 });
 
-    await act(async () => answer(done(progress(3))));
+    await act(async () => answer(visited(progress(3))));
     expect(await screen.findByText('3/10')).toBeOnTheScreen();
     expect(screen.queryByText(ro.scan.customer.slow)).toBeNull();
   });
@@ -549,10 +613,10 @@ describe('the result', () => {
 
   async function stampOnce(routes: Routes, lookup = found()) {
     jest.useFakeTimers();
-    mockApi({ '/businesses/b1/lookup': lookup, '/businesses/b1/stamps': () => done(progress(3)), ...routes });
+    mockApi({ '/businesses/b1/lookup': lookup, '/businesses/b1/visits': () => visited(progress(3)), ...routes });
     await renderApp();
     await fireScan(validQr);
-    await fireEvent.press(await screen.findByText('+1'));
+    await fireEvent.press(await screen.findByText(STAMP));
     await screen.findByText(ro.scan.done.next);
   }
 
@@ -602,22 +666,22 @@ describe('the result', () => {
     await stampOnce({ '/businesses/b1/events/e1/undo': () => new Promise((resolve) => (answer = resolve)) });
 
     await act(async () => jest.advanceTimersByTimeAsync(7000));
-    await press(ro.scan.done.undoStamp);
+    await press(ro.scan.done.undoVisit);
     await act(async () => jest.advanceTimersByTimeAsync(5000));
-    expect(button(ro.scan.done.undoStamp)).toBeBusy();
+    expect(button(ro.scan.done.undoVisit)).toBeBusy();
     expect(button(ro.scan.done.next)).toBeDisabled();
 
-    await act(async () => answer({ progress: progress(2) }));
+    await act(async () => answer(undone(progress(2))));
     expect(await screen.findByText(ro.scan.done.undone)).toBeOnTheScreen();
     expect(screen.getByText('2/10')).toBeOnTheScreen();
   });
 
   test('a double tap meant for +1 does nothing to the result: it is not dismissed, redeemed or undone', async () => {
-    await stampOnce({ '/businesses/b1/stamps': () => done(progress(3, 1)) });
+    await stampOnce({ '/businesses/b1/visits': () => visited(progress(3, 1)) });
 
     await press(ro.scan.done.next);
     await press(ro.scan.customer.redeem);
-    await press(ro.scan.done.undoStamp);
+    await press(ro.scan.done.undoVisit);
 
     expect(screen.getByText('3/10')).toBeOnTheScreen();
     expect(apiCalls('/redemptions')).toHaveLength(0);
@@ -629,15 +693,15 @@ describe('the result', () => {
   });
 
   test('Undo takes the stamp back and is not offered twice', async () => {
-    await stampOnce({ '/businesses/b1/events/e1/undo': { progress: progress(2) } });
+    await stampOnce({ '/businesses/b1/events/e1/undo': undone(progress(2)) });
     await afterGuard();
 
-    await press(ro.scan.done.undoStamp);
+    await press(ro.scan.done.undoVisit);
 
     expect(await screen.findByText(ro.scan.done.undone)).toBeOnTheScreen();
     expect(screen.getByText('2/10')).toBeOnTheScreen();
     expect(apiCalls('/events/e1/undo')).toHaveLength(1);
-    expect(screen.queryByText(ro.scan.done.undoStamp)).toBeNull();
+    expect(screen.queryByText(ro.scan.done.undoVisit)).toBeNull();
   });
 
   test('Undo goes away when the window ends', async () => {
@@ -645,12 +709,12 @@ describe('the result', () => {
     jest.setSystemTime(new Date('2026-12-14T10:00:00Z'));
     await stampOnce({});
     await fireEvent(screen.getByTestId('customer-card'), 'touchStart');
-    expect(screen.getByText(ro.scan.done.undoStamp)).toBeOnTheScreen();
+    expect(screen.getByText(ro.scan.done.undoVisit)).toBeOnTheScreen();
 
     await act(async () => jest.advanceTimersByTimeAsync(LIMITS.undoWindowSeconds * 1000 - 1000));
-    expect(screen.getByText(ro.scan.done.undoStamp)).toBeOnTheScreen();
+    expect(screen.getByText(ro.scan.done.undoVisit)).toBeOnTheScreen();
     await act(async () => jest.advanceTimersByTimeAsync(1500));
-    expect(screen.queryByText(ro.scan.done.undoStamp)).toBeNull();
+    expect(screen.queryByText(ro.scan.done.undoVisit)).toBeNull();
     expect(screen.getByText('3/10')).toBeOnTheScreen();
   });
 
@@ -665,12 +729,12 @@ describe('the result', () => {
       });
       await afterGuard();
 
-      await press(ro.scan.done.undoStamp);
+      await press(ro.scan.done.undoVisit);
 
       expect(await screen.findByText(ro.scan.problem.undoRefusedTitle)).toBeOnTheScreen();
       expect(screen.getByText(ro.scan.problem.undoRefusedBody)).toBeOnTheScreen();
       expect(screen.getByText('3/10')).toBeOnTheScreen();
-      expect(screen.queryByText(ro.scan.done.undoStamp)).toBeNull();
+      expect(screen.queryByText(ro.scan.done.undoVisit)).toBeNull();
       // A failure stays until the staff member has seen it.
       await act(async () => jest.advanceTimersByTimeAsync(20000));
       expect(screen.getByText(ro.scan.problem.undoRefusedTitle)).toBeOnTheScreen();
@@ -679,7 +743,7 @@ describe('the result', () => {
 
   test('a stamp that fills the card shows the reward as ready, with Redeem', async () => {
     await stampOnce(
-      { '/businesses/b1/stamps': () => done(progress(0, 1)), '/businesses/b1/redemptions': () => done(progress(0, 0), 'e2') },
+      { '/businesses/b1/visits': () => visited(progress(0, 1), { rewardEarned: true }), '/businesses/b1/redemptions': () => done(progress(0, 0), 'e2') },
       found({ progress: progress(9) }),
     );
 
@@ -709,7 +773,7 @@ describe('the result', () => {
     expect(await screen.findByText(ro.scan.problem.nothingTitle)).toBeOnTheScreen();
     expect(screen.getByText(ro.errors.no_reward_ready)).toBeOnTheScreen();
     expect(screen.queryByText(ro.scan.customer.redeem)).toBeNull();
-    expect(screen.getByText('+1')).toBeOnTheScreen();
+    expect(screen.getByText(STAMP)).toBeOnTheScreen();
   });
 });
 
@@ -717,7 +781,7 @@ describe('losing access while the app is open', () => {
   test.each(['forbidden', 'business_not_approved'] as const)('%s refreshes the session', async (code) => {
     mockApi({
       '/me': me([business(1), business(2)]),
-      '/businesses/b1/stamps': () => {
+      '/businesses/b1/visits': () => {
         throw new ApiError(code);
       },
     });
@@ -726,7 +790,7 @@ describe('losing access while the app is open', () => {
     await fireScan(validQr);
     const before = apiCalls('/me').length;
 
-    await fireEvent.press(await screen.findByText('+1'));
+    await fireEvent.press(await screen.findByText(STAMP));
 
     // Still staff somewhere: the scanner stays, the message shows on the scanner and nothing was stamped.
     expect(await screen.findByText(ro.errors[code])).toBeOnTheScreen();
@@ -737,7 +801,7 @@ describe('losing access while the app is open', () => {
 
   test('when the membership is gone the scanner goes and the user is told why', async () => {
     const answers = mockApi({
-      '/businesses/b1/stamps': () => {
+      '/businesses/b1/visits': () => {
         throw new ApiError('forbidden');
       },
     });
@@ -745,7 +809,7 @@ describe('losing access while the app is open', () => {
     await fireScan(validQr);
     answers['/me'] = me([]);
 
-    await fireEvent.press(await screen.findByText('+1'));
+    await fireEvent.press(await screen.findByText(STAMP));
 
     expect(await screen.findByRole('header', { name: ro.scan.accessLost.title })).toBeOnTheScreen();
     expect(screen.getByText(ro.scan.accessLost.body)).toBeOnTheScreen();
@@ -806,15 +870,17 @@ describe('phone lookup', () => {
     setCameraPermission(refused);
     mockApi(routes);
     await renderApp();
-    await fireEvent.press(await screen.findByText(ro.scan.phone.open));
+    await fireEvent.press(await screen.findByText(ro.scan.code.open));
+    await fireEvent.press(await screen.findByText(ro.scan.phone.open)); // the fallback under the code form
     return screen.findByLabelText(ro.scan.phone.label);
   }
 
   test('finds the customer by a number in any form and shows the same panel', async () => {
     jest.useFakeTimers();
-    mockApi({ '/businesses/b1/stamps': () => done(progress(3)) });
+    mockApi({ '/businesses/b1/visits': () => visited(progress(3)) });
     await renderApp();
-    await fireEvent.press(await screen.findByText(ro.scan.phone.open));
+    await fireEvent.press(await screen.findByText(ro.scan.code.open));
+    await fireEvent.press(await screen.findByText(ro.scan.phone.open)); // the fallback under the code form
     // Typing takes a while: the camera is let go meanwhile.
     expect(screen.queryByTestId('scanner-camera', { includeHiddenElements: true })).toBeNull();
     const field = await screen.findByLabelText(ro.scan.phone.label);
@@ -825,7 +891,7 @@ describe('phone lookup', () => {
 
     expect(await screen.findByText('2/10')).toBeOnTheScreen();
     expect(apiCalls('/lookup')[0].body).toEqual({ phone: '069 123 456' });
-    await press('+1');
+    await press(STAMP);
     expect(await screen.findByText('3/10')).toBeOnTheScreen();
 
     // The result goes back to the scanner by itself, not to the phone form.
@@ -868,14 +934,405 @@ describe('phone lookup', () => {
     await press(ro.scan.phone.submit);
 
     expect(await screen.findByText(ro.scan.phone.rateLimited.replace('{{minutes}}', '30'))).toBeOnTheScreen();
-    await press(ro.scan.phone.back);
+    await fireEvent.press(button(ro.scan.code.back));
     expect(await screen.findByText(ro.scan.permission.deniedTitle)).toBeOnTheScreen();
+  });
+});
+
+describe('a bill amount', () => {
+  const mdl = (minor: number) => formatMdl(minor, 'ro');
+  const confirmLabel = (minor: number) => ro.scan.bill.confirm.replace('{{amount}}', mdl(minor));
+  const RECEIPT = {
+    billMinor: 45_000,
+    discountPercent: 3,
+    discountMinor: 1_350,
+    pointsUsed: 0,
+    payMinor: 43_650,
+    pointsEarned: 21,
+  };
+
+  async function openKeypad(
+    routes: Routes = {},
+    lookup = everything(),
+    progs = programs({
+      discount: {
+        enabled: true,
+        levels: [{ spendMinor: 100_000, percent: 3 }],
+        validityMonths: null,
+      },
+      points: { enabled: true, percent: 5 },
+    }),
+    staffModeText = ro.staff.mode,
+  ) {
+    mockApi({
+      '/businesses/b1/lookup': lookup,
+      '/businesses/b1/programs': progs,
+      ...routes,
+    });
+    await renderApp('/staff', 'staff', staffModeText);
+    await fireScan(validQr);
+    await fireEvent.press(await screen.findByTestId('bill-button'));
+    await screen.findByTestId('bill-confirm');
+  }
+
+  // Review Focus line 1: what reaches the server for each typed bill.
+  test.each([
+    ['450', '450', 45_000],
+    ['450,5', '450,5', 45_050],
+    ['450,50', '450,50', 45_050],
+    ['0450', '450', 45_000],
+    ['450,505', '450,50', 45_050],
+  ])('typing %s on the keypad shows %s and sends %i bani', async (typed, shown, minor) => {
+    await openKeypad({
+      '/businesses/b1/visits': () => visited(progress(3), { receipt: RECEIPT }),
+    });
+
+    await typeBill(typed);
+    expect(screen.getByTestId('bill-amount')).toHaveTextContent(`${shown} MDL`);
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+
+    expect(await screen.findByText(ro.scan.done.visit)).toBeOnTheScreen();
+    expect(apiCalls('/visits')).toHaveLength(1);
+    expect(apiCalls('/visits')[0].body.billMinor).toBe(minor);
+  });
+
+  test('the discount and the amount to collect follow the amount as it is typed', async () => {
+    await openKeypad();
+    expect(button(ro.scan.bill.confirmEmpty)).toBeDisabled();
+
+    await typeBill('450');
+    expect(screen.getByText(ro.scan.bill.discount.replace('{{percent}}', '3'))).toBeOnTheScreen();
+    expect(screen.getByText(`−${mdl(1_350)}`)).toBeOnTheScreen();
+    expect(screen.getByLabelText(`${ro.scan.bill.pay}: ${mdl(43_650)}`)).toBeOnTheScreen();
+    expect(button(confirmLabel(43_650))).toBeEnabled();
+    expect(screen.getByText(ro.scan.bill.earns.replace('{{what}}', '+1 ștampilă și +21 de puncte'))).toBeOnTheScreen();
+
+    await typeBill('<<');
+    expect(screen.getByTestId('bill-amount')).toHaveTextContent('4 MDL');
+  });
+
+  test('a bill over the ceiling disables confirm and shows the ceiling', async () => {
+    await openKeypad(
+      {},
+      everything(),
+      programs({
+        points: { enabled: true, percent: 5 },
+        maxBillMinor: 300_000,
+      }),
+    );
+    expect(screen.getByText(ro.scan.bill.ceiling.replace('{{max}}', mdl(300_000)))).toBeOnTheScreen();
+
+    await typeBill('3000,01');
+    expect(screen.getByText(ro.scan.bill.overCeiling.replace('{{max}}', mdl(300_000)))).toBeOnTheScreen();
+    expect(screen.getByTestId('bill-confirm')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+    expect(apiCalls('/visits')).toHaveLength(0);
+
+    await typeBill('<<<');
+    expect(screen.getByTestId('bill-confirm')).toBeEnabled();
+  });
+
+  test('stamp and bill go out as one visit with one key', async () => {
+    await openKeypad({
+      '/businesses/b1/visits': () => visited(progress(3), { receipt: RECEIPT }),
+    });
+    await fireEvent.press(button(ro.scan.bill.back));
+    await fireEvent.press(button(ro.scan.customer.more)); // two stamps on this visit
+    await fireEvent.press(screen.getByTestId('bill-button'));
+
+    await typeBill('450');
+    const confirm = screen.getByTestId('bill-confirm');
+    await fireEvent.press(confirm);
+    await fireEvent.press(confirm); // a double tap still sends one visit
+
+    expect(await screen.findByText(ro.scan.done.visit)).toBeOnTheScreen();
+    expect(apiCalls('/visits')).toHaveLength(1);
+    expect(apiCalls('/visits')[0].body).toEqual({
+      customerId: 'u1',
+      locationId: 'l1',
+      idempotencyKey: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      stamps: 2,
+      billMinor: 45_000,
+    });
+    expect(apiCalls('/stamps')).toHaveLength(0);
+  });
+
+  test('the result shows the receipt lines and the stamp progress', async () => {
+    const after = {
+      stamps: stampsPart(progress(3)),
+      discount: discountPart(3, 365_000),
+      points: pointsPart(105),
+    };
+    await openKeypad({
+      '/businesses/b1/visits': () => ({
+        ...visited(progress(3), { receipt: RECEIPT }),
+        summary: after,
+      }),
+    });
+    await typeBill('450');
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+
+    expect(await screen.findByText(ro.scan.done.visit)).toBeOnTheScreen();
+    expect(screen.getByText(`Ana · ${ro.scan.done.stampedOne}`)).toBeOnTheScreen();
+    expect(screen.getByText('3/10')).toBeOnTheScreen();
+    expect(screen.getByLabelText(`${ro.scan.done.bill}: ${mdl(45_000)}`)).toBeOnTheScreen();
+    expect(screen.getByLabelText(`${ro.scan.done.discount.replace('{{percent}}', '3')}: −${mdl(1_350)}`)).toBeOnTheScreen();
+    expect(screen.getByLabelText(`${ro.scan.done.pay}: ${mdl(43_650)}`)).toBeOnTheScreen();
+    expect(screen.getByLabelText(`${ro.scan.done.pointsEarned}: +21`)).toBeOnTheScreen();
+    expect(screen.getByLabelText(`${ro.scan.done.pointsTotal}: 105 puncte`)).toBeOnTheScreen(); // ro: 101–119 take no "de"
+  });
+
+  test('a shop with only points shows no stamp button', async () => {
+    mockApi({
+      '/businesses/b1/lookup': found({ progress: null }, { points: pointsPart(84) }),
+      '/businesses/b1/programs': programs({
+        stamps: null,
+        points: { enabled: true, percent: 5 },
+      }),
+    });
+    await renderApp();
+    await fireScan(validQr);
+
+    expect(await screen.findByLabelText(`${ro.scan.customer.points}: 84 de puncte`)).toBeOnTheScreen();
+    expect(screen.queryByTestId('stamp-button')).toBeNull();
+    expect(screen.queryByText(STAMP)).toBeNull();
+    expect(screen.queryByText(ro.scan.customer.stampsLabel)).toBeNull();
+    expect(screen.getByTestId('bill-button')).toBeEnabled();
+  });
+
+  test('a shop with stamps only offers no bill amount', async () => {
+    mockApi({});
+    await renderApp();
+    await fireScan(validQr);
+    expect(await screen.findByTestId('stamp-button')).toBeOnTheScreen();
+    expect(screen.queryByTestId('bill-button')).toBeNull();
+  });
+
+  test('paying with points caps at the amount to collect', async () => {
+    await openKeypad(
+      {
+        '/businesses/b1/visits': () =>
+          visited(progress(3), {
+            receipt: {
+              ...RECEIPT,
+              billMinor: 10_000,
+              discountMinor: 300,
+              pointsUsed: 97,
+              payMinor: 0,
+              pointsEarned: 0,
+            },
+          }),
+      },
+      everything({}, { points: pointsPart(500) }),
+    );
+    expect(screen.getByText(ro.scan.bill.usePoints_other.replace('{{count}}', '500'))).toBeOnTheScreen();
+
+    await typeBill('100');
+    // 100 MDL − 3 % leaves 97 MDL: 97 points at most, though the customer holds 500.
+    await fireEvent.press(
+      screen.getByRole('switch', {
+        name: ro.scan.bill.usePoints_other.replace('{{count}}', '97'),
+      }),
+    );
+    expect(screen.getByRole('switch')).toBeChecked();
+    expect(screen.getByLabelText(`${ro.scan.bill.pay}: ${mdl(0)}`)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+
+    expect(await screen.findByText(ro.scan.done.visit)).toBeOnTheScreen();
+    expect(apiCalls('/visits')[0].body).toMatchObject({
+      billMinor: 10_000,
+      pointsToUse: 97,
+    });
+  });
+
+  test('no points offer when the balance is 0', async () => {
+    await openKeypad({}, everything({}, { points: pointsPart(0) }));
+    expect(screen.queryByRole('switch')).toBeNull();
+  });
+
+  test('a lost answer retries the visit under the same key', async () => {
+    let attempts = 0;
+    await openKeypad({
+      '/businesses/b1/visits': () => {
+        attempts += 1;
+        if (attempts === 1) throw new ApiError('network');
+        return visited(progress(3), { receipt: RECEIPT });
+      },
+    });
+    await typeBill('450');
+    await fireEvent.press(
+      screen.getByRole('switch', {
+        name: ro.scan.bill.usePoints_other.replace('{{count}}', '84'),
+      }),
+    );
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+
+    expect(await screen.findByText(ro.scan.problem.unsureTitle)).toBeOnTheScreen();
+    // Until the answer is known the amount is frozen and there is no fresh confirm.
+    expect(screen.queryByTestId('bill-confirm')).toBeNull();
+    expect(screen.getByTestId('key-1')).toBeDisabled();
+    await press(ro.common.retry);
+
+    expect(await screen.findByText(ro.scan.done.visit)).toBeOnTheScreen();
+    expect(apiCalls('/visits')).toHaveLength(2);
+    expect(apiCalls('/visits')[1].body).toEqual(apiCalls('/visits')[0].body);
+    expect(apiCalls('/visits')[0].body).toMatchObject({
+      billMinor: 45_000,
+      pointsToUse: 84,
+      stamps: 1,
+    });
+  });
+
+  test('undo of a visit takes back the whole visit and shows the restored customer', async () => {
+    jest.useFakeTimers();
+    const restored = {
+      progress: null,
+      summary: {
+        stamps: null,
+        discount: discountPart(3),
+        points: pointsPart(84),
+      },
+    };
+    await openKeypad(
+      {
+        '/businesses/b1/visits': () => ({
+          ...visited(null, { receipt: RECEIPT }),
+          summary: {
+            stamps: null,
+            discount: discountPart(3, 365_000),
+            points: pointsPart(105),
+          },
+        }),
+        '/businesses/b1/events/e1/undo': restored,
+      },
+      everything({ progress: null }, { stamps: null }),
+      programs({ stamps: null, points: { enabled: true, percent: 5 } }),
+    );
+    await typeBill('450');
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+    expect(await screen.findByText(ro.scan.done.visit)).toBeOnTheScreen();
+    await act(async () => jest.advanceTimersByTimeAsync(500));
+
+    await press(ro.scan.done.undoVisit);
+
+    expect(await screen.findByText(ro.scan.done.undone)).toBeOnTheScreen();
+    expect(apiCalls('/events/e1/undo')).toHaveLength(1);
+    expect(screen.queryByText(ro.scan.done.undoVisit)).toBeNull();
+    // A shop without stamps: no empty stamp card after the undo.
+    expect(screen.queryByText(/\d+\/\d+/)).toBeNull();
+    expect(screen.queryByTestId('stamp-holes-row', { includeHiddenElements: true })).toBeNull();
+  });
+
+  test('not_enough_points shows its message and keeps the customer on screen', async () => {
+    await openKeypad({
+      '/businesses/b1/visits': () => {
+        throw new ApiError('not_enough_points');
+      },
+    });
+    await typeBill('450');
+    await fireEvent.press(
+      screen.getByRole('switch', {
+        name: ro.scan.bill.usePoints_other.replace('{{count}}', '84'),
+      }),
+    );
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+
+    expect(await screen.findByText(ro.scan.problem.nothingTitle)).toBeOnTheScreen();
+    expect(screen.getByText(ro.scan.problem.notEnoughPoints)).toBeOnTheScreen();
+    expect(screen.getByText('Ana')).toBeOnTheScreen();
+    expect(screen.getByTestId('bill-amount')).toHaveTextContent('450 MDL');
+    expect(screen.getByRole('switch')).not.toBeChecked();
+    expect(screen.getByTestId('bill-confirm')).toBeEnabled();
+    expect(screen.queryByTestId('scanner-camera')).toBeNull();
+  });
+
+  test('bill_too_high from the server says the ceiling it named', async () => {
+    await openKeypad({
+      '/businesses/b1/visits': () => {
+        throw new ApiError('bill_too_high', undefined, 300_000);
+      },
+    });
+    await typeBill('4500');
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+
+    expect(await screen.findByText(ro.scan.problem.billTooHigh.replace('{{max}}', mdl(300_000)))).toBeOnTheScreen();
+    expect(screen.getByText(ro.scan.problem.nothingTitle)).toBeOnTheScreen();
+  });
+
+  test('program_off says nothing was recorded and why', async () => {
+    mockApi({
+      '/businesses/b1/visits': () => {
+        throw new ApiError('program_off');
+      },
+    });
+    await renderApp();
+    await fireScan(validQr);
+    await fireEvent.press(await screen.findByTestId('stamp-button'));
+
+    expect(await screen.findByText(ro.scan.problem.nothingTitle)).toBeOnTheScreen();
+    expect(screen.getByText(ro.scan.problem.programOff)).toBeOnTheScreen();
+  });
+
+  test('the keypad step reads in English', async () => {
+    await setLanguage('en'); // before sign-in, so it is only stored on the device
+    await openKeypad({ '/me': { ...me(), user: { ...me().user, locale: 'en' } } }, undefined, undefined, en.staff.mode);
+    await typeBill('450');
+    expect(screen.getByRole('header', { name: en.scan.bill.title })).toBeOnTheScreen();
+    expect(button(en.scan.bill.confirm.replace('{{amount}}', formatMdl(43_650, 'en')))).toBeEnabled();
+    expect(screen.getByText(en.scan.bill.earns.replace('{{what}}', '+1 stamp and +21 points'))).toBeOnTheScreen();
+  });
+});
+
+describe('member code lookup', () => {
+  async function openCode(routes: Routes = {}) {
+    mockApi(routes);
+    await renderApp();
+    await fireEvent.press(await screen.findByText(ro.scan.code.open));
+    return screen.findByLabelText(ro.scan.code.label);
+  }
+
+  test.each([['482177'], ['482-177'], [' 482 177 ']])('lookup by code %p sends the six digits', async (typed) => {
+    const field = await openCode();
+    // Typing a code takes a while: the camera is let go meanwhile.
+    expect(screen.queryByTestId('scanner-camera', { includeHiddenElements: true })).toBeNull();
+    expect(field.props.keyboardType).toBe('number-pad');
+    expect(button(ro.scan.code.submit)).toBeDisabled();
+
+    await fireEvent.changeText(field, typed);
+    await press(ro.scan.code.submit);
+
+    expect(await screen.findByText('2/10')).toBeOnTheScreen();
+    expect(apiCalls('/lookup')[0].body).toEqual({ code: '482177' });
+  });
+
+  test('an unknown code says so and keeps the form', async () => {
+    const field = await openCode({
+      '/businesses/b1/lookup': () => {
+        throw new ApiError('unknown_card');
+      },
+    });
+    await fireEvent.changeText(field, '482177');
+    await press(ro.scan.code.submit);
+
+    expect(await screen.findByText(ro.scan.code.notFound)).toBeOnTheScreen();
+    expect(screen.getByLabelText(ro.scan.code.label).props.value).toBe('482177');
+  });
+
+  test('rate_limited explains the wait in minutes', async () => {
+    const field = await openCode({
+      '/businesses/b1/lookup': () => {
+        throw new ApiError('rate_limited', 1750);
+      },
+    });
+    await fireEvent.changeText(field, '482177');
+    await press(ro.scan.code.submit);
+    expect(await screen.findByText(ro.scan.code.rateLimited.replace('{{minutes}}', '30'))).toBeOnTheScreen();
   });
 });
 
 test('the whole flow reads in Russian', async () => {
   await setLanguage('ru'); // before sign-in, so it is only stored on the device
-  mockApi({ '/me': { ...me(), user: { ...me().user, locale: 'ru' } }, '/businesses/b1/stamps': () => done(progress(0, 1)) });
+  mockApi({ '/me': { ...me(), user: { ...me().user, locale: 'ru' } }, '/businesses/b1/visits': () => visited(progress(0, 1), { rewardEarned: true }) });
   await setToken('tok');
   await setMode('staff');
   await renderRouter(
@@ -884,10 +1341,10 @@ test('the whole flow reads in Russian', async () => {
   );
 
   expect(await screen.findByText(ru.staff.mode)).toBeOnTheScreen();
-  expect(await screen.findByText(ru.scan.phone.open)).toBeOnTheScreen();
+  expect(await screen.findByText(ru.scan.code.open)).toBeOnTheScreen();
   await fireScan(validQr);
   expect(await screen.findByText(ru.scan.customer.another)).toBeOnTheScreen();
-  await press('+1');
+  await press(ru.scan.customer.stamp);
   expect(await screen.findByText(ru.scan.done.stampedOne)).toBeOnTheScreen();
   expect(screen.getByText(ru.scan.done.rewardEarned)).toBeOnTheScreen();
   expect(screen.getByText(ru.scan.customer.redeem)).toBeOnTheScreen();

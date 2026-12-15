@@ -1,36 +1,66 @@
-import { LIMITS, parseQr, type ActionResult, type Lookup, type Progress } from '@bonusgo/shared';
+import {
+  LIMITS,
+  parseBillInput,
+  parseQr,
+  type ActionResult,
+  type Lookup,
+  type Progress,
+  type Receipt,
+  type UndoResult,
+  type VisitResult,
+} from '@bonusgo/shared';
 import type { ClientErrorCode } from '@/api/client';
 
-export type ScanAction = 'stamp' | 'redeem' | 'undo';
+export type ScanAction = 'visit' | 'redeem' | 'undo';
 
 /** The staff member's last action on this customer, while it may still be undone. */
-export type LastAction = { kind: 'stamp' | 'redeem'; eventId: string; undoUntil: string };
+export type LastAction = { kind: 'visit' | 'redeem'; eventId: string; undoUntil: string };
 
-/** What the result screen reports. `rewardEarned`: this stamp filled a card. */
-export type Outcome = { kind: 'stamp'; amount: number; rewardEarned: boolean } | { kind: 'redeem' } | { kind: 'undo' };
+/** What the result screen reports. `rewardEarned`: this visit filled a stamp card. */
+export type Outcome =
+  | { kind: 'visit'; stamps: number; receipt: Receipt | null; rewardEarned: boolean }
+  | { kind: 'redeem' }
+  | { kind: 'undo' };
 
-/** An action whose answer never told us what happened; "Try again" resends it under the same key. */
-export type Retry = { action: ScanAction; amount: number; idempotencyKey: string };
+/** What one visit sends besides who, where and the key: the `/visits` body fields. */
+export type VisitRequest = { stamps: number; billMinor?: number; pointsToUse?: number };
+
+/** An action whose answer never told us what happened; "Try again" resends it under the same key and body. */
+export type Retry = { action: ScanAction; idempotencyKey: string; visit: VisitRequest | null };
+
+/**
+ * What the staff member is putting together for this customer before the one confirmation.
+ * `picked`: stamps chosen on the stepper (null = the default, 1). `bill`: the keypad text, as typed.
+ * `keypad`: the bill amount step is open.
+ */
+export type Draft = { picked: number | null; bill: string; usePoints: boolean; keypad: boolean };
 
 type Result = { last: LastAction | null; progress: Progress | null; outcome: Outcome };
 
 export type ScanState =
   | { step: 'scanning'; notice?: ClientErrorCode }
   | { step: 'lookingUp'; qr: string }
-  | { step: 'customer'; lookup: Lookup; picked: number | null; error?: ClientErrorCode; retry?: Retry }
-  | {
+  | (Draft & {
+      step: 'customer';
+      lookup: Lookup;
+      error?: ClientErrorCode;
+      /** With `bill_too_high`: the ceiling the server named. */
+      ceilingMinor?: number;
+      retry?: Retry;
+    })
+  | (Draft & {
       step: 'submitting';
       lookup: Lookup;
       action: ScanAction;
-      amount: number;
       idempotencyKey: string;
+      /** The visit being sent; null for a redemption or an undo. */
+      visit: VisitRequest | null;
       /** No answer after a while: the screen says it is still trying. */
       slow: boolean;
       isRetry: boolean;
-      picked: number | null;
       /** The result the action was started from (Redeem or Undo on the result screen), to go back to on failure. */
       from: Result | null;
-    }
+    })
   | (Result & {
       step: 'done';
       lookup: Lookup;
@@ -40,15 +70,25 @@ export type ScanState =
       undoUnsure?: boolean;
     });
 
+/** A keypad key: a digit, the decimal comma, or backspace. */
+export type BillKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | ',' | 'back';
+
 export type ScanEvent =
   | { type: 'scanned'; text: string }
   | { type: 'lookupOk'; lookup: Lookup }
   | { type: 'lookupFailed'; code: ClientErrorCode }
   | { type: 'pick'; amount: number }
-  | { type: 'submit'; action: ScanAction; idempotencyKey: string; amount?: number }
+  | { type: 'keypad'; open: boolean }
+  | { type: 'billKey'; key: BillKey }
+  | { type: 'billClear' }
+  | { type: 'togglePoints' }
+  /** `maxBillMinor`: the business's ceiling; a bill above it is not sent. */
+  | { type: 'submit'; action: ScanAction; idempotencyKey: string; maxBillMinor?: number }
   | { type: 'stillWaiting' }
-  | { type: 'actionOk'; result: ActionResult | { progress: Progress }; kind: ScanAction }
-  | { type: 'actionFailed'; code: ClientErrorCode; retryAfterSeconds?: number }
+  | { type: 'actionOk'; kind: 'visit'; result: VisitResult }
+  | { type: 'actionOk'; kind: 'redeem'; result: ActionResult }
+  | { type: 'actionOk'; kind: 'undo'; result: UndoResult }
+  | { type: 'actionFailed'; code: ClientErrorCode; retryAfterSeconds?: number; maxBillMinor?: number }
   | { type: 'next' };
 
 /**
@@ -63,54 +103,129 @@ const UNDO_REFUSED: readonly ClientErrorCode[] = ['undo_not_allowed', 'undo_conf
 
 export const isUnsure = (code: ClientErrorCode): boolean => UNSURE.includes(code);
 
+/** More whole-lei digits than any ceiling allows (100 000 MDL has six), so an over-ceiling bill can still be shown. */
+const MAX_LEI_DIGITS = 7;
+const EMPTY_DRAFT: Draft = { picked: null, bill: '', usePoints: false, keypad: false };
+
+/**
+ * One key on the bill keypad. The text stays something `parseBillInput` reads: one comma, at most
+ * two decimals (a third is refused), no leading zero ("0" then "4" is "4"), a comma first is "0,".
+ */
+export function typeBill(text: string, key: BillKey): string {
+  if (key === 'back') return text.slice(0, -1);
+  const comma = text.indexOf(',');
+  if (key === ',') return comma >= 0 ? text : text === '' ? '0,' : `${text},`;
+  if (comma >= 0) return text.length - comma - 1 >= 2 ? text : text + key;
+  if (text === '0') return key;
+  return text.length >= MAX_LEI_DIGITS ? text : text + key;
+}
+
+export type VisitPreview = {
+  /** Null while nothing (or only "0") is typed. */
+  billMinor: number | null;
+  discountPercent: number;
+  discountMinor: number;
+  /** The most points this bill can take: the balance, and no more than the lei left after the discount. */
+  pointsCap: number;
+  pointsUsed: number;
+  payMinor: number;
+  pointsEarned: number;
+};
+
+/**
+ * The receipt this bill would give, worked out on the phone as the server will (rulings 3 and 4),
+ * so the keypad step shows the discount and the amount to collect while the amount is typed.
+ */
+export function previewVisit(lookup: Lookup, bill: string, usePoints: boolean): VisitPreview {
+  const billMinor = parseBillInput(bill);
+  const { discount, points } = lookup.summary;
+  const discountPercent = discount?.percent ?? 0;
+  if (billMinor === null) {
+    return { billMinor, discountPercent, discountMinor: 0, pointsCap: 0, pointsUsed: 0, payMinor: 0, pointsEarned: 0 };
+  }
+  const discountMinor = Math.round((billMinor * discountPercent) / 100);
+  const pointsCap = Math.min(points?.balance ?? 0, Math.floor((billMinor - discountMinor) / LIMITS.minorPerPoint));
+  const pointsUsed = usePoints ? pointsCap : 0;
+  const payMinor = billMinor - discountMinor - pointsUsed * LIMITS.minorPerPoint;
+  const pointsEarned = points?.enabled ? Math.floor((payMinor * points.percent) / 10000) : 0;
+  return { billMinor, discountPercent, discountMinor, pointsCap, pointsUsed, payMinor, pointsEarned };
+}
+
+/** Stamps a visit gives: the picked amount, else 1; none when the stamp programme is off or absent. */
+export const stampsFor = (lookup: Lookup, picked: number | null): number => (lookup.summary.stamps?.enabled ? (picked ?? 1) : 0);
+
+/** A bill can be typed when the business runs a discount card or points (switched off, they still apply). */
+export const takesBill = (lookup: Lookup): boolean => lookup.summary.discount !== null || lookup.summary.points !== null;
+
+type Customer = Extract<ScanState, { step: 'customer' }>;
 type Submitting = Extract<ScanState, { step: 'submitting' }>;
 
-function canSubmit(state: ScanState, action: ScanAction, amount: number): state is Extract<ScanState, { step: 'customer' | 'done' }> {
-  if (state.step === 'customer') {
-    if (action === 'stamp') return Number.isInteger(amount) && amount >= 1 && amount <= LIMITS.maxStampsPerScan;
-    return action === 'redeem' && (state.lookup.progress?.readyRewards ?? 0) > 0;
-  }
-  if (state.step === 'done') {
-    if (action === 'undo') return state.last !== null;
-    return action === 'redeem' && (state.progress?.readyRewards ?? 0) > 0;
-  }
+/** The visit the customer screen would send now, or null when there is nothing valid to send. */
+function visitFrom(state: Customer, maxBillMinor: number): VisitRequest | null {
+  const stamps = stampsFor(state.lookup, state.picked);
+  if (stamps < 0 || stamps > LIMITS.maxStampsPerScan) return null;
+  if (!state.keypad) return stamps > 0 ? { stamps } : null;
+  // On the keypad step the one confirmation sends the bill, with the stamps of this visit.
+  const preview = previewVisit(state.lookup, state.bill, state.usePoints);
+  if (preview.billMinor === null || preview.billMinor > maxBillMinor || !takesBill(state.lookup)) return null;
+  return { stamps, billMinor: preview.billMinor, ...(preview.pointsUsed > 0 ? { pointsToUse: preview.pointsUsed } : {}) };
+}
+
+function canRedeem(state: ScanState): boolean {
+  if (state.step === 'customer') return (state.lookup.progress?.readyRewards ?? 0) > 0;
+  if (state.step === 'done') return (state.progress?.readyRewards ?? 0) > 0;
   return false;
 }
 
+const draftOf = ({ picked, bill, usePoints, keypad }: Draft): Draft => ({ picked, bill, usePoints, keypad });
+
 /** Back to where the action was started, optionally with what went wrong. */
-function backFrom(state: Submitting, patch: { error?: ClientErrorCode; retry?: Retry; lookup?: Lookup } = {}): ScanState {
+function backFrom(
+  state: Submitting,
+  patch: { error?: ClientErrorCode; retry?: Retry; lookup?: Lookup; ceilingMinor?: number; draft?: Partial<Draft> } = {},
+): ScanState {
   const lookup = patch.lookup ?? state.lookup;
   const problem = { ...(patch.error ? { error: patch.error } : {}), ...(patch.retry ? { retry: patch.retry } : {}) };
   if (state.from) return { step: 'done', lookup, ...state.from, progress: lookup.progress, ...problem };
-  return { step: 'customer', lookup, picked: state.picked, ...problem };
+  const ceiling = patch.ceilingMinor === undefined ? {} : { ceilingMinor: patch.ceilingMinor };
+  return { step: 'customer', lookup, ...draftOf(state), ...patch.draft, ...problem, ...ceiling };
 }
 
 function succeeded(state: Submitting, event: Extract<ScanEvent, { type: 'actionOk' }>): ScanState {
-  const { progress } = event.result;
-  const before = state.lookup.progress;
+  const before = state.lookup;
+  let lookup: Lookup;
   let outcome: Outcome;
-  let cooldownSecondsLeft = state.lookup.cooldownSecondsLeft;
-  if (event.kind === 'stamp') {
-    outcome = { kind: 'stamp', amount: state.amount, rewardEarned: progress.readyRewards > (before?.readyRewards ?? 0) };
-    cooldownSecondsLeft = LIMITS.cooldownSeconds;
-  } else outcome = { kind: event.kind };
-  const last: LastAction | null =
-    event.kind !== 'undo' && 'eventId' in event.result
-      ? { kind: event.kind, eventId: event.result.eventId, undoUntil: event.result.undoUntil }
-      : null;
-  return { step: 'done', lookup: { ...state.lookup, progress, cooldownSecondsLeft }, last, progress, outcome };
+  let last: LastAction | null = null;
+  if (event.kind === 'visit') {
+    const { result } = event;
+    const progress = result.summary.stamps?.progress ?? null;
+    lookup = { ...before, progress, summary: result.summary, cooldownSecondsLeft: LIMITS.cooldownSeconds };
+    outcome = { kind: 'visit', stamps: state.visit?.stamps ?? 0, receipt: result.receipt, rewardEarned: result.rewardEarned };
+    last = { kind: 'visit', eventId: result.eventId, undoUntil: result.undoUntil };
+  } else if (event.kind === 'redeem') {
+    const { progress } = event.result;
+    const stamps = before.summary.stamps;
+    lookup = { ...before, progress, summary: { ...before.summary, stamps: stamps && { ...stamps, progress } } };
+    outcome = { kind: 'redeem' };
+    last = { kind: 'redeem', eventId: event.result.eventId, undoUntil: event.result.undoUntil };
+  } else {
+    // The summary, not a bare progress: a shop without stamps has no card to show (ruling 1).
+    lookup = { ...before, progress: event.result.progress, summary: event.result.summary };
+    outcome = { kind: 'undo' };
+  }
+  return { step: 'done', lookup, last, progress: lookup.progress, outcome };
 }
 
 function failed(state: Submitting, event: Extract<ScanEvent, { type: 'actionFailed' }>): ScanState {
   const { code } = event;
   if (isUnsure(code)) {
-    const retry: Retry = { action: state.action, amount: state.amount, idempotencyKey: state.idempotencyKey };
+    const retry: Retry = { action: state.action, idempotencyKey: state.idempotencyKey, visit: state.visit };
     return backFrom(state, { error: code, retry });
   }
   if (BACK_TO_SCANNER.includes(code)) return { step: 'scanning', notice: code };
   if (code === 'cooldown') {
     const cooldownSecondsLeft = event.retryAfterSeconds ?? LIMITS.cooldownSeconds;
-    return { step: 'customer', lookup: { ...state.lookup, cooldownSecondsLeft }, picked: null };
+    return { step: 'customer', lookup: { ...state.lookup, cooldownSecondsLeft }, ...draftOf(state) };
   }
   if (state.from && state.action === 'undo' && UNDO_REFUSED.includes(code)) {
     return { step: 'done', lookup: state.lookup, ...state.from, last: null, error: code, undoUnsure: state.isRetry };
@@ -120,7 +235,19 @@ function failed(state: Submitting, event: Extract<ScanEvent, { type: 'actionFail
     const lookup = { ...state.lookup, progress: progress && { ...progress, readyRewards: 0 } };
     return backFrom(state, { error: code, lookup });
   }
+  if (code === 'bill_too_high') return backFrom(state, { error: code, ceilingMinor: event.maxBillMinor });
+  // The balance moved since the lookup: the customer stays, paying with points is switched off.
+  if (code === 'not_enough_points') return backFrom(state, { error: code, draft: { usePoints: false } });
   return backFrom(state, { error: code });
+}
+
+/** A change to the draft, allowed only on the customer screen with no unanswered action. */
+function editDraft(state: ScanState, change: (state: Customer) => Partial<Draft> | null): ScanState {
+  if (state.step !== 'customer' || state.retry) return state;
+  const patch = change(state);
+  if (!patch) return state;
+  const { error: _error, ceilingMinor: _ceiling, ...rest } = state;
+  return { ...rest, ...patch };
 }
 
 /** Every transition of the scan flow. Pure: requests, haptics and timers live in `useScanFlow`. */
@@ -130,37 +257,56 @@ export function scanReducer(state: ScanState, event: ScanEvent): ScanState {
       if (state.step !== 'scanning') return state;
       return parseQr(event.text) ? { step: 'lookingUp', qr: event.text } : { step: 'scanning', notice: 'unknown_card' };
     case 'lookupOk':
-      // A phone lookup answers while the scanner is idle; a scan answers from `lookingUp`.
+      // A code or phone lookup answers while the scanner is idle; a scan answers from `lookingUp`.
       if (state.step !== 'lookingUp' && state.step !== 'scanning') return state;
-      return { step: 'customer', lookup: event.lookup, picked: null };
+      return { step: 'customer', lookup: event.lookup, ...EMPTY_DRAFT };
     case 'lookupFailed':
       if (state.step !== 'lookingUp' && state.step !== 'scanning') return state;
       return { step: 'scanning', notice: event.code };
-    case 'pick': {
-      if (state.step !== 'customer' || state.retry) return state;
-      const valid = Number.isInteger(event.amount) && event.amount >= 2 && event.amount <= LIMITS.maxStampsPerScan;
-      if (!valid) return state;
-      return { ...state, picked: state.picked === event.amount ? null : event.amount };
-    }
+    case 'pick':
+      return editDraft(state, (s) =>
+        s.lookup.summary.stamps?.enabled && Number.isInteger(event.amount) && event.amount >= 1 && event.amount <= LIMITS.maxStampsPerScan
+          ? { picked: event.amount }
+          : null,
+      );
+    case 'keypad':
+      return editDraft(state, (s) =>
+        event.open ? (takesBill(s.lookup) ? { keypad: true } : null) : { keypad: false, bill: '', usePoints: false },
+      );
+    case 'billKey':
+      return editDraft(state, (s) => (s.keypad ? { bill: typeBill(s.bill, event.key) } : null));
+    case 'billClear':
+      return editDraft(state, (s) => (s.keypad ? { bill: '' } : null));
+    case 'togglePoints':
+      return editDraft(state, (s) => (s.keypad && (s.lookup.summary.points?.balance ?? 0) > 0 ? { usePoints: !s.usePoints } : null));
     case 'submit': {
-      const amount = event.action === 'stamp' ? (event.amount ?? 1) : 1;
-      if (!canSubmit(state, event.action, amount)) return state;
+      if (state.step !== 'customer' && state.step !== 'done') return state;
+      const isRetry = state.retry?.idempotencyKey === event.idempotencyKey;
+      let visit: VisitRequest | null = null;
+      if (event.action === 'visit') {
+        if (state.step !== 'customer') return state;
+        // A retry resends exactly what was sent, under the same key.
+        visit = isRetry && state.retry ? state.retry.visit : visitFrom(state, event.maxBillMinor ?? LIMITS.maxBillMinorMax);
+        if (!visit) return state;
+      } else if (event.action === 'redeem') {
+        if (!canRedeem(state)) return state;
+      } else if (state.step !== 'done' || state.last === null) return state;
       return {
         step: 'submitting',
         lookup: state.lookup,
         action: event.action,
-        amount,
         idempotencyKey: event.idempotencyKey,
+        visit,
         slow: false,
-        isRetry: state.retry?.idempotencyKey === event.idempotencyKey,
-        picked: state.step === 'customer' ? state.picked : null,
+        isRetry,
+        ...(state.step === 'customer' ? draftOf(state) : EMPTY_DRAFT),
         from: state.step === 'done' ? { last: state.last, progress: state.progress, outcome: state.outcome } : null,
       };
     }
     case 'stillWaiting':
       return state.step === 'submitting' ? { ...state, slow: true } : state;
     case 'actionOk':
-      return state.step === 'submitting' ? succeeded(state, event) : state;
+      return state.step === 'submitting' && state.action === event.kind ? succeeded(state, event) : state;
     case 'actionFailed':
       return state.step === 'submitting' ? failed(state, event) : state;
     case 'next':

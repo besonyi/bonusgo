@@ -8,6 +8,8 @@ export class ApiError extends Error {
   constructor(
     readonly code: ClientErrorCode,
     readonly retryAfterSeconds?: number,
+    /** With `bill_too_high`: the business's ceiling, in bani. */
+    readonly maxBillMinor?: number,
   ) {
     super(code);
     this.name = 'ApiError';
@@ -66,10 +68,11 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   const body = parse(await response.text().catch(() => ''));
   if (response.ok) return body as T;
 
-  const { error, retryAfterSeconds } = (body ?? {}) as { error?: unknown; retryAfterSeconds?: unknown };
+  const { error, retryAfterSeconds, maxBillMinor } = (body ?? {}) as { error?: unknown; retryAfterSeconds?: unknown; maxBillMinor?: unknown };
   if (response.status === 401 && token) onUnauthorized?.();
   throw new ApiError(
     isErrorCode(error) ? error : 'generic',
     typeof retryAfterSeconds === 'number' ? retryAfterSeconds : undefined,
+    typeof maxBillMinor === 'number' ? maxBillMinor : undefined,
   );
 }

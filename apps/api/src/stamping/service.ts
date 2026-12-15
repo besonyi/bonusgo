@@ -564,16 +564,13 @@ export async function undoEvent(deps: Deps, staffId: string, businessId: string,
       .limit(1);
     if (later) throw new AppError(409, 'undo_conflict');
 
-    // A visit at a shop without a stamp programme has no cards; its progress shows an empty card.
-    const target = (await getProgram(tx, businessId))?.stampsRequired ?? LIMITS.stampsRequiredMin;
     const owner = { businessId, customerId: event.customerId };
     const before = await loadCards(tx, businessId, event.customerId);
     const inverted = invertDeltas(event.deltas as CardDelta[]);
     const walletDelta = event.walletDelta as WalletDelta | null;
     const invertedWallet = walletDelta ? invertWalletDelta(walletDelta) : null;
-    let after: CardState[];
     try {
-      after = applyDeltas(before, inverted, now);
+      applyDeltas(before, inverted, now); // refuses an inverse the cards no longer allow
       await persistDeltas(tx, inverted, owner, now);
       if (invertedWallet) {
         applyWalletDelta(await loadWallet(tx, businessId, event.customerId), invertedWallet);
@@ -598,6 +595,8 @@ export async function undoEvent(deps: Deps, staffId: string, businessId: string,
       undoesEventId: event.id,
       createdAt: now,
     });
-    return { progress: summarize(after, target) };
+    // Read back inside the transaction: the customer as they now stand, per programme.
+    const summary = await buildSummary(tx, businessId, event.customerId, now);
+    return { progress: summary.stamps?.progress ?? null, summary };
   });
 }
