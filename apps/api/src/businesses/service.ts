@@ -143,7 +143,8 @@ export async function getProgram(db: Pick<Db, 'select'>, businessId: string): Pr
 
 /** Creates or replaces the business's one stamp card. */
 export async function setProgram(deps: Deps, businessId: string, program: Program): Promise<Program> {
-  const values = { ...program, updatedAt: deps.clock.now() };
+  // The old stamps-only form: it switches the stamps part on and leaves stampPer as it was.
+  const values = { ...program, enabled: true, updatedAt: deps.clock.now() };
   await deps.db
     .insert(stampPrograms)
     .values({ businessId, ...values })
