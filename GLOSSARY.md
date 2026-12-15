@@ -58,7 +58,7 @@ The full-screen moment shown to the customer once when a stamp card becomes rewa
 What the customer sees when a stamp lands: the stamp mark pressing into its slot. It plays live if the member card's QR code is on screen, otherwise once on the next open.
 
 **Staff mode**
-The part of the app staff use to scan a member card, give a stamp, record a purchase and redeem a reward. It is kept fast and plain.
+The part of the app staff use to scan a member card, give a stamp, record a purchase and redeem a reward. Staff reach it by choosing *Casier* on the sign-in page, not from inside the customer app. It is kept fast and plain.
 
 **Hot offer**
 An announcement a business writes about what it has on now, with dates. Customers see it, but the app does not apply it: unlike a programme, it counts nothing. _Avoid_: promotion, deal.
