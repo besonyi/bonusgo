@@ -75,9 +75,13 @@
   },
   "categories": {
     "coffee": "Cafenea",
+    "restaurant": "Restaurante",
     "barber": "Frizerie",
     "beauty": "Salon de frumusețe",
     "car_wash": "Spălătorie auto",
+    "shop": "Magazine",
+    "fitness": "Fitness",
+    "health": "Sănătate",
     "other": "Altceva"
   },
   "cities": {
@@ -218,6 +222,9 @@
     "undo_not_allowed": "Nu se mai poate anula de aici.",
     "undo_conflict": "Nu se mai poate anula de aici: clientul are deja o acțiune mai nouă.",
     "no_program": "Afacerea nu are încă un card cu ștampile.",
+    "program_off": "Programul este oprit.",
+    "bill_too_high": "Suma notei este prea mare.",
+    "not_enough_points": "Clientul nu are destule puncte.",
     "internal": "Ceva n-a mers bine la noi. Încearcă din nou.",
     "network": "Nu există conexiune. Verifică internetul și încearcă din nou.",
     "generic": "Ceva n-a mers bine. Încearcă din nou."

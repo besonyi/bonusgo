@@ -22,7 +22,7 @@ type Call = { path: string; method: string; body?: unknown };
 
 function me(firstName: string | null): MeResponse {
   return {
-    user: { id: 'u1', phone: '+37369123456', firstName, birthday: null, locale: 'ro', qr: 'bg1:abc' },
+    user: { id: 'u1', phone: '+37369123456', firstName, birthday: null, locale: 'ro', qr: 'bg1:abc', memberCode: '' },
     memberships: [],
     isPlatformAdmin: false,
   };

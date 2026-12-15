@@ -49,7 +49,7 @@ export function fakeApi(routes: Record<string, Route>) {
 export function me(overrides: Partial<MeResponse> & { firstName?: string | null } = {}): MeResponse {
   const { firstName = 'Ana', ...rest } = overrides;
   return {
-    user: { id: 'u1', phone: '+37369123456', firstName, birthday: null, locale: 'ro', qr: 'bg1:x' },
+    user: { id: 'u1', phone: '+37369123456', firstName, birthday: null, locale: 'ro', qr: 'bg1:x', memberCode: '' },
     memberships: [],
     isPlatformAdmin: false,
     ...rest,

@@ -39,15 +39,16 @@ const business = (n: number, locations = 1): MeResponse['memberships'][number] =
   locations: Array.from({ length: locations }, (_, j) => ({ id: j === 0 && n === 1 ? 'l1' : `l${n}${j}`, address: `Strada ${n}, nr. ${j + 1}` })),
 });
 const me = (memberships = [business(1)]): MeResponse => ({
-  user: { id: 'staff1', phone: '+37369000001', firstName: 'Ion', birthday: null, locale: 'ro', qr: 'bg1:staff' },
+  user: { id: 'staff1', phone: '+37369000001', firstName: 'Ion', birthday: null, locale: 'ro', qr: 'bg1:staff', memberCode: '' },
   memberships,
   isPlatformAdmin: false,
 });
 
 const progress = (stamps: number, readyRewards = 0, target = 10): Progress => ({ stamps, target, readyRewards });
 const found = (overrides: Partial<Lookup> = {}): Lookup => ({
-  customer: { id: 'u1', firstName: 'Ana' },
+  customer: { id: 'u1', firstName: 'Ana', phoneTail: '456' },
   progress: progress(2),
+  summary: { stamps: null, discount: null, points: null },
   cooldownSecondsLeft: 0,
   ...overrides,
 });
@@ -395,7 +396,7 @@ describe('the customer panel', () => {
   });
 
   test('a customer without a first name gets a neutral placeholder; ready rewards show as a count', async () => {
-    mockApi({ '/businesses/b1/lookup': found({ customer: { id: 'u1', firstName: null }, progress: progress(19, 12, 20) }) });
+    mockApi({ '/businesses/b1/lookup': found({ customer: { id: 'u1', firstName: null, phoneTail: '456' }, progress: progress(19, 12, 20) }) });
     await renderApp();
 
     await fireScan(validQr);

@@ -22,7 +22,7 @@ jest.mock('@/api/client', () => ({ ...jest.requireActual('@/api/client'), api: j
 const apiMock = jest.mocked(api);
 
 const me = (qr = 'bg1:first-code', firstName: string | null = 'Ion'): MeResponse => ({
-  user: { id: 'u1', phone: '+37369123456', firstName, birthday: null, locale: 'ro', qr },
+  user: { id: 'u1', phone: '+37369123456', firstName, birthday: null, locale: 'ro', qr, memberCode: '' },
   memberships: [],
   isPlatformAdmin: false,
 });
@@ -274,7 +274,7 @@ test('a new code shows at once even when reloading the profile fails', async () 
     '/me/cards': [],
     '/me/qr/regenerate': () => {
       profileUp = false;
-      return { qr: 'bg1:second-code' };
+      return { qr: 'bg1:second-code', memberCode: '' };
     },
   });
   await renderApp('/profile');

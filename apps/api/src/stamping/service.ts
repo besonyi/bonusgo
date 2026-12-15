@@ -134,7 +134,7 @@ async function currentProgress(db: Executor, businessId: string, customerId: str
 }
 
 async function findActiveCustomer(db: Executor, where: ReturnType<typeof eq>) {
-  const [row] = await db.select({ id: users.id, firstName: users.firstName, status: users.status }).from(users).where(where);
+  const [row] = await db.select({ id: users.id, firstName: users.firstName, phone: users.phone, status: users.status }).from(users).where(where);
   if (!row || row.status !== 'active') throw new AppError(404, 'unknown_card');
   return row;
 }
@@ -146,6 +146,9 @@ export async function lookupCustomer(deps: Deps, staffId: string, businessId: st
     const token = parseQr(body.qr);
     if (!token) throw new AppError(404, 'unknown_card');
     where = eq(users.qrToken, token);
+  } else if ('code' in body) {
+    // Member codes are issued in a later task; until then no code matches a customer.
+    throw new AppError(404, 'unknown_card');
   } else {
     const phone = normalizePhone(body.phone, config.defaultCountry);
     if (!phone) throw new AppError(404, 'unknown_card');
@@ -153,10 +156,24 @@ export async function lookupCustomer(deps: Deps, staffId: string, businessId: st
   }
   const customer = await findActiveCustomer(db, where);
   if (customer.id === staffId) throw new AppError(403, 'self_stamp_forbidden');
-  const progress = await currentProgress(db, businessId, customer.id);
+  const program = await getProgram(db, businessId);
+  if (!program) throw new AppError(404, 'no_program');
+  const progress = summarize(await loadCards(db, businessId, customer.id), program.stampsRequired);
   return {
-    customer: { id: customer.id, firstName: customer.firstName },
+    customer: { id: customer.id, firstName: customer.firstName, phoneTail: customer.phone.slice(-3) },
     progress,
+    summary: {
+      stamps: {
+        enabled: true,
+        progress,
+        stampName: program.stampName,
+        rewardTextRo: program.rewardTextRo,
+        rewardTextRu: program.rewardTextRu,
+        rewardTextEn: program.rewardTextEn,
+      },
+      discount: null,
+      points: null,
+    },
     cooldownSecondsLeft: await cooldownSecondsLeft(db, businessId, customer.id, clock.now(), config.stampCooldownSeconds),
   };
 }

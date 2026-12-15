@@ -61,15 +61,27 @@ async function events() {
 
 test('lookup by QR shows name and progress', async () =>
   expect((await lookup({ qr: customer.qr })).json()).toEqual({
-    customer: { id: customer.id, firstName: 'Ion' },
+    customer: { id: customer.id, firstName: 'Ion', phoneTail: '555' },
     progress: { stamps: 0, target: 10, readyRewards: 0 },
+    summary: {
+      stamps: {
+        enabled: true,
+        progress: { stamps: 0, target: 10, readyRewards: 0 },
+        stampName: expect.any(String),
+        rewardTextRo: expect.any(String),
+        rewardTextRu: expect.any(String),
+        rewardTextEn: null,
+      },
+      discount: null,
+      points: null,
+    },
     cooldownSecondsLeft: 0,
   }));
 
 test('lookup by phone in local format', async () => {
   const res = await lookup({ phone: '069 555 555' });
   expect(res.statusCode).toBe(200);
-  expect(res.json().customer).toEqual({ id: customer.id, firstName: 'Ion' });
+  expect(res.json().customer).toEqual({ id: customer.id, firstName: 'Ion', phoneTail: '555' });
   expect((await lookup({ phone: '+37369555555' })).json().customer.id).toBe(customer.id);
 });
 

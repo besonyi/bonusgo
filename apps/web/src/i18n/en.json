@@ -75,9 +75,13 @@
   },
   "categories": {
     "coffee": "Coffee shop",
+    "restaurant": "Restaurants",
     "barber": "Barber",
     "beauty": "Beauty salon",
     "car_wash": "Car wash",
+    "shop": "Shops",
+    "fitness": "Fitness",
+    "health": "Health",
     "other": "Other"
   },
   "cities": {
@@ -218,6 +222,9 @@
     "undo_not_allowed": "This can't be undone from here.",
     "undo_conflict": "This can't be undone from here: the customer already has a newer action.",
     "no_program": "The business doesn't have a stamp card yet.",
+    "program_off": "That programme is switched off.",
+    "bill_too_high": "The bill is too large.",
+    "not_enough_points": "The customer doesn't have enough points.",
     "internal": "Something went wrong on our side. Try again.",
     "network": "No connection. Check your internet and try again.",
     "generic": "Something went wrong. Try again."

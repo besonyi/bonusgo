@@ -4,8 +4,9 @@ import { scanReducer, type ScanEvent, type ScanState } from './scanMachine';
 const validQr = `bg1:${'a'.repeat(43)}`;
 const progress = (stamps: number, readyRewards = 0): Progress => ({ stamps, target: 10, readyRewards });
 const lookup = (overrides: Partial<Lookup> = {}): Lookup => ({
-  customer: { id: 'u1', firstName: 'Ana' },
+  customer: { id: 'u1', firstName: 'Ana', phoneTail: '456' },
   progress: progress(2),
+  summary: { stamps: null, discount: null, points: null },
   cooldownSecondsLeft: 0,
   ...overrides,
 });

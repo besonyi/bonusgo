@@ -10,7 +10,7 @@ jest.mock('@/api/client', () => ({ ...jest.requireActual('@/api/client'), api: j
 const apiMock = jest.mocked(api);
 
 const me = (firstName: string | null): MeResponse => ({
-  user: { id: 'u1', phone: '+37369123456', firstName, birthday: null, locale: 'ro', qr: 'bg1:abc' },
+  user: { id: 'u1', phone: '+37369123456', firstName, birthday: null, locale: 'ro', qr: 'bg1:abc', memberCode: '' },
   memberships: [],
   isPlatformAdmin: false,
 });

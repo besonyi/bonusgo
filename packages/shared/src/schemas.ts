@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BUSINESS_STATUSES, CATEGORIES, CITIES, LIMITS, LOCALES, MEMBERSHIP_ROLES } from './constants';
+import { BUSINESS_STATUSES, CATEGORIES, CITIES, INK_COLORS, LIMITS, LOCALES, MEMBERSHIP_ROLES } from './constants';
 
 export const requestCodeBody = z.object({
   phone: z.string().max(64),
@@ -37,6 +37,8 @@ export const meResponse = z.object({
     birthday: z.string().nullable(),
     locale: z.enum(LOCALES),
     qr: z.string(),
+    /** Six digits, the fallback for the QR; empty until it is issued. */
+    memberCode: z.string(),
   }),
   memberships: z.array(
     z.object({
@@ -51,7 +53,7 @@ export const meResponse = z.object({
 });
 export type MeResponse = z.infer<typeof meResponse>;
 
-export const qrRegenerateResponse = z.object({ qr: z.string() });
+export const qrRegenerateResponse = z.object({ qr: z.string(), memberCode: z.string() });
 export type QrRegenerateResponse = z.infer<typeof qrRegenerateResponse>;
 
 export const businessStatus = z.enum(BUSINESS_STATUSES);
@@ -143,16 +145,95 @@ export const myCardSchema = z.object({
 });
 export type MyCard = z.infer<typeof myCardSchema>;
 
-/** Exactly one of `qr` (the scanned text) or `phone` (any local or E.164 form). */
+export const stampsProgramSchema = programSchema.extend({
+  enabled: z.boolean(),
+  stampPer: z.enum(['visit', 'item']).default('visit'),
+});
+export type StampsProgram = z.infer<typeof stampsProgramSchema>;
+
+export const discountLevelSchema = z.object({
+  spendMinor: z.number().int().min(100),
+  percent: z.number().int().min(LIMITS.discountPercentMin).max(LIMITS.discountPercentMax),
+});
+export type DiscountLevel = z.infer<typeof discountLevelSchema>;
+
+const strictlyIncreasing = (values: number[]) => values.every((v, i) => i === 0 || v > values[i - 1]!);
+
+export const discountProgramSchema = z.object({
+  enabled: z.boolean(),
+  levels: z
+    .array(discountLevelSchema)
+    .min(1)
+    .max(LIMITS.discountLevelsMax)
+    .refine(
+      (levels) => strictlyIncreasing(levels.map((l) => l.spendMinor)) && strictlyIncreasing(levels.map((l) => l.percent)),
+      'levels must increase in both spend and percent',
+    ),
+  validityMonths: z.number().int().min(1).max(LIMITS.validityMonthsMax).nullable(),
+});
+export type DiscountProgram = z.infer<typeof discountProgramSchema>;
+
+export const pointsProgramSchema = z.object({
+  enabled: z.boolean(),
+  percent: z.number().int().min(LIMITS.pointsPercentMin).max(LIMITS.pointsPercentMax),
+});
+export type PointsProgram = z.infer<typeof pointsProgramSchema>;
+
+/** A business's programmes: the GET response and the PUT body. */
+export const programsSchema = z.object({
+  stamps: stampsProgramSchema.nullable(),
+  discount: discountProgramSchema.nullable(),
+  points: pointsProgramSchema.nullable(),
+  maxBillMinor: z.number().int().min(LIMITS.maxBillMinorMin).max(LIMITS.maxBillMinorMax),
+  inkColor: z.enum(INK_COLORS).nullable(),
+});
+export type Programs = z.infer<typeof programsSchema>;
+
+/** What one customer holds at one business, per programme. */
+export const customerSummarySchema = z.object({
+  stamps: z
+    .object({
+      enabled: z.boolean(),
+      progress: progressSchema,
+      stampName: z.string(),
+      rewardTextRo: z.string(),
+      rewardTextRu: z.string(),
+      rewardTextEn: z.string().nullable(),
+    })
+    .nullable(),
+  discount: z
+    .object({
+      enabled: z.boolean(),
+      percent: z.number().int().min(0),
+      spentMinor: z.number().int().min(0),
+      levels: z.array(discountLevelSchema),
+      nextLevel: discountLevelSchema.nullable(),
+      endsAt: z.string().nullable(),
+    })
+    .nullable(),
+  points: z
+    .object({
+      enabled: z.boolean(),
+      balance: z.number().int().min(0),
+      percent: z.number().int(),
+    })
+    .nullable(),
+});
+export type CustomerSummary = z.infer<typeof customerSummarySchema>;
+
+/** Exactly one of `qr` (the scanned text), `phone` (any local or E.164 form) or `code` (the member code). */
 export const lookupBody = z.union([
   z.strictObject({ qr: z.string().max(512) }),
   z.strictObject({ phone: z.string().max(64) }),
+  z.strictObject({ code: z.string().max(16) }),
 ]);
 export type LookupBody = z.infer<typeof lookupBody>;
 
 export const lookupResponse = z.object({
-  customer: z.object({ id: z.string(), firstName: z.string().nullable() }),
-  progress: progressSchema,
+  customer: z.object({ id: z.string(), firstName: z.string().nullable(), phoneTail: z.string() }),
+  /** Null when the business has no stamp programme. */
+  progress: progressSchema.nullable(),
+  summary: customerSummarySchema,
   cooldownSecondsLeft: z.number().int().min(0),
 });
 export type Lookup = z.infer<typeof lookupResponse>;
@@ -182,3 +263,55 @@ export type RedeemBody = z.infer<typeof redeemBody>;
 
 export const undoResponse = z.object({ progress: progressSchema });
 export type UndoResult = z.infer<typeof undoResponse>;
+
+export const visitBody = z
+  .object({
+    customerId: z.uuid(),
+    locationId: z.uuid(),
+    idempotencyKey: z.uuid(),
+    stamps: z.number().int().min(0).max(LIMITS.maxStampsPerScan),
+    billMinor: z.number().int().min(1).optional(),
+    pointsToUse: z.number().int().min(0).optional(),
+  })
+  .refine((v) => v.stamps > 0 || v.billMinor !== undefined, 'a visit needs stamps or a bill')
+  .refine((v) => v.pointsToUse === undefined || v.billMinor !== undefined, 'points need a bill');
+export type VisitBody = z.infer<typeof visitBody>;
+
+export const receiptSchema = z.object({
+  billMinor: z.number().int().min(0),
+  discountPercent: z.number().int().min(0),
+  discountMinor: z.number().int().min(0),
+  pointsUsed: z.number().int().min(0),
+  payMinor: z.number().int().min(0),
+  pointsEarned: z.number().int().min(0),
+});
+export type Receipt = z.infer<typeof receiptSchema>;
+
+export const visitResult = z.object({
+  eventId: z.string(),
+  undoUntil: z.string(),
+  summary: customerSummarySchema,
+  receipt: receiptSchema.nullable(),
+  rewardEarned: z.boolean(),
+});
+export type VisitResult = z.infer<typeof visitResult>;
+
+export const shopCardSchema = z.object({
+  businessId: z.string(),
+  businessName: z.string(),
+  category: z.enum(CATEGORIES),
+  inkColor: z.enum(INK_COLORS),
+  summary: customerSummarySchema,
+  lastActivityAt: z.string(),
+});
+export type ShopCard = z.infer<typeof shopCardSchema>;
+
+export const rewardHistoryItem = z.object({
+  businessId: z.string(),
+  businessName: z.string(),
+  rewardTextRo: z.string(),
+  rewardTextRu: z.string(),
+  rewardTextEn: z.string().nullable(),
+  redeemedAt: z.string(),
+});
+export type RewardHistoryItem = z.infer<typeof rewardHistoryItem>;

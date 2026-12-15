@@ -45,6 +45,7 @@ async function buildMe(app: FastifyInstance, user: User): Promise<MeResponse> {
       birthday: user.birthday,
       locale: user.locale as Locale,
       qr: formatQr(user.qrToken),
+      memberCode: '', // issued in Task 5
     },
     memberships: rows.map((r) => ({
       ...r,
@@ -148,6 +149,6 @@ export function registerMeRoutes(app: FastifyInstance): void {
     const user = await requireUser(req);
     const token = randomToken();
     await app.deps.db.update(users).set({ qrToken: token }).where(eq(users.id, user.id));
-    return { qr: formatQr(token) } satisfies QrRegenerateResponse;
+    return { qr: formatQr(token), memberCode: '' } satisfies QrRegenerateResponse;
   });
 }

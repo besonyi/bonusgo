@@ -72,7 +72,8 @@ export function CustomerPanel({ state, pick, stamp, redeem, undo, retry, next, t
   const error = state.step === 'submitting' ? undefined : state.error;
   const again = state.step === 'submitting' ? (state.isRetry ? state : undefined) : state.retry;
   const picked = state.step === 'done' ? null : state.picked;
-  const { stamps, target, readyRewards } = state.lookup.progress;
+  // A business without a stamp programme has no stamp section; the figures stay at zero.
+  const { stamps, target, readyRewards } = state.lookup.progress ?? { stamps: 0, target: 1, readyRewards: 0 };
   const name = state.lookup.customer.firstName?.trim() || t('scan.customer.noName');
 
   const recorded = result && !error && result.outcome.kind !== 'undo' ? result.outcome : null;

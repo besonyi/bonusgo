@@ -12,7 +12,7 @@ export type Outcome = { kind: 'stamp'; amount: number; rewardEarned: boolean } |
 /** An action whose answer never told us what happened; "Try again" resends it under the same key. */
 export type Retry = { action: ScanAction; amount: number; idempotencyKey: string };
 
-type Result = { last: LastAction | null; progress: Progress; outcome: Outcome };
+type Result = { last: LastAction | null; progress: Progress | null; outcome: Outcome };
 
 export type ScanState =
   | { step: 'scanning'; notice?: ClientErrorCode }
@@ -68,11 +68,11 @@ type Submitting = Extract<ScanState, { step: 'submitting' }>;
 function canSubmit(state: ScanState, action: ScanAction, amount: number): state is Extract<ScanState, { step: 'customer' | 'done' }> {
   if (state.step === 'customer') {
     if (action === 'stamp') return Number.isInteger(amount) && amount >= 1 && amount <= LIMITS.maxStampsPerScan;
-    return action === 'redeem' && state.lookup.progress.readyRewards > 0;
+    return action === 'redeem' && (state.lookup.progress?.readyRewards ?? 0) > 0;
   }
   if (state.step === 'done') {
     if (action === 'undo') return state.last !== null;
-    return action === 'redeem' && state.progress.readyRewards > 0;
+    return action === 'redeem' && (state.progress?.readyRewards ?? 0) > 0;
   }
   return false;
 }
@@ -91,7 +91,7 @@ function succeeded(state: Submitting, event: Extract<ScanEvent, { type: 'actionO
   let outcome: Outcome;
   let cooldownSecondsLeft = state.lookup.cooldownSecondsLeft;
   if (event.kind === 'stamp') {
-    outcome = { kind: 'stamp', amount: state.amount, rewardEarned: progress.readyRewards > before.readyRewards };
+    outcome = { kind: 'stamp', amount: state.amount, rewardEarned: progress.readyRewards > (before?.readyRewards ?? 0) };
     cooldownSecondsLeft = LIMITS.cooldownSeconds;
   } else outcome = { kind: event.kind };
   const last: LastAction | null =
@@ -116,7 +116,8 @@ function failed(state: Submitting, event: Extract<ScanEvent, { type: 'actionFail
     return { step: 'done', lookup: state.lookup, ...state.from, last: null, error: code, undoUnsure: state.isRetry };
   }
   if (code === 'no_reward_ready') {
-    const lookup = { ...state.lookup, progress: { ...state.lookup.progress, readyRewards: 0 } };
+    const { progress } = state.lookup;
+    const lookup = { ...state.lookup, progress: progress && { ...progress, readyRewards: 0 } };
     return backFrom(state, { error: code, lookup });
   }
   return backFrom(state, { error: code });
