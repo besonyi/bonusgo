@@ -57,6 +57,7 @@
   },
   "tabs": {
     "cards": "Carduri",
+    "rewards": "Recompense",
     "profile": "Profil"
   },
   "cards": {
@@ -80,7 +81,7 @@
     "spent": "Ai cheltuit: {{amount}}",
     "discountNext": "Încă {{amount}} până la reducerea de {{percent}}%",
     "discountTop": "Ai reducerea maximă: {{percent}}% la fiecare bon",
-    "discountEnds": "Valabilă până pe {{date}}",
+    "discountEnds": "Valabilă până la {{date}}",
     "points_one": "{{count}} punct",
     "points_few": "{{count}} puncte",
     "points_many": "{{count}} de puncte",
@@ -91,6 +92,24 @@
     "pointsUnit_other": "de puncte",
     "pointsEarn": "{{percent}}% din fiecare bon · 1 punct = 1 leu",
     "pointsRate": "1 punct = 1 leu"
+  },
+  "rewards": {
+    "title": "Recompense",
+    "ready": "Pregătită acum",
+    "showCode": "Arată codul la casă",
+    "discounts": "Reducerile mele",
+    "discountEvery": "La fiecare bon",
+    "discountValid": "valabil până la {{date}}",
+    "points": "Punctele mele",
+    "pointsSpend": "Plătești cu ele la casă",
+    "almost": "Aproape gata",
+    "almostStamps": "{{business}} · încă {{count}} până la recompensă",
+    "almostDiscount": "Reducere de {{percent}}%",
+    "almostDiscountLeft": "{{business}} · încă {{amount}}",
+    "history": "Primite",
+    "empty": "Prima recompensă te așteaptă",
+    "emptyHint": "Arată codul la casă într-un local partener. Recompensele, reducerile și punctele tale vor apărea aici.",
+    "staleNotice": "Nu am putut actualiza recompensele. Vezi datele de la ultima încărcare."
   },
   "categories": {
     "coffee": "Cafenea",

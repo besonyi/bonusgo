@@ -3,6 +3,8 @@ import type { TFunction } from 'i18next';
 import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { BusinessBadge } from '@/cards/BusinessBadge';
+import { TearLine } from '@/cards/TearLine';
 import { DiscountBar, discountProgress } from '@/theme/components/DiscountBar';
 import { Icon } from '@/theme/components/Icon';
 import { StampHoles } from '@/theme/components/StampHoles';
@@ -15,9 +17,6 @@ type Headline = { main: string; suffix?: string };
 /** One programme's part of the card: what it draws, and what the card's one label says for it. */
 type Section = { key: string; spoken: string[]; body: ReactNode };
 type Tones = { fg: keyof Colors; muted: keyof Colors; ground: string };
-
-/** The business's first letter, for the round badge. */
-const initialOf = (name: string) => (Array.from(name.trim())[0] ?? '?').toLocaleUpperCase();
 
 /** "01.03.2027", the date a discount ends (ruling 5 works in UTC). */
 function shortDate(iso: string): string {
@@ -150,19 +149,6 @@ function rowProgress(summary: Summary): number | null {
   return null;
 }
 
-/** The ticket's perforation: a dashed line with a round notch cut from each edge. */
-function TearLine({ color, ground }: { color: string; ground: string }) {
-  return (
-    <View style={styles.tear} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-      <View style={[styles.notch, styles.notchLeft, { backgroundColor: ground }]} />
-      <View style={styles.dashClip}>
-        <View style={[styles.dash, { borderColor: color }]} />
-      </View>
-      <View style={[styles.notch, styles.notchRight, { backgroundColor: ground }]} />
-    </View>
-  );
-}
-
 /**
  * One business as a ticket (mock-up L2-Cards): a badge in the business colour, the name and
  * category, one headline figure. Closed, that row carries one thin progress line and a chevron, and
@@ -176,7 +162,7 @@ export function ShopCard({ card, locale }: { card: ShopCardData; locale: Locale 
   const theme = useTheme();
   const { colors, spacing } = theme;
   const [open, setOpen] = useState(false);
-  const { ink, on } = theme.inkFor(card.inkColor);
+  const { ink } = theme.inkFor(card.inkColor);
   const ready = (card.summary.stamps?.progress.readyRewards ?? 0) > 0;
   // A switched-off stamp programme still hands out a ready reward (ruling 6), but counts nothing down.
   const stamps = card.summary.stamps && (card.summary.stamps.enabled || ready) ? card.summary.stamps : null;
@@ -204,11 +190,7 @@ export function ShopCard({ card, locale }: { card: ShopCardData; locale: Locale 
   const header = (
     // The figure moves to its own line when the name needs the room: a long Russian word is never split.
     <View style={[styles.header, { columnGap: spacing.md, rowGap: spacing.xs }]}>
-      <View style={[styles.badge, { backgroundColor: ink }]}>
-        <Text variant="heading" maxFontSizeMultiplier={1.3} style={[styles.initial, { color: on }]}>
-          {initialOf(card.businessName)}
-        </Text>
-      </View>
+      <BusinessBadge name={card.businessName} inkColor={card.inkColor} />
       <View style={styles.name}>
         <Text variant="bodyStrong" color={tones.fg}>
           {card.businessName}
@@ -295,12 +277,8 @@ export function ShopCard({ card, locale }: { card: ShopCardData; locale: Locale 
   );
 }
 
-const NOTCH = 18;
-
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
-  badge: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  initial: { fontSize: 18, lineHeight: 24 },
   name: { flexGrow: 1, flexShrink: 1, flexBasis: 140, gap: 1 },
   figure: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center' },
   headline: { textAlign: 'right', fontVariant: ['tabular-nums'] },
@@ -310,11 +288,5 @@ const styles = StyleSheet.create({
   pointsRow: { gap: 2 },
   semibold: { fontFamily: fonts.semibold },
   tabular: { fontVariant: ['tabular-nums'] },
-  tear: { height: NOTCH, justifyContent: 'center' },
-  notch: { position: 'absolute', top: 0, width: NOTCH, height: NOTCH, borderRadius: NOTCH / 2 },
-  notchLeft: { left: -NOTCH / 2 },
-  notchRight: { right: -NOTCH / 2 },
-  dashClip: { height: 1.5, marginHorizontal: NOTCH / 2 + 6, overflow: 'hidden' },
-  dash: { height: 6, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 1 },
   rule: { height: StyleSheet.hairlineWidth },
 });

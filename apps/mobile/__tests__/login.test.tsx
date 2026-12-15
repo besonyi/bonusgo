@@ -12,6 +12,7 @@ import PhoneScreen from '../app/(auth)/phone';
 import TabsLayout from '../app/(tabs)/_layout';
 import MyCards from '../app/(tabs)/index';
 import ProfileScreen from '../app/(tabs)/profile';
+import RewardsScreen from '../app/(tabs)/rewards';
 import QrScreen from '../app/qr';
 import StaffScreen from '../app/staff';
 
@@ -61,6 +62,7 @@ function renderApp() {
       '(auth)/name': NameScreen,
       '(tabs)/_layout': TabsLayout,
       '(tabs)/index': MyCards,
+      '(tabs)/rewards': RewardsScreen,
       '(tabs)/profile': ProfileScreen,
       qr: QrScreen,
       staff: StaffScreen,

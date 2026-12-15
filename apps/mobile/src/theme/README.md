@@ -52,6 +52,12 @@ stamp reward turns the ticket gold (`accentSoft`, `accent` edge); it is the one 
 The tab bar is white with a raised round green button that opens the full-screen QR; it is a button,
 not a tab, and sits between the first two tabs. The full-screen QR shows the member code under the code.
 
+**Rewards** (tab after the QR button): what can be used now, across every shop, in sections that show only
+when they have something: *Pregătită acum* (a gold ticket per shop with a waiting stamp reward, its count
+when more than one, and the dark "show code" button), *Reducerile mele* (a card in the business colour with the
+percent large and its end date), *Punctele mele*, *Aproape gata* (1–2 stamps left, or a discount within a fifth
+of its next level), *Primite* (one white card, a row per received reward). Nothing at all: one line in reward wording.
+
 **The till** (staff mode): a recorded stamp or reward turns the customer's card solid green with
 white text and a check in a white circle; a failure is a `danger` `Notice` whose title says whether
 anything was recorded. Actions sit at the bottom in thumb reach, the harmless one ("scan next", dark)

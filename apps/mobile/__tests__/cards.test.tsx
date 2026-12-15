@@ -16,6 +16,7 @@ import PhoneScreen from '../app/(auth)/phone';
 import TabsLayout from '../app/(tabs)/_layout';
 import MyCards from '../app/(tabs)/index';
 import ProfileScreen from '../app/(tabs)/profile';
+import RewardsScreen from '../app/(tabs)/rewards';
 import QrScreen from '../app/qr';
 
 jest.mock('@/api/client', () => ({ ...jest.requireActual('@/api/client'), api: jest.fn() }));
@@ -108,6 +109,7 @@ async function renderApp(initialUrl = '/') {
       '(auth)/name': NameScreen,
       '(tabs)/_layout': TabsLayout,
       '(tabs)/index': MyCards,
+      '(tabs)/rewards': RewardsScreen,
       '(tabs)/profile': ProfileScreen,
       qr: QrScreen,
     },
@@ -515,8 +517,8 @@ describe('full-screen QR', () => {
     await renderApp('/profile');
 
     expect(await screen.findByRole('button', { name: ro.cards.qrLabel })).toBeOnTheScreen();
-    // A button beside the tabs, not a tab: the bar still has two tabs.
-    expect(tabTitles()).toEqual([ro.tabs.cards, ro.tabs.profile]);
+    // A button beside the tabs, not a tab: the bar has three tabs.
+    expect(tabTitles()).toEqual([ro.tabs.cards, ro.tabs.rewards, ro.tabs.profile]);
 
     await fireEvent.press(screen.getByRole('button', { name: ro.cards.qrLabel }));
 

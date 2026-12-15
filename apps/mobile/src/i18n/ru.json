@@ -57,6 +57,7 @@
   },
   "tabs": {
     "cards": "Карты",
+    "rewards": "Награды",
     "profile": "Профиль"
   },
   "cards": {
@@ -91,6 +92,24 @@
     "pointsUnit_other": "балла",
     "pointsEarn": "{{percent}}% с каждого чека · 1 балл = 1 лей",
     "pointsRate": "1 балл = 1 лей"
+  },
+  "rewards": {
+    "title": "Награды",
+    "ready": "Готово сейчас",
+    "showCode": "Показать код на кассе",
+    "discounts": "Мои скидки",
+    "discountEvery": "На каждый чек",
+    "discountValid": "действует до {{date}}",
+    "points": "Мои баллы",
+    "pointsSpend": "Ими можно платить на кассе",
+    "almost": "Почти готово",
+    "almostStamps": "{{business}} · ещё {{count}} до награды",
+    "almostDiscount": "Скидка {{percent}}%",
+    "almostDiscountLeft": "{{business}} · ещё {{amount}}",
+    "history": "Получено",
+    "empty": "Первая награда уже ждёт",
+    "emptyHint": "Покажите код на кассе в заведении-партнёре. Здесь появятся ваши награды, скидки и баллы.",
+    "staleNotice": "Не удалось обновить награды. Показаны данные последней загрузки."
   },
   "categories": {
     "coffee": "Кофейня",

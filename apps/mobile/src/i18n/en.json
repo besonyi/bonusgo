@@ -57,6 +57,7 @@
   },
   "tabs": {
     "cards": "Cards",
+    "rewards": "Rewards",
     "profile": "Profile"
   },
   "cards": {
@@ -91,6 +92,24 @@
     "pointsUnit_other": "points",
     "pointsEarn": "{{percent}}% back on every bill · 1 point = 1 leu",
     "pointsRate": "1 point = 1 leu"
+  },
+  "rewards": {
+    "title": "Rewards",
+    "ready": "Ready now",
+    "showCode": "Show your code at the till",
+    "discounts": "My discounts",
+    "discountEvery": "On every bill",
+    "discountValid": "valid until {{date}}",
+    "points": "My points",
+    "pointsSpend": "Pay with them at the till",
+    "almost": "Almost there",
+    "almostStamps": "{{business}} · {{count}} more to your reward",
+    "almostDiscount": "{{percent}}% discount",
+    "almostDiscountLeft": "{{business}} · {{amount}} to go",
+    "history": "Received",
+    "empty": "Your first reward is waiting",
+    "emptyHint": "Show your code at the till in a partner place. Your rewards, discounts and points will show up here.",
+    "staleNotice": "We couldn't refresh your rewards. Showing the data from the last load."
   },
   "categories": {
     "coffee": "Coffee shop",

@@ -3,7 +3,7 @@ import { formatMdl, LIMITS, type CustomerSummary, type Lookup, type MeResponse, 
 import * as Camera from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { Alert, AppState, Linking, type AppStateStatus } from 'react-native';
+import { Alert, AppState, Linking, StyleSheet, type AppStateStatus } from 'react-native';
 import { api, ApiError } from '@/api/client';
 import { setMode, setToken, type AppMode } from '@/api/credentials';
 import { i18n, setLanguage } from '@/i18n';
@@ -16,6 +16,7 @@ import PhoneScreen from '../app/(auth)/phone';
 import TabsLayout from '../app/(tabs)/_layout';
 import MyCards from '../app/(tabs)/index';
 import ProfileScreen from '../app/(tabs)/profile';
+import RewardsScreen from '../app/(tabs)/rewards';
 import QrScreen from '../app/qr';
 import StaffScreen from '../app/staff';
 
@@ -134,7 +135,7 @@ async function renderApp(initialUrl = '/staff', mode: AppMode = 'staff', staffMo
       '(auth)/phone': PhoneScreen,
       '(tabs)/_layout': TabsLayout,
       '(tabs)/index': MyCards,
-      '(tabs)/profile': ProfileScreen,
+      '(tabs)/rewards': RewardsScreen, '(tabs)/profile': ProfileScreen,
       qr: QrScreen,
       staff: StaffScreen,
     },
@@ -187,7 +188,7 @@ describe('staff mode', () => {
   test('the customer side has no Scan tab, even for staff of an approved business', async () => {
     mockApi({});
     await renderApp('/', 'customer');
-    const titles = [ro.tabs.cards, ro.tabs.profile];
+    const titles = [ro.tabs.cards, ro.tabs.rewards, ro.tabs.profile];
     const tabs = screen
       .getAllByRole('button')
       .map((button) => titles.find((title) => String(button.props.accessibilityLabel ?? button.props['aria-label']).startsWith(title)))
@@ -202,6 +203,7 @@ describe('staff mode', () => {
 
     expect(await screen.findByTestId('scanner-camera')).toBeOnTheScreen();
     expect(tab(ro.tabs.cards)).toBeNull();
+    expect(tab(ro.tabs.rewards)).toBeNull();
     expect(tab(ro.tabs.profile)).toBeNull();
   });
 
@@ -1414,7 +1416,7 @@ test('the whole flow reads in Russian', async () => {
   await setToken('tok');
   await setMode('staff');
   await renderRouter(
-    { _layout: RootLayout, qr: QrScreen, '(auth)/_layout': AuthLayout, '(auth)/phone': PhoneScreen, '(tabs)/_layout': TabsLayout, '(tabs)/index': MyCards, '(tabs)/profile': ProfileScreen, staff: StaffScreen },
+    { _layout: RootLayout, qr: QrScreen, '(auth)/_layout': AuthLayout, '(auth)/phone': PhoneScreen, '(tabs)/_layout': TabsLayout, '(tabs)/index': MyCards, '(tabs)/rewards': RewardsScreen, '(tabs)/profile': ProfileScreen, staff: StaffScreen },
     { initialUrl: '/staff' },
   );
 
@@ -1428,16 +1430,19 @@ test('the whole flow reads in Russian', async () => {
   expect(screen.getByText(ru.scan.customer.redeem)).toBeOnTheScreen();
 });
 
-test('on the customer side the round QR button sits between the two tabs and opens the code, for staff too', async () => {
+test('the raised QR button sits between My cards and Rewards and opens /qr, for staff too', async () => {
   mockApi({});
   await renderApp('/', 'customer');
 
-  // A button beside the tabs, not a tab: the bar has exactly the two tabs.
+  // A button beside the tabs, not a tab: the bar has exactly three tabs, My cards, Rewards, Profile.
   const tabTitles = screen
     .getAllByRole('button')
     .filter((b) => typeof b.props.accessibilityState?.selected === 'boolean')
     .map((b) => (b.props.accessibilityLabel as string).split(',')[0]);
-  expect(tabTitles).toEqual([ro.tabs.cards, ro.tabs.profile]);
+  expect(tabTitles).toEqual([ro.tabs.cards, ro.tabs.rewards, ro.tabs.profile]);
+  // Its gap opens right after the first of the three tabs: a third of the way along the bar.
+  const qrStyle = StyleSheet.flatten(screen.getByTestId('tab-qr').props.style);
+  expect(qrStyle.left).toBe(`${(1 / 3) * 100}%`);
 
   await fireEvent.press(screen.getByTestId('tab-qr'));
 

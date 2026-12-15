@@ -57,8 +57,8 @@ function TabBarWithQr({ afterIndex, ...props }: BottomTabBarProps & { afterIndex
 }
 
 /**
- * The customer side: My cards and Profile, with the code button between them. Staff mode is not
- * here; staff reach it by choosing "Casier" on the sign-in page.
+ * The customer side: My cards, the code button, Rewards and Profile. Staff mode is not here; staff
+ * reach it by choosing "Casier" on the sign-in page.
  */
 export default function TabsLayout() {
   const { t } = useTranslation();
@@ -66,7 +66,7 @@ export default function TabsLayout() {
   const { colors } = theme;
   const insets = useSafeAreaInsets();
 
-  // The gap for the QR button opens after My cards: half of it on each side.
+  // The gap for the QR button opens between My cards and Rewards: half of it on each side.
   const beforeGap = { marginRight: QR_GAP / 2 };
   const afterGap = { marginLeft: QR_GAP / 2 };
 
@@ -97,10 +97,17 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="rewards"
+        options={{
+          title: t('tabs.rewards'),
+          tabBarItemStyle: afterGap,
+          tabBarIcon: ({ color, size }) => <TabIcon name="rewards" color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: t('tabs.profile'),
-          tabBarItemStyle: afterGap,
           tabBarIcon: ({ color, size }) => <TabIcon name="profile" color={color} size={size} />,
         }}
       />
