@@ -64,6 +64,7 @@ test('lists progress per business, ready rewards first', async () => {
     progress: { stamps: 0, target: 2, readyRewards: 1 },
     rewardTextRo: expect.any(String),
     rewardTextRu: expect.any(String),
+    rewardTextEn: null,
   });
   expect(cardsList[1]).toMatchObject({ businessId: a.businessId, stampName: 'cafea', progress: { stamps: 1, target: 10, readyRewards: 0 } });
   expect(new Date(cardsList[1].lastStampAt).toISOString()).toBe(cardsList[1].lastStampAt);

@@ -133,6 +133,7 @@ export async function getProgram(db: Pick<Db, 'select'>, businessId: string): Pr
       stampsRequired: stampPrograms.stampsRequired,
       rewardTextRo: stampPrograms.rewardTextRo,
       rewardTextRu: stampPrograms.rewardTextRu,
+      rewardTextEn: stampPrograms.rewardTextEn,
       welcomeBonus: stampPrograms.welcomeBonus,
     })
     .from(stampPrograms)

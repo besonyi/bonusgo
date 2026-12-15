@@ -100,6 +100,7 @@ export const stampPrograms = pgTable('stamp_programs', {
   stampsRequired: integer('stamps_required').notNull(),
   rewardTextRo: text('reward_text_ro').notNull(),
   rewardTextRu: text('reward_text_ru').notNull(),
+  rewardTextEn: text('reward_text_en'),
   welcomeBonus: integer('welcome_bonus').notNull().default(0),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });

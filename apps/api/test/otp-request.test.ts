@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { createServer } from 'node:http';
 import { createTestApp } from './helpers';
 import { LoggingAdminAlerter } from '../src/auth/sms';
-import { otpCodes, smsDaily } from '../src/db/schema';
+import { otpCodes, smsDaily, users } from '../src/db/schema';
 
 type T = Awaited<ReturnType<typeof createTestApp>>;
 const device = () => randomUUID();
@@ -31,6 +31,18 @@ test('the SMS text is "BonusGo: <code>"', async () => {
   t.sms.send = async (_p, text) => void texts.push(text);
   await req('069123456');
   expect(texts[0]).toMatch(/^BonusGo: \d{6}$/);
+});
+
+test.each([
+  ['ro', /^BonusGo: \d{6}$/],
+  ['ru', /^BonusGo: код \d{6}$/],
+  ['en', /^BonusGo: code \d{6}$/],
+] as const)('a user whose locale is %s gets the SMS text in that language', async (locale, text) => {
+  await t.db.insert(users).values({ phone: '+37369123456', locale, qrToken: `qr-${locale}` });
+  const texts: string[] = [];
+  t.sms.send = async (_p, body) => void texts.push(body);
+  await req('069123456');
+  expect(texts[0]).toMatch(text);
 });
 
 test('invalid phone', async () => {

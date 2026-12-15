@@ -1,0 +1,1 @@
+ALTER TABLE "stamp_programs" ADD COLUMN "reward_text_en" text;

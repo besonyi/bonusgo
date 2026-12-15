@@ -35,6 +35,7 @@ function card(businessName: string, stamps: number, target: number, readyRewards
     stampName: 'cafea',
     rewardTextRo: `Recompensă la ${businessName}`,
     rewardTextRu: `Награда в ${businessName}`,
+    rewardTextEn: `Reward at ${businessName}`,
     progress: { stamps, target, readyRewards },
     lastStampAt: '2026-12-14T10:00:00.000Z',
   };
@@ -124,6 +125,15 @@ test('reward text follows the language', async () => {
 
   expect(await screen.findByText('Награда в Cafeneaua X')).toBeOnTheScreen();
   expect(screen.queryByText('Recompensă la Cafeneaua X')).toBeNull();
+});
+
+test('English shows the English reward text, and the Romanian one when it is empty', async () => {
+  await setLanguage('en');
+  mockApi({ '/me/cards': [inProgress('Cafeneaua X', 6, 10), { ...inProgress('Barber Y', 2, 5), rewardTextEn: null }] });
+  await renderApp();
+
+  expect(await screen.findByText('Reward at Cafeneaua X')).toBeOnTheScreen();
+  expect(screen.getByText('Recompensă la Barber Y')).toBeOnTheScreen();
 });
 
 test('more than one ready reward shows the count', async () => {

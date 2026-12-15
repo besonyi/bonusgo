@@ -1,5 +1,6 @@
 import {
   formatQr,
+  type Locale,
   updateProfileBody,
   type MeResponse,
   type MyCard,
@@ -42,7 +43,7 @@ async function buildMe(app: FastifyInstance, user: User): Promise<MeResponse> {
       phone: user.phone,
       firstName: user.firstName,
       birthday: user.birthday,
-      locale: user.locale as 'ro' | 'ru',
+      locale: user.locale as Locale,
       qr: formatQr(user.qrToken),
     },
     memberships: rows.map((r) => ({
@@ -70,6 +71,7 @@ async function buildMyCards(app: FastifyInstance, userId: string): Promise<MyCar
       stampsRequired: stampPrograms.stampsRequired,
       rewardTextRo: stampPrograms.rewardTextRo,
       rewardTextRu: stampPrograms.rewardTextRu,
+      rewardTextEn: stampPrograms.rewardTextEn,
     })
     .from(cards)
     .innerJoin(businesses, eq(businesses.id, cards.businessId))
@@ -107,6 +109,7 @@ async function buildMyCards(app: FastifyInstance, userId: string): Promise<MyCar
       stampName: first.stampName,
       rewardTextRo: first.rewardTextRo,
       rewardTextRu: first.rewardTextRu,
+      rewardTextEn: first.rewardTextEn,
       progress: summarize(states, first.stampsRequired),
       lastStampAt: lastByBusiness.get(first.businessId) ?? newestCard,
     };

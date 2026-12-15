@@ -1,9 +1,11 @@
+import { LOCALES, type Locale } from '@bonusgo/shared';
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
 import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { AppDeps } from '../app';
 import { memberships, otpCodes, smsDaily, users } from '../db/schema';
 import { AppError } from '../http/errors';
 import { normalizePhone } from './phone';
+import { codeSmsText } from './sms';
 import { createSession, randomToken } from './sessions';
 
 const CODE_TTL_MS = 5 * 60 * 1000;
@@ -120,7 +122,9 @@ export async function requestCode(
     }
     throw new AppError(503, 'sms_cap_reached');
   }
-  await sms.send(phone, `BonusGo: ${outcome.code}`);
+  const [known] = await db.select({ locale: users.locale }).from(users).where(eq(users.phone, phone));
+  const locale = (LOCALES as readonly string[]).includes(known?.locale ?? '') ? (known!.locale as Locale) : 'ro';
+  await sms.send(phone, codeSmsText(outcome.code, locale));
 }
 
 type VerifyOutcome =

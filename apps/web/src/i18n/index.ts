@@ -2,6 +2,7 @@ import { LOCALES } from '@bonusgo/shared';
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import type { ClientErrorCode } from '../api';
+import en from './en.json';
 import ro from './ro.json';
 import ru from './ru.json';
 
@@ -13,16 +14,17 @@ function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (LOCALES as readonly string[]).includes(value);
 }
 
-/** The stored choice first; otherwise Russian browsers get ru and everyone else ro. */
+/** The stored choice first; otherwise Russian and English browsers get ru and en, everyone else ro. */
 function initialLocale(): Locale {
   const stored = typeof localStorage === 'undefined' ? null : localStorage.getItem(LOCALE_KEY);
   if (isLocale(stored)) return stored;
   const browser = typeof navigator === 'undefined' ? '' : navigator.language;
-  return browser.toLowerCase().startsWith('ru') ? 'ru' : 'ro';
+  const language = browser.toLowerCase().split('-')[0];
+  return language === 'ru' || language === 'en' ? language : 'ro';
 }
 
 void i18n.use(initReactI18next).init({
-  resources: { ro: { translation: ro }, ru: { translation: ru } },
+  resources: { ro: { translation: ro }, ru: { translation: ru }, en: { translation: en } },
   lng: initialLocale(),
   fallbackLng: 'ro',
   supportedLngs: [...LOCALES],

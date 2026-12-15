@@ -11,6 +11,7 @@ function LanguageSwitch() {
   const options: { locale: Locale; short: string; name: string }[] = [
     { locale: 'ro', short: t('language.roShort'), name: t('language.roName') },
     { locale: 'ru', short: t('language.ruShort'), name: t('language.ruName') },
+    { locale: 'en', short: t('language.enShort'), name: t('language.enName') },
   ];
   return (
     <div className="segmented" role="group" aria-label={t('language.label')}>

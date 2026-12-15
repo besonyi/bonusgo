@@ -10,8 +10,10 @@
     "label": "Limba",
     "roShort": "RO",
     "ruShort": "RU",
+    "enShort": "EN",
     "roName": "Română",
-    "ruName": "Русский"
+    "ruName": "Русский",
+    "enName": "English"
   },
   "header": {
     "title": "BonusGo pentru afaceri",
@@ -131,6 +133,9 @@
     "rewardTextRoPlaceholder": "ex. O cafea gratuită",
     "rewardTextRu": "Recompensa, în rusă",
     "rewardTextRuPlaceholder": "напр. Бесплатный кофе",
+    "rewardTextEn": "Recompensa, în engleză (opțional)",
+    "rewardTextEnPlaceholder": "ex. A free coffee",
+    "rewardTextEnHint": "Dacă o lași goală, clientul care folosește aplicația în engleză vede recompensa în română.",
     "rewardHint": "Clientul o vede în limba aplicației lui.",
     "preview": "Previzualizare",
     "previewLine": "{{count}} × {{stamp}} → {{reward}}",
@@ -145,7 +150,8 @@
       "stampsRequired": "Alege un număr între 2 și 20.",
       "welcomeBonus": "Alege 0, 1 sau 2.",
       "rewardTextRo": "Scrie recompensa în română, până la 120 de caractere.",
-      "rewardTextRu": "Scrie recompensa în rusă, până la 120 de caractere."
+      "rewardTextRu": "Scrie recompensa în rusă, până la 120 de caractere.",
+      "rewardTextEn": "Scrie recompensa în engleză, până la 80 de caractere."
     }
   },
   "staff": {

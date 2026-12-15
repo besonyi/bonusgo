@@ -1,3 +1,12 @@
+import type { Locale } from '@bonusgo/shared';
+
+/** The login SMS in the user's language; Romanian is the default for numbers we do not know yet. */
+export function codeSmsText(code: string, locale: Locale): string {
+  if (locale === 'ru') return `BonusGo: код ${code}`;
+  if (locale === 'en') return `BonusGo: code ${code}`;
+  return `BonusGo: ${code}`;
+}
+
 export interface SmsProvider {
   send(phone: string, text: string): Promise<void>;
 }

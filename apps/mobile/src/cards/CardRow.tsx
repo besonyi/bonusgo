@@ -1,4 +1,4 @@
-import type { MyCard } from '@bonusgo/shared';
+import { rewardText, type Locale, type MyCard } from '@bonusgo/shared';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { StampHoles } from '@/theme/components/StampHoles';
@@ -21,7 +21,7 @@ export function CardRow({ card }: { card: MyCard }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { stamps, target, readyRewards } = card.progress;
-  const reward = i18n.language === 'ru' ? card.rewardTextRu : card.rewardTextRo;
+  const reward = rewardText(card, i18n.language as Locale);
   // A ready reward is announced once, by its banner above the list, not again here.
   const label = t('cards.rowLabel', { business: card.businessName, stamps, target, reward });
   const tint = theme.tintFor(card.category);

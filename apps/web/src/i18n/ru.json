@@ -10,8 +10,10 @@
     "label": "Язык",
     "roShort": "RO",
     "ruShort": "RU",
+    "enShort": "EN",
     "roName": "Română",
-    "ruName": "Русский"
+    "ruName": "Русский",
+    "enName": "English"
   },
   "header": {
     "title": "BonusGo для бизнеса",
@@ -131,6 +133,9 @@
     "rewardTextRoPlaceholder": "ex. O cafea gratuită",
     "rewardTextRu": "Награда на русском",
     "rewardTextRuPlaceholder": "напр. Бесплатный кофе",
+    "rewardTextEn": "Награда на английском (необязательно)",
+    "rewardTextEnPlaceholder": "напр. A free coffee",
+    "rewardTextEnHint": "Если оставить пустым, клиент с английским интерфейсом увидит награду на румынском.",
     "rewardHint": "Клиент видит её на языке своего приложения.",
     "preview": "Предпросмотр",
     "previewLine": "{{count}} × {{stamp}} → {{reward}}",
@@ -145,7 +150,8 @@
       "stampsRequired": "Выберите число от 2 до 20.",
       "welcomeBonus": "Выберите 0, 1 или 2.",
       "rewardTextRo": "Укажите награду на румынском, до 120 символов.",
-      "rewardTextRu": "Укажите награду на русском, до 120 символов."
+      "rewardTextRu": "Укажите награду на русском, до 120 символов.",
+      "rewardTextEn": "Награда на английском: до 80 символов."
     }
   },
   "staff": {

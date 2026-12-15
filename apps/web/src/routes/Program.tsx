@@ -1,4 +1,4 @@
-import { LIMITS, programSchema, type Program as ProgramValues } from '@bonusgo/shared';
+import { LIMITS, programSchema, rewardText, type Program as ProgramValues } from '@bonusgo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,8 +34,8 @@ type Errors = Partial<Record<keyof ProgramValues, string>>;
 
 function toForm(p: ProgramValues | null): Form {
   return p
-    ? { stampName: p.stampName, stampsRequired: String(p.stampsRequired), welcomeBonus: String(p.welcomeBonus), rewardTextRo: p.rewardTextRo, rewardTextRu: p.rewardTextRu }
-    : { stampName: '', stampsRequired: '10', welcomeBonus: '0', rewardTextRo: '', rewardTextRu: '' };
+    ? { stampName: p.stampName, stampsRequired: String(p.stampsRequired), welcomeBonus: String(p.welcomeBonus), rewardTextRo: p.rewardTextRo, rewardTextRu: p.rewardTextRu, rewardTextEn: p.rewardTextEn ?? '' }
+    : { stampName: '', stampsRequired: '10', welcomeBonus: '0', rewardTextRo: '', rewardTextRu: '', rewardTextEn: '' };
 }
 
 /** An empty number field is missing, not zero. */
@@ -52,7 +52,7 @@ function Preview({ form }: { form: Form }) {
   const bonus = toNumber(form.welcomeBonus);
   const validCount = inRange(count, LIMITS.stampsRequiredMin, LIMITS.stampsRequiredMax);
   const validBonus = inRange(bonus, 0, LIMITS.welcomeBonusMax);
-  const reward = (lang === 'ru' ? form.rewardTextRu : form.rewardTextRo).trim();
+  const reward = rewardText(form, lang).trim();
   return (
     <section className="ticket" aria-labelledby="preview-title">
       <h2 id="preview-title" className="caption muted">
@@ -175,6 +175,16 @@ function ProgramForm({ businessId, initial }: { businessId: string; initial: Pro
         value={form.rewardTextRu}
         onChange={set('rewardTextRu')}
         error={errors.rewardTextRu}
+      />
+      <TextAreaField
+        label={t('program.rewardTextEn')}
+        hint={t('program.rewardTextEnHint')}
+        placeholder={t('program.rewardTextEnPlaceholder')}
+        lang="en"
+        maxLength={80}
+        value={form.rewardTextEn}
+        onChange={set('rewardTextEn')}
+        error={errors.rewardTextEn}
       />
 
       <Preview form={form} />

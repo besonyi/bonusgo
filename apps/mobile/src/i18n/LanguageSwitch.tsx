@@ -13,6 +13,7 @@ export function LanguageSwitch() {
       options={[
         { value: 'ro', label: t('language.roShort'), accessibilityLabel: `${t('language.roShort')}, ${t('language.roName')}` },
         { value: 'ru', label: t('language.ruShort'), accessibilityLabel: `${t('language.ruShort')}, ${t('language.ruName')}` },
+        { value: 'en', label: t('language.enShort'), accessibilityLabel: `${t('language.enShort')}, ${t('language.enName')}` },
       ]}
     />
   );

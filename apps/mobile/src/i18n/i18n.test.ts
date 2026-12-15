@@ -2,6 +2,7 @@ import { getLocales } from 'expo-localization';
 import { api } from '@/api/client';
 import { setToken } from '@/api/credentials';
 import { errorMessage, i18n, initLanguage, setLanguage } from './index';
+import en from './en.json';
 import ro from './ro.json';
 import ru from './ru.json';
 
@@ -17,14 +18,21 @@ beforeEach(() => {
   deviceLanguage('ro');
 });
 
-test('first launch uses ru on a Russian device and ro otherwise', async () => {
+test('first launch uses ru on a Russian device and ro for other languages', async () => {
   deviceLanguage('ru');
   await initLanguage();
   expect(i18n.language).toBe('ru');
 
-  deviceLanguage('en');
+  deviceLanguage('fr');
   await initLanguage();
   expect(i18n.language).toBe('ro');
+});
+
+test('first launch uses en on an English device', async () => {
+  deviceLanguage('en');
+  await initLanguage();
+  expect(i18n.language).toBe('en');
+  expect(i18n.t('common.cancel')).toBe(en.common.cancel);
 });
 
 test('a stored choice wins over the device language', async () => {

@@ -9,8 +9,10 @@
     "label": "Язык",
     "roShort": "RO",
     "ruShort": "RU",
+    "enShort": "EN",
     "roName": "Română",
-    "ruName": "Русский"
+    "ruName": "Русский",
+    "enName": "English"
   },
   "phone": {
     "title": "Вход по номеру телефона",

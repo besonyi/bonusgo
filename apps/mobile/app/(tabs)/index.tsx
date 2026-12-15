@@ -1,4 +1,4 @@
-import type { MyCard } from '@bonusgo/shared';
+import { rewardText, type Locale, type MyCard } from '@bonusgo/shared';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -56,7 +56,7 @@ function ReadyBanner({ card }: { card: MyCard }) {
   const theme = useTheme();
   const { readyRewards } = card.progress;
   const readyText = readyRewards > 1 ? t('cards.rewardsReady', { count: readyRewards }) : t('cards.rewardReady');
-  const reward = i18n.language === 'ru' ? card.rewardTextRu : card.rewardTextRo;
+  const reward = rewardText(card, i18n.language as Locale);
   return (
     <View
       accessible

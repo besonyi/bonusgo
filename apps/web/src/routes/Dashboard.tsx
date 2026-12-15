@@ -1,4 +1,4 @@
-import type { BusinessStatus } from '@bonusgo/shared';
+import { rewardText, type BusinessStatus } from '@bonusgo/shared';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { LoadError } from '../components/Loading';
@@ -60,7 +60,7 @@ export function Dashboard() {
             {t('program.previewLine', {
               count: program.data.stampsRequired,
               stamp: program.data.stampName,
-              reward: lang === 'ru' ? program.data.rewardTextRu : program.data.rewardTextRo,
+              reward: rewardText(program.data, lang),
             })}
           </p>
         ) : (

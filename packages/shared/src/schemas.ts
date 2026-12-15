@@ -105,6 +105,13 @@ export const programSchema = z.object({
   stampsRequired: z.number().int().min(LIMITS.stampsRequiredMin).max(LIMITS.stampsRequiredMax),
   rewardTextRo: z.string().trim().min(1).max(120),
   rewardTextRu: z.string().trim().min(1).max(120),
+  /** Optional: blank or left out is stored as null, and English readers then see the Romanian text. */
+  rewardTextEn: z
+    .string()
+    .trim()
+    .max(80)
+    .nullish()
+    .transform((text) => text || null),
   welcomeBonus: z.number().int().min(0).max(LIMITS.welcomeBonusMax),
 });
 export type Program = z.infer<typeof programSchema>;
@@ -123,6 +130,7 @@ export const myCardSchema = z.object({
   stampName: z.string(),
   rewardTextRo: z.string(),
   rewardTextRu: z.string(),
+  rewardTextEn: z.string().nullable(),
   progress: progressSchema,
   lastStampAt: z.string(),
 });

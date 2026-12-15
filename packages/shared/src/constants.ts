@@ -1,6 +1,6 @@
 export const CATEGORIES = ['coffee', 'barber', 'beauty', 'car_wash', 'other'] as const;
 export const CITIES = ['chisinau'] as const;
-export const LOCALES = ['ro', 'ru'] as const;
+export const LOCALES = ['ro', 'ru', 'en'] as const;
 
 export const LIMITS = {
   stampsRequiredMin: 2,

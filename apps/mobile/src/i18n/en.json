@@ -1,0 +1,203 @@
+{
+  "common": {
+    "retry": "Try again",
+    "loading": "Loading",
+    "cancel": "Cancel",
+    "ok": "Got it"
+  },
+  "language": {
+    "label": "Language",
+    "roShort": "RO",
+    "ruShort": "RU",
+    "enShort": "EN",
+    "roName": "Română",
+    "ruName": "Русский",
+    "enName": "English"
+  },
+  "phone": {
+    "title": "Sign in with your phone number",
+    "subtitle": "We'll text you a code. No passwords.",
+    "label": "Phone number",
+    "placeholder": "e.g. 069 123 456",
+    "continue": "Continue",
+    "empty": "Enter your phone number.",
+    "retryAfter": "You can try again in {{seconds}} s.",
+    "role": {
+      "label": "Sign in as",
+      "customer": "Customer",
+      "staff": "Staff"
+    },
+    "staff": {
+      "title": "Give bonuses at the till",
+      "subtitle": "Sign in with the number the owner added. The app opens straight to the camera.",
+      "continue": "Sign in as staff",
+      "hint": "Not on the list? Ask the owner to add you under Staff."
+    }
+  },
+  "code": {
+    "title": "Enter the code from the SMS",
+    "subtitle": "We sent it to {{phone}}.",
+    "label": "6-digit code",
+    "resend": "Send the code again",
+    "resendIn": "You can ask for a new code in {{seconds}} s",
+    "resent": "We've sent you a new code.",
+    "changeNumber": "Change number"
+  },
+  "name": {
+    "title": "What's your name?",
+    "subtitle": "Staff see your first name when they give you your bonus.",
+    "firstName": "First name",
+    "firstNameRequired": "Enter your first name.",
+    "birthday": "Date of birth (optional)",
+    "day": "Day",
+    "month": "Month",
+    "year": "Year",
+    "birthdayInvalid": "The date is incomplete or not valid.",
+    "save": "Done"
+  },
+  "tabs": {
+    "cards": "Cards",
+    "profile": "Profile"
+  },
+  "cards": {
+    "greeting": "Hello, {{name}}",
+    "title": "My cards",
+    "qrLabel": "Your QR code",
+    "qrHint": "Show this code at the till to get your bonus.",
+    "showQr": "Show large code",
+    "rewardReady": "Your reward is ready",
+    "rewardsReady": "Rewards ready: {{count}}",
+    "rowLabel": "{{business}}, {{stamps}} of {{target}}, {{reward}}",
+    "left": "{{count}} to go →",
+    "empty": "Your first reward is waiting. Show your code at any partner place.",
+    "emptyHint": "Show the code above at the till in a place that works with BonusGo, and you get your first card.",
+    "staleNotice": "We couldn't refresh your cards. Showing the data from the last load."
+  },
+  "categories": {
+    "coffee": "Coffee shop",
+    "barber": "Barber",
+    "beauty": "Beauty salon",
+    "car_wash": "Car wash"
+  },
+  "qr": {
+    "close": "Close",
+    "hint": "Show this code to the person at the till."
+  },
+  "profile": {
+    "title": "Profile",
+    "language": "App language",
+    "qrTitle": "QR code",
+    "newQrHint": "If someone has photographed your code, make a new one. The old one will stop working.",
+    "newQr": "Generate a new QR code",
+    "newQrConfirmTitle": "Generate a new QR code?",
+    "newQrConfirmBody": "The old code will stop working. Your bonuses and rewards stay as they are.",
+    "newQrConfirm": "Generate",
+    "newQrDone": "Done, you have a new QR code.",
+    "newQrMaybeChanged": "We didn't get the answer, so you may already have a new QR code. Check your internet: “My cards” always shows the valid code.",
+    "logout": "Sign out",
+    "logoutConfirmTitle": "Sign out?",
+    "logoutConfirmBody": "To sign in again, we'll text you a code.",
+    "logoutConfirm": "Sign out"
+  },
+  "scan": {
+    "place": {
+      "label": "Working at {{business}}, {{address}}",
+      "change": "Change",
+      "title": "Where are you working now?",
+      "hint": "Stamps are recorded at the location you choose."
+    },
+    "camera": {
+      "label": "Scanning camera",
+      "hint": "Point the camera at the customer's QR code.",
+      "looking": "Finding the customer…",
+      "torchOn": "Turn on the torch",
+      "torchOff": "Turn off the torch",
+      "unknownTitle": "Unknown code",
+      "unknownBody": "That isn't a valid BonusGo code. Ask the customer to open the app and show their code."
+    },
+    "permission": {
+      "why": "BonusGo needs the camera to scan the customer's QR code.",
+      "allow": "Allow camera",
+      "deniedTitle": "The camera is off for BonusGo",
+      "deniedBody": "Open your phone settings and allow the camera for BonusGo. Until then you can look the customer up by phone.",
+      "openSettings": "Open settings"
+    },
+    "phone": {
+      "open": "Search by phone",
+      "title": "Find the customer by phone",
+      "label": "Customer's number",
+      "submit": "Search",
+      "back": "Back to scanning",
+      "notFound": "We couldn't find a customer with this number.",
+      "rateLimited": "Too many phone searches. You can search again in {{minutes}} min. Scanning a QR code still works."
+    },
+    "customer": {
+      "noName": "Customer",
+      "progressLabel": "{{name}}, {{stamps}} of {{target}} stamps",
+      "stampHint": "Add stamps to the customer's card",
+      "more": "More stamps",
+      "confirm": "Confirm +{{amount}}",
+      "redeem": "Give the reward",
+      "cooldown": "They already got a stamp. The next one in {{time}}.",
+      "another": "Scan another customer",
+      "slow": "Still trying. Don't close the app."
+    },
+    "done": {
+      "stampedOne": "Stamp added",
+      "stampedMany": "Stamps added: {{amount}}",
+      "rewardEarned": "Card complete. The reward is ready.",
+      "redeemed": "Reward given",
+      "undone": "Undone",
+      "next": "Scan the next one",
+      "undoStamp": "Undo the stamp",
+      "undoRedeem": "Undo the reward",
+      "autoNext": "The scanner comes back by itself in a few seconds."
+    },
+    "problem": {
+      "nothingTitle": "Nothing was recorded",
+      "unsureTitle": "We don't know if it was recorded",
+      "unsureBody": "The answer didn't arrive. Tap “Try again”: the action won't be recorded twice.",
+      "undoRefusedTitle": "This can't be undone from here",
+      "undoRefusedBody": "The action stays recorded. The owner can correct it.",
+      "undoUnsureBody": "The undo may already have worked. Scan the customer again to check."
+    },
+    "accessLost": {
+      "title": "Scanning is no longer available",
+      "body": "You're no longer on the staff or the business is no longer active. Ask the owner."
+    }
+  },
+  "errors": {
+    "invalid_phone": "That phone number doesn't look right.",
+    "country_not_allowed": "We can't send SMS to this number yet.",
+    "rate_limited": "Too many attempts. Please wait a moment.",
+    "sms_cap_reached": "We can't send SMS right now. Try again later.",
+    "code_invalid": "That code isn't right.",
+    "code_expired": "The code has expired. Ask for a new one.",
+    "too_many_attempts": "Too many wrong codes. Ask for a new one.",
+    "unauthenticated": "Your session has expired. Sign in again.",
+    "forbidden": "You don't have access to this action.",
+    "not_found": "We couldn't find what you were looking for.",
+    "validation": "Check the details you entered.",
+    "business_not_approved": "The business hasn't been approved yet.",
+    "unknown_card": "Unknown card.",
+    "cooldown": "The customer just got a stamp. Try again in a moment.",
+    "self_stamp_forbidden": "You can't stamp your own card.",
+    "no_reward_ready": "The customer doesn't have a reward yet.",
+    "undo_not_allowed": "This can't be undone from here. The owner can correct it.",
+    "undo_conflict": "This can't be undone from here: the customer already has a newer action. The owner can correct it.",
+    "no_program": "The business doesn't have a stamp card yet.",
+    "internal": "Something went wrong on our side. Try again.",
+    "network": "No connection. Check your internet and try again.",
+    "generic": "Something went wrong. Try again."
+  },
+  "staff": {
+    "mode": "Staff mode",
+    "signOut": "Sign out",
+    "notAdded": {
+      "title": "The number {{phone}} is not added as staff",
+      "body": "The owner adds you on the Staff page, on the website. Then sign in again as “Staff”.",
+      "asCustomer": "Sign in as customer",
+      "changeNumber": "Change number"
+    }
+  }
+}
