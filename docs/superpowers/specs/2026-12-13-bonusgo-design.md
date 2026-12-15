@@ -49,7 +49,7 @@ A loyalty app for **local service businesses in Moldova**: coffee shops, barbers
 
 - **Wording** *(owner decided, 2026-12-15)*: BonusGo is about bonuses and rewards, not about stamps. Customer-facing text speaks of *recompense* / *награды* / *rewards* and *bonusuri* / *бонусы* / *bonuses*, for example "Prima recompensă te așteaptă". The word *ștampilă* / *штамп* / *stamp* appears only where it names the stamp programme itself: the stamp grid, giving a stamp in staff mode, and the stamp programme in the dashboard.
 - **Market:** Moldova. Languages Romanian (default), Russian and English *(English added by the owner, 2026-12-15)*, chosen per device and switchable in settings. A device set to any other language starts in Romanian. Phone numbers use +373, but the format must not be hard-coded.
-- **Platforms:** iOS and Android app built with React Native and Expo *(owner decided)*, used by customers and, in staff mode, by staff with the phone's native camera. Business dashboard in a browser, with a camera scan page as a fallback.
+- **Platforms:** iOS and Android app built with React Native and Expo *(owner decided)*, used by customers and, in staff mode, by staff with the phone's native camera. Two websites on the same API *(owner decided, 2026-12-15)*: the business dashboard (e.g. `business.bonusgo.md`, with a camera scan page as a fallback) and the admin panel (e.g. `admin.bonusgo.md`). They are separate sites with separate sign-in rules, sharing the API, the design and the three languages.
 - **Accounts and costs:** an Apple Developer Program membership ($99/year) is needed for the App Store and for signing Apple Wallet passes. Google Play costs $25 once. Google Wallet needs a Google Pay & Wallet Console issuer account. SMS login codes cost money per message, so the SMS provider must sit behind an interface that can be swapped for a local Moldovan provider.
 - **Accounts with lead time (start now):** an Apple Developer account in a company's name needs a D-U-N-S number, and the Google Wallet issuer account needs Google's approval. Each can take weeks, and wallet passes and store release are blocked until they exist. The owner applies for both, plus Google Play, before the build starts.
 - **SMS abuse limits (in the first version):** phone sign-up attracts bots that trigger paid messages. *(Builder's defaults, adjustable in config.)*
@@ -165,6 +165,8 @@ The amount is whatever staff type; there is no link to the cash register (§3). 
 
 ### 6.4 Business web dashboard
 
+**A website** *(owner decided, 2026-12-15)*: its own address, signed in with phone and SMS code like the app. It shows only the owner's own business. Every page works at phone width as well as on a computer, because many owners will open it on their phone; desktop adds room, not features. The sign-up form is also reachable from the public site ("For businesses") without an account.
+
 **Sign-up:** a business registers itself (business name, category, city, owner name, phone, email) and its status is *pending*. The platform admin approves it before it appears in Discover or can stamp.
 
 **Roles:**
@@ -189,12 +191,13 @@ The amount is whatever staff type; there is no link to the cash register (§3). 
 
 ### 6.5 Platform admin
 
-For the product owner's team only, in a web **admin panel** *(owner decided, 2026-12-15)*:
+For the product owner's team only, in a web **admin panel** *(owner decided, 2026-12-15)*. It is a separate website from the business dashboard, so a bug or a stolen owner account there cannot reach it. Sign-in is phone and SMS code **plus a second factor** (an authenticator app), and only accounts the team adds can sign in; every look-up of a full phone number and every suspend, delete or take-down is logged with who did it. Desktop first.
+
 - **Overview:** platform-wide counts (businesses, customers, stamps and purchases per day, SMS spend against the daily cap) and what needs attention: businesses waiting for approval, moderation items, open support chats.
 - **Users:** find a customer by name or phone, see their cards and recent events, suspend the account, export their data, delete the account.
 - **Businesses:** pending, approved and suspended; approve or reject a sign-up with a reason; suspend an approved business.
 - **Moderation:** one queue for business sign-ups, hot offers, logo and cover photos, description changes and customer reports about a business. Sign-ups wait for approval; offers and photos go live at once and are reviewed afterwards, and can be taken down with a reason sent to the owner; reports always land in the queue.
-- **Support:** one inbox for chats from customers (app: Profile › *Scrie-ne*) and from business owners (dashboard: *Ajutor*). Each chat has a status (open, waiting, resolved), can be assigned to a teammate, and shows who is writing: the customer's cards and last visits, or the business and its status. Saved replies for common questions.
+- **Support:** one inbox for chats from customers (app: Profile › *Scrie-ne*) and from business owners (dashboard: *Ajutor*). New messages appear without reloading in the admin inbox, the dashboard's Help page and the app, and the app gets a push notification for a reply. Each chat has a status (open, waiting, resolved), can be assigned to a teammate, and shows who is writing: the customer's cards and last visits, or the business and its status. Saved replies for common questions.
 - **Settings:** edit the Discover categories and the cities.
 
 There's a `plan` field on each business (`free` for everyone now) so billing can be added later without changing the data model.
