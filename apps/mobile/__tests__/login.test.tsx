@@ -45,7 +45,7 @@ function fakeApi(): Call[] {
       return me(firstName);
     }
     if (path === '/me') return me(firstName);
-    if (path === '/me/cards') return [];
+    if (path === '/me/shop-cards') return [];
     throw new Error(`unexpected call ${call.method} ${path}`);
   });
   return calls;
@@ -88,7 +88,7 @@ test('phone → code → name → signed in', async () => {
   expect(await screen.findByText(ro.cards.empty)).toBeOnTheScreen();
   expect(screen.getByText('Ion')).toBeOnTheScreen();
   expect(screen).toHavePathname('/');
-  expect(calls.filter((c) => c.path !== '/me/cards')).toEqual([
+  expect(calls.filter((c) => c.path !== '/me/shop-cards')).toEqual([
     { path: '/auth/request-code', method: 'POST', body: { phone: '069123456', locale: 'ro' } },
     { path: '/auth/verify', method: 'POST', body: { phone: '069123456', code: '123456', client: 'app' } },
     { path: '/me', method: 'GET', body: undefined },
@@ -273,5 +273,5 @@ test('choosing Casier signs in the same way and opens staff mode, not the cards'
   expect(await screen.findByText(ro.staff.mode)).toBeOnTheScreen();
   expect(screen.getByText(ro.staff.notAdded.title.replace('{{phone}}', '+37369123456'))).toBeOnTheScreen();
   expect(screen).toHavePathname('/staff');
-  expect(calls.some((c) => c.path === '/me/cards')).toBe(false);
+  expect(calls.some((c) => c.path === '/me/shop-cards')).toBe(false);
 });

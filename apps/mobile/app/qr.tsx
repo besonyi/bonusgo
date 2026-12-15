@@ -1,3 +1,4 @@
+import { formatMemberCode } from '@bonusgo/shared';
 import { router } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { StatusBar } from 'expo-status-bar';
@@ -6,6 +7,7 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 're
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSession } from '@/auth/session';
 import { fullQrSize, QR_SIDE } from '@/qr/fullQrSize';
+import { spokenDigits } from '@/qr/spokenDigits';
 import { useFullBrightness } from '@/qr/useFullBrightness';
 import { QrCode } from '@/theme/components/QrCode';
 import { Text } from '@/theme/components/Text';
@@ -53,6 +55,17 @@ function FullQr() {
       <ScrollView contentContainerStyle={[styles.body, { gap: theme.spacing.xl, paddingVertical: theme.spacing.xl, paddingHorizontal: SCREEN_PADDING }]}>
         <View style={[styles.card, { gap: theme.spacing.md, padding: CARD_PADDING, borderRadius: theme.radius.xl + 4, backgroundColor: colors.surface }]}>
           {me ? <QrCode testID="full-qr" value={me.user.qr} size={size} accessibilityLabel={t('cards.qrLabel')} /> : null}
+          {me?.user.memberCode ? (
+            // The fallback when the code will not scan: said aloud, typed by staff.
+            <View accessible accessibilityLabel={`${t('qr.sayCode')}: ${spokenDigits(me.user.memberCode)}`} style={styles.code}>
+              <Text variant="label" color="textMuted" style={[styles.centerText, styles.sayCode]}>
+                {t('qr.sayCode')}
+              </Text>
+              <Text variant="code" maxFontSizeMultiplier={1.3} style={[styles.centerText, styles.codeDigits]}>
+                {formatMemberCode(me.user.memberCode)}
+              </Text>
+            </View>
+          ) : null}
           {me?.user.firstName ? (
             <Text variant="heading" style={styles.centerText}>
               {me.user.firstName}
@@ -82,5 +95,9 @@ const styles = StyleSheet.create({
   body: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   card: { alignItems: 'center', alignSelf: 'stretch' },
   centerText: { textAlign: 'center' },
+  code: { alignItems: 'center', gap: 2 },
+  sayCode: { fontSize: 12, lineHeight: 16, letterSpacing: 1.2 },
+  /** The trailing letter space of the last digit would push the code off centre. */
+  codeDigits: { fontSize: 34, lineHeight: 42, letterSpacing: 6, marginRight: -6 },
   pressed: { transform: [{ scale: 0.97 }] },
 });

@@ -67,21 +67,45 @@
     "showQr": "Показать код крупно",
     "rewardReady": "Награда готова",
     "rewardsReady": "Готовых наград: {{count}}",
-    "rowLabel": "{{business}}, {{stamps}} из {{target}}, {{reward}}",
-    "left": "Ещё {{count}} →",
     "empty": "Первая награда уже ждёт. Покажите код в любом заведении-партнёре.",
     "emptyHint": "Покажите код выше на кассе в заведении, которое работает с BonusGo, и получите первую карту.",
-    "staleNotice": "Не удалось обновить карты. Показаны данные последней загрузки."
+    "staleNotice": "Не удалось обновить карты. Показаны данные последней загрузки.",
+    "memberCodeLabel": "Код участника"
+  },
+  "shopCard": {
+    "stampsCount": "{{stamps}} из {{target}}",
+    "stampsLeft": "Ещё {{count}} до награды: {{reward}}",
+    "nextCard": "Следующая карта: {{stamps}} из {{target}}",
+    "discountNow": "Ваша скидка: {{percent}}%",
+    "spent": "Вы потратили: {{amount}}",
+    "discountNext": "Ещё {{amount}} до скидки {{percent}}%",
+    "discountTop": "У вас максимальная скидка: {{percent}}% на каждый чек",
+    "discountEnds": "Действует до {{date}}",
+    "points_one": "{{count}} балл",
+    "points_few": "{{count}} балла",
+    "points_many": "{{count}} баллов",
+    "points_other": "{{count}} балла",
+    "pointsUnit_one": "балл",
+    "pointsUnit_few": "балла",
+    "pointsUnit_many": "баллов",
+    "pointsUnit_other": "балла",
+    "pointsEarn": "{{percent}}% с каждого чека · 1 балл = 1 лей",
+    "pointsRate": "1 балл = 1 лей"
   },
   "categories": {
     "coffee": "Кофейня",
     "barber": "Барбершоп",
     "beauty": "Салон красоты",
-    "car_wash": "Автомойка"
+    "car_wash": "Автомойка",
+    "restaurant": "Ресторан",
+    "shop": "Магазин",
+    "fitness": "Фитнес",
+    "health": "Здоровье"
   },
   "qr": {
     "close": "Закрыть",
-    "hint": "Покажите этот код сотруднику на кассе."
+    "hint": "Покажите этот код сотруднику на кассе.",
+    "sayCode": "ИЛИ НАЗОВИТЕ КОД"
   },
   "profile": {
     "title": "Профиль",

@@ -63,7 +63,7 @@ const apiCalls = (suffix: string) => calls.filter((call) => call.path.endsWith(s
 /** Answers by path; a function value is called (it may throw or return a promise). Every call is recorded. */
 function mockApi(routes: Routes) {
   calls = [];
-  const answers: Routes = { '/me': me(), '/me/cards': [], '/businesses/b1/lookup': found(), ...routes };
+  const answers: Routes = { '/me': me(), '/me/shop-cards': [], '/businesses/b1/lookup': found(), ...routes };
   apiMock.mockImplementation(async (path, init) => {
     calls.push({ path, body: (init?.body ?? {}) as Record<string, unknown> });
     if (!(path in answers)) throw new Error(`unexpected call ${init?.method ?? 'GET'} ${path}`);

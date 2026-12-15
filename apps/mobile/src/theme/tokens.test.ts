@@ -1,5 +1,6 @@
 import appJson from '../../app.json';
-import { palettes, tints, type Colors } from './tokens';
+import { INK_COLORS } from '@bonusgo/shared';
+import { inkTones, onInk, palettes, tints, type Colors } from './tokens';
 
 test('the native splash uses the theme background in light and dark', () => {
   const splash = appJson.expo.plugins.find(
@@ -68,5 +69,13 @@ describe.each(['light', 'dark'] as const)('%s palette', (scheme) => {
 
   test('every initial is at least 4.5:1 on its tint', () => {
     for (const { tint, ink } of Object.values(tints[scheme])) expect(contrast(ink, tint)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('every business colour has a tone here; the letter on it is 4.5:1 and the tone is 3:1 on the card', () => {
+    expect(Object.keys(inkTones[scheme]).sort()).toEqual([...INK_COLORS].sort());
+    for (const ink of Object.values(inkTones[scheme])) {
+      expect(contrast(onInk[scheme], ink)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(ink, colors.surface)).toBeGreaterThanOrEqual(3);
+    }
   });
 });

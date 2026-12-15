@@ -42,10 +42,15 @@ both schemes), `TabIcon` and `Icon` (24 grid, 2 pt round stroke), `Notice` (a wh
 mark: `danger` has a red edge, `neutral` none). `SchemeOverride` pins a subtree to one scheme (the
 full-screen QR is always light: the code on a white card on the green).
 
-**My cards**: greeting and title, the green member card (wordmark, the small QR tile, the name), the
-dark "show code" button, one gold banner per business with a reward waiting, then white rows: tinted
-initial, name, category, count, dots, "N more → reward". The tab bar is white with a raised round
-green button that opens the full-screen QR; it is a button, not a tab, and sits between the first two tabs.
+**My cards**: greeting and title, the green member card (wordmark, the small QR tile, the name, the
+member code `482-177`), the dark "show code" button, then one ticket per business (`ShopCard`): a
+round badge in the business colour (`theme.inkFor(inkColor)`, a lighter tone in dark mode), name and
+category, one headline figure (stamps `6/10`, else discount `3%` or the spend, else points); a dashed
+tear line with notches; a part per programme: stamp dots in the business colour with the reward as
+the last slot (`StampHoles rewardSlot`), the discount levels (`DiscountBar`), the points. A waiting
+stamp reward turns the ticket gold (`accentSoft`, `accent` edge); it is the one place that says so.
+The tab bar is white with a raised round green button that opens the full-screen QR; it is a button,
+not a tab, and sits between the first two tabs. The full-screen QR shows the member code under the code.
 
 **The till** (staff mode): a recorded stamp or reward turns the customer's card solid green with
 white text and a check in a white circle; a failure is a `danger` `Notice` whose title says whether

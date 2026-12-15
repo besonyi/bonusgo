@@ -67,21 +67,45 @@
     "showQr": "Show large code",
     "rewardReady": "Your reward is ready",
     "rewardsReady": "Rewards ready: {{count}}",
-    "rowLabel": "{{business}}, {{stamps}} of {{target}}, {{reward}}",
-    "left": "{{count}} to go →",
     "empty": "Your first reward is waiting. Show your code at any partner place.",
     "emptyHint": "Show the code above at the till in a place that works with BonusGo, and you get your first card.",
-    "staleNotice": "We couldn't refresh your cards. Showing the data from the last load."
+    "staleNotice": "We couldn't refresh your cards. Showing the data from the last load.",
+    "memberCodeLabel": "Member code"
+  },
+  "shopCard": {
+    "stampsCount": "{{stamps}} of {{target}}",
+    "stampsLeft": "{{count}} more to your reward: {{reward}}",
+    "nextCard": "Next card: {{stamps}} of {{target}}",
+    "discountNow": "Your discount: {{percent}}%",
+    "spent": "Spent so far: {{amount}}",
+    "discountNext": "{{amount}} more to a {{percent}}% discount",
+    "discountTop": "You have the top discount: {{percent}}% off every bill",
+    "discountEnds": "Valid until {{date}}",
+    "points_one": "{{count}} point",
+    "points_few": "{{count}} points",
+    "points_many": "{{count}} points",
+    "points_other": "{{count}} points",
+    "pointsUnit_one": "point",
+    "pointsUnit_few": "points",
+    "pointsUnit_many": "points",
+    "pointsUnit_other": "points",
+    "pointsEarn": "{{percent}}% back on every bill · 1 point = 1 leu",
+    "pointsRate": "1 point = 1 leu"
   },
   "categories": {
     "coffee": "Coffee shop",
     "barber": "Barber",
     "beauty": "Beauty salon",
-    "car_wash": "Car wash"
+    "car_wash": "Car wash",
+    "restaurant": "Restaurant",
+    "shop": "Shop",
+    "fitness": "Fitness",
+    "health": "Health"
   },
   "qr": {
     "close": "Close",
-    "hint": "Show this code to the person at the till."
+    "hint": "Show this code to the person at the till.",
+    "sayCode": "OR SAY THE CODE"
   },
   "profile": {
     "title": "Profile",

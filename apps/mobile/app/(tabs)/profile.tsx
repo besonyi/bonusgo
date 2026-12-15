@@ -46,8 +46,8 @@ export default function ProfileScreen() {
     setRegenerating(true);
     setQrStatus(null);
     try {
-      const { qr } = await api<QrRegenerateResponse>('/me/qr/regenerate', { method: 'POST' });
-      setQr(qr); // My cards and the full-screen code switch now; the old code no longer works
+      const { qr, memberCode } = await api<QrRegenerateResponse>('/me/qr/regenerate', { method: 'POST' });
+      setQr(qr, memberCode); // My cards and the full-screen code switch now; the old code and member code no longer work
       setQrStatus({ tone: 'textMuted', message: t('profile.newQrDone') });
       void refresh().catch(() => undefined); // keep the rest of the profile current; the code is already right
     } catch (e) {

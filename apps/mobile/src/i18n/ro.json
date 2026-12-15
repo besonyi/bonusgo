@@ -67,21 +67,45 @@
     "showQr": "Arată codul mare",
     "rewardReady": "Recompensa e gata",
     "rewardsReady": "Recompense gata: {{count}}",
-    "rowLabel": "{{business}}, {{stamps}} din {{target}}, {{reward}}",
-    "left": "Încă {{count}} →",
     "empty": "Prima recompensă te așteaptă. Arată codul la orice loc partener.",
     "emptyHint": "Arată codul de mai sus la casă, într-un local care lucrează cu BonusGo, și primești primul card.",
-    "staleNotice": "Nu am putut actualiza cardurile. Vezi datele de la ultima încărcare."
+    "staleNotice": "Nu am putut actualiza cardurile. Vezi datele de la ultima încărcare.",
+    "memberCodeLabel": "Codul de membru"
+  },
+  "shopCard": {
+    "stampsCount": "{{stamps}} din {{target}}",
+    "stampsLeft": "Încă {{count}} până la recompensă: {{reward}}",
+    "nextCard": "Cardul următor: {{stamps}} din {{target}}",
+    "discountNow": "Reducerea ta: {{percent}}%",
+    "spent": "Ai cheltuit: {{amount}}",
+    "discountNext": "Încă {{amount}} până la reducerea de {{percent}}%",
+    "discountTop": "Ai reducerea maximă: {{percent}}% la fiecare bon",
+    "discountEnds": "Valabilă până pe {{date}}",
+    "points_one": "{{count}} punct",
+    "points_few": "{{count}} puncte",
+    "points_many": "{{count}} de puncte",
+    "points_other": "{{count}} de puncte",
+    "pointsUnit_one": "punct",
+    "pointsUnit_few": "puncte",
+    "pointsUnit_many": "de puncte",
+    "pointsUnit_other": "de puncte",
+    "pointsEarn": "{{percent}}% din fiecare bon · 1 punct = 1 leu",
+    "pointsRate": "1 punct = 1 leu"
   },
   "categories": {
     "coffee": "Cafenea",
     "barber": "Frizerie",
     "beauty": "Salon de frumusețe",
-    "car_wash": "Spălătorie auto"
+    "car_wash": "Spălătorie auto",
+    "restaurant": "Restaurant",
+    "shop": "Magazin",
+    "fitness": "Fitness",
+    "health": "Sănătate"
   },
   "qr": {
     "close": "Închide",
-    "hint": "Arată acest cod persoanei de la casă."
+    "hint": "Arată acest cod persoanei de la casă.",
+    "sayCode": "SAU SPUNE CODUL"
   },
   "profile": {
     "title": "Profil",

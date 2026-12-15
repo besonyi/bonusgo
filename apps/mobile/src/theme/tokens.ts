@@ -97,6 +97,38 @@ export const tints = {
 
 export type Tint = { tint: string; ink: string };
 
+/**
+ * A business's card colour (`INK_COLORS`, picked by the owner) as drawn: the badge, filled stamps,
+ * the discount track. In light mode the colour itself, with white on it (at least 5.0:1); in dark
+ * mode a lighter tone of it that reads on the near-black surface (at least 5.5:1 on `surface`),
+ * with the dark ground colour on it. Keys are the `INK_COLORS` values.
+ */
+export const inkTones = {
+  light: {
+    '#7A4A2B': '#7A4A2B', // white on it 7.6:1
+    '#2F4BA8': '#2F4BA8', // 7.3:1
+    '#B03A6E': '#B03A6E', // 5.6:1
+    '#0E7490': '#0E7490', // 5.4:1
+    '#5B6B1F': '#5B6B1F', // 5.7:1
+    '#6D3FA0': '#6D3FA0', // 7.6:1
+    '#B4471F': '#B4471F', // 5.3:1
+    '#16181D': '#16181D', // 17.8:1
+  },
+  dark: {
+    '#7A4A2B': '#D9A47E',
+    '#2F4BA8': '#94ABF2',
+    '#B03A6E': '#EE92BC',
+    '#0E7490': '#6CCBE3',
+    '#5B6B1F': '#BACB72',
+    '#6D3FA0': '#C3A2F2',
+    '#B4471F': '#F2A07C',
+    '#16181D': '#F2F1EC',
+  },
+} as const;
+
+/** What sits on a business colour: white in light mode, the dark ground in dark mode. */
+export const onInk = { light: '#FFFFFF', dark: '#111216' } as const;
+
 /** 4-point scale. */
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 32, xxxl: 48 } as const;
 
