@@ -239,14 +239,14 @@ async function walk() {
   await owner.call('POST', `/businesses/${businessId}/staff`, { phone: PHONES.staff });
   expectStatus(owner, 201, 'staff invited');
 
-  step('Customer logs in on the app: has a QR and an empty card list');
+  step('Customer logs in on the app: has a QR and a member code, and no shop cards');
   await login(customer, PHONES.customer);
   await customer.call('GET', '/me');
   expectStatus(customer, 200, 'GET /me');
   const me = customer.last.json.user;
   if (!/^bg1:[A-Za-z0-9_-]{43}$/.test(me.qr)) fail(customer, 'the QR should be bg1: and a 43-character token');
   ok('QR has the bg1: format');
-  await customer.call('GET', '/me/cards');
+  await customer.call('GET', '/me/shop-cards');
   expectEqual(customer, customer.last.json, [], 'no cards yet');
 
   step('Staff logs in, sees the membership, looks up the customer by QR and stamps +1');
@@ -267,8 +267,8 @@ async function walk() {
   expectStatus(staff, 200, 'stamp +1');
   const first = staff.last.json;
   expectEqual(staff, [first.progress.stamps, first.progress.target], [2, 4], 'staff sees 2/4 (1 stamp + welcome bonus)');
-  await customer.call('GET', '/me/cards');
-  expectEqual(customer, customer.last.json[0]?.progress, { stamps: 2, target: 4, readyRewards: 0 }, 'customer sees 2/4');
+  await customer.call('GET', '/me/shop-cards');
+  expectEqual(customer, customer.last.json[0]?.summary.stamps.progress, { stamps: 2, target: 4, readyRewards: 0 }, 'customer sees 2/4');
 
   step('Immediate second stamp is refused; a retry of the first one returns the same event');
   await staff.call('POST', stampUrl, { customerId, amount: 1, locationId, idempotencyKey: randomUUID() });
@@ -277,8 +277,8 @@ async function walk() {
   await staff.call('POST', stampUrl, firstBody);
   expectStatus(staff, 200, 'retry with the same idempotency key accepted');
   expectEqual(staff, staff.last.json.eventId, first.eventId, 'same event returned');
-  await customer.call('GET', '/me/cards');
-  expectEqual(customer, customer.last.json[0].progress.stamps, 2, 'still 2 stamps, not 3');
+  await customer.call('GET', '/me/shop-cards');
+  expectEqual(customer, customer.last.json[0].summary.stamps.progress.stamps, 2, 'still 2 stamps, not 3');
 
   step(`Wait out the ${COOLDOWN_SECONDS} s cooldown, stamp +2, redeem, undo, redeem again`);
   await sleep((COOLDOWN_SECONDS + 1) * 1000);
@@ -320,6 +320,98 @@ async function walk() {
   expectError(staff, 403, 'self_stamp_forbidden', 'lookup of own QR refused');
   await staff.call('POST', stampUrl, { customerId: staffMe.id, amount: 1, locationId, idempotencyKey: randomUUID() });
   expectError(staff, 403, 'self_stamp_forbidden', 'stamping own account refused');
+
+  step('Owner turns on the discount (1 000 MDL, 3 %) and points (5 %)');
+  await owner.call('GET', `/businesses/${businessId}/programs`);
+  expectStatus(owner, 200, 'programmes read');
+  const programs = owner.last.json;
+  await owner.call('PUT', `/businesses/${businessId}/programs`, {
+    ...programs,
+    discount: { enabled: true, levels: [{ spendMinor: 100_000, percent: 3 }], validityMonths: null },
+    points: { enabled: true, percent: 5 },
+  });
+  expectStatus(owner, 200, 'programmes saved');
+  const [level] = owner.last.json.discount.levels;
+  expectEqual(owner, [owner.last.json.discount.levels.length, level.spendMinor, level.percent], [1, 100_000, 3], 'one discount level: 1 000 MDL, 3 %');
+  expectEqual(owner, owner.last.json.points, { enabled: true, percent: 5 }, 'points on at 5 %');
+  expectEqual(owner, owner.last.json.stamps.stampsRequired, 4, 'the stamp programme is unchanged');
+
+  step('Staff records a 1 200 MDL bill: no discount yet, 60 points earned');
+  const visitUrl = `/businesses/${businessId}/visits`;
+  await sleep((COOLDOWN_SECONDS + 1) * 1000);
+  await staff.call('POST', visitUrl, { customerId, locationId, idempotencyKey: randomUUID(), stamps: 0, billMinor: 120_000 });
+  expectStatus(staff, 200, 'visit with a bill');
+  expectEqual(
+    staff,
+    staff.last.json.receipt,
+    { billMinor: 120_000, discountPercent: 0, discountMinor: 0, pointsUsed: 0, payMinor: 120_000, pointsEarned: 60 },
+    'receipt: pay 1 200 MDL, 60 points earned',
+  );
+  expectEqual(staff, [staff.last.json.summary.discount.percent, staff.last.json.summary.discount.spentMinor], [3, 120_000], '3 % reached after the first bill');
+  expectEqual(staff, staff.last.json.summary.points.balance, 60, 'points balance 60');
+  await customer.call('GET', '/me/shop-cards');
+  expectEqual(
+    customer,
+    [customer.last.json[0].summary.discount.percent, customer.last.json[0].summary.discount.spentMinor, customer.last.json[0].summary.points.balance],
+    [3, 120_000, 60],
+    'shop card shows 3 %, spend 1 200 MDL and 60 points',
+  );
+
+  step('After the cooldown: a 450 MDL bill with 3 % off, paid partly with points');
+  await sleep((COOLDOWN_SECONDS + 1) * 1000);
+  await staff.call('POST', visitUrl, { customerId, locationId, idempotencyKey: randomUUID(), stamps: 0, billMinor: 45_000, pointsToUse: 61 });
+  expectError(staff, 409, 'not_enough_points', 'more points than the balance refused');
+  const secondKey = randomUUID();
+  await staff.call('POST', visitUrl, { customerId, locationId, idempotencyKey: secondKey, stamps: 0, billMinor: 45_000, pointsToUse: 60 });
+  expectStatus(staff, 200, 'visit with a bill and 60 points');
+  const second = staff.last.json;
+  expectEqual(
+    staff,
+    second.receipt,
+    { billMinor: 45_000, discountPercent: 3, discountMinor: 1_350, pointsUsed: 60, payMinor: 37_650, pointsEarned: 18 },
+    'receipt: 3 % off = 13,50 MDL, 60 points used, pay 376,50 MDL, 18 points earned',
+  );
+  expectEqual(staff, [second.summary.discount.spentMinor, second.summary.points.balance], [165_000, 18], 'spend 1 650 MDL, balance 18');
+  await customer.call('GET', '/me/shop-cards');
+  expectEqual(
+    customer,
+    [customer.last.json[0].summary.discount.percent, customer.last.json[0].summary.discount.spentMinor, customer.last.json[0].summary.points.balance],
+    [3, 165_000, 18],
+    'shop card shows 3 %, spend 1 650 MDL and 18 points',
+  );
+
+  step('Staff finds the customer by member code');
+  await customer.call('GET', '/me');
+  const memberCode = customer.last.json.user.memberCode;
+  if (!/^\d{6}$/.test(memberCode)) fail(customer, 'the member code should be six digits');
+  ok(`member code ${memberCode} has six digits`);
+  await staff.call('POST', `/businesses/${businessId}/lookup`, { code: memberCode });
+  expectStatus(staff, 200, 'lookup by member code');
+  expectEqual(staff, staff.last.json.customer.id, customerId, 'same customer');
+  expectEqual(staff, [staff.last.json.summary.discount.spentMinor, staff.last.json.summary.points.balance], [165_000, 18], 'wallet matches the shop card');
+
+  step('Undo the last visit: spend and points go back to what they were');
+  await staff.call('POST', `/businesses/${businessId}/events/${second.eventId}/undo`);
+  expectStatus(staff, 200, 'undo the 450 MDL visit');
+  expectEqual(staff, [staff.last.json.summary.discount.spentMinor, staff.last.json.summary.points.balance], [120_000, 60], 'spend 1 200 MDL, 60 points');
+  await customer.call('GET', '/me/shop-cards');
+  expectEqual(
+    customer,
+    [customer.last.json[0].summary.discount.spentMinor, customer.last.json[0].summary.points.balance],
+    [120_000, 60],
+    'shop card restored',
+  );
+
+  step('Customer regenerates the QR: the member code changes and the old one is unknown');
+  await customer.call('POST', '/me/qr/regenerate');
+  expectStatus(customer, 200, 'QR regenerated again');
+  const newCode = customer.last.json.memberCode;
+  if (!/^\d{6}$/.test(newCode) || newCode === memberCode) fail(customer, 'the member code should be new and six digits');
+  ok(`member code is now ${newCode}`);
+  await staff.call('POST', `/businesses/${businessId}/lookup`, { code: memberCode });
+  expectError(staff, 404, 'unknown_card', 'old member code refused');
+  await staff.call('POST', `/businesses/${businessId}/lookup`, { code: newCode });
+  expectStatus(staff, 200, 'new member code accepted');
 
   step('Owner removes the staff member; their next stamp is forbidden');
   await owner.call('GET', `/businesses/${businessId}/staff`);

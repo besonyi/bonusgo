@@ -139,6 +139,29 @@ test('a customer whose only purchase was undone has no shop card', async () => {
   expect((await shopCards()).json()).toEqual([]);
 });
 
+test("another customer's shop cards are not returned", async () => {
+  await stampAt(await shop('A'));
+  const other = await loginAs(t.app, '069666666', 'Maria');
+  expect((await shopCards(other.token)).json()).toEqual([]);
+});
+
+test('a shop where every card is redeemed shows 0 of the target and no ready reward', async () => {
+  const b = await shop('B');
+  await stampAt(b, 2);
+  await redeemAt(b);
+  const [entry] = (await shopCards()).json();
+  expect(entry.summary.stamps.progress).toEqual({ stamps: 0, target: 3, readyRewards: 0 });
+});
+
+test('matches the numbers staff see in the lookup', async () => {
+  const a = await shop('A');
+  await stampAt(a, 2);
+  const me = (await call(t.app, 'GET', '/me', { token: customer.token })).json().user;
+  const looked = await call(t.app, 'POST', `/businesses/${a.businessId}/lookup`, { token: a.staffToken, payload: { code: me.memberCode } });
+  expect(looked.statusCode).toBe(200);
+  expect((await shopCards()).json()[0].summary).toEqual(looked.json().summary);
+});
+
 test('the number of queries does not grow with the number of shops', async () => {
   const count = async () => {
     const spy = vi.spyOn(t.app.deps.db, 'select');

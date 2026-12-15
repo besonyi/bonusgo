@@ -132,19 +132,6 @@ export const progressSchema = z.object({
 });
 export type Progress = z.infer<typeof progressSchema>;
 
-export const myCardSchema = z.object({
-  businessId: z.string(),
-  businessName: z.string(),
-  category: z.string(),
-  stampName: z.string(),
-  rewardTextRo: z.string(),
-  rewardTextRu: z.string(),
-  rewardTextEn: z.string().nullable(),
-  progress: progressSchema,
-  lastStampAt: z.string(),
-});
-export type MyCard = z.infer<typeof myCardSchema>;
-
 export const stampsProgramSchema = programSchema.extend({
   enabled: z.boolean(),
   stampPer: z.enum(['visit', 'item']).default('visit'),

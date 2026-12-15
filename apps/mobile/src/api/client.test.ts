@@ -60,7 +60,7 @@ test('sends the token and a stable device id', async () => {
   fetchMock.mockResolvedValue(respond(200, { ok: true }));
 
   await api('/me');
-  await api('/me/cards');
+  await api('/me/shop-cards');
 
   const first = headersOf(0);
   const second = headersOf(1);

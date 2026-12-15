@@ -101,13 +101,15 @@ pnpm e2e                        # HTTP-level walk-through of the whole loop
 
 - [ ] 1. Web: log in, sign up a business, see "pending".
 - [ ] 2. Web `/admin`: approve it. Set the program to 3 stamps, welcome bonus 1. Invite the second phone's number as staff.
-- [ ] 3. Phone A (customer): log in, see the QR and an empty list.
+- [ ] 3. Phone A (customer): log in, see the QR, the six-digit member code and an empty list.
 - [ ] 4. Phone B (staff): choose Casier on the sign-in page, log in, scan phone A, tap +1. Expected: 2/3 on both phones after refresh.
 - [ ] 5. Phone B: scan again at once. Expected: countdown, +1 disabled.
 - [ ] 6. After 2 minutes: +2. Expected: reward ready, 1/3. Redeem, then Undo, then Redeem again.
 - [ ] 7. Phone B: scan any non-BonusGo QR. Expected: "unknown card", scanner still live.
 - [ ] 8. Phone A: Profile, new QR code. Phone B scanning a screenshot of the old code gets "unknown card".
-- [ ] 9. Switch both phones to Russian and check no Romanian text remains on the screens used above.
+- [ ] 9. Web: in the programmes, turn on the discount (1 000 MDL gives 3 %) and points (5 %). Phone B: scan phone A, type a bill of 1200, confirm. Expected: no discount on this bill, 60 points earned; phone A's shop card shows 3 %, 1 200 MDL spent and 60 points after refresh.
+- [ ] 10. After 2 minutes, phone B: look phone A up by its six-digit member code instead of scanning, type 450, use the 60 points, confirm. Expected: 3 % off (13,50 MDL), pay 376,50 MDL, 18 points left. Undo it: phone A is back to 60 points and 1 200 MDL spent. After a new QR code (step 8) the old member code is "unknown card" too.
+- [ ] 11. Switch both phones to Russian and check no Romanian text remains on the screens used above.
 - [ ] Timing: from opening the Scan tab to the confirmed stamp (step 4) takes under 5 seconds on a mid-range Android phone. If slower, note where the time goes.
 
 Device-only checks (not possible in tests):
