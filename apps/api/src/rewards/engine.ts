@@ -6,7 +6,8 @@ import { EngineError } from '../stamping/engine';
 
 export type Wallet = { spentMinor: number; points: number; lastPurchaseAt: Date | null };
 export type SerialWallet = { spentMinor: number; points: number; lastPurchaseAt: string | null };
-export type WalletDelta = { created: boolean; before: SerialWallet; after: SerialWallet };
+/** `before === null` = the delta creates the row; `after === null` = it deletes the row. `created` is `before === null`. */
+export type WalletDelta = { created: boolean; before: SerialWallet | null; after: SerialWallet | null };
 
 export class NotEnoughPoints extends EngineError {
   constructor() {
@@ -15,7 +16,6 @@ export class NotEnoughPoints extends EngineError {
   }
 }
 
-const EMPTY: Wallet = { spentMinor: 0, points: 0, lastPurchaseAt: null };
 const isCount = (n: number) => Number.isInteger(n) && n >= 0;
 
 const serialize = (w: Wallet): SerialWallet => ({
@@ -111,25 +111,24 @@ export function computePurchase(input: {
   };
   return {
     receipt: { billMinor, discountPercent: state.percent, discountMinor, pointsUsed, payMinor, pointsEarned },
-    delta: { created: !walletExists, before: serialize(wallet), after: serialize(after) },
+    delta: { created: !walletExists, before: walletExists ? serialize(wallet) : null, after: serialize(after) },
   };
 }
 
-/** The guarded inverse: applying it needs the wallet to equal the original `after`. The row is kept (zeros), never deleted. */
+/** The guarded inverse: before and after swap. The inverse of a created delta deletes the row (`after` null). */
 export function invertWalletDelta(d: WalletDelta): WalletDelta {
-  return { created: false, before: d.after, after: d.before };
+  return { created: d.after === null, before: d.after, after: d.before };
 }
 
-/** `current` null = no wallet row. Throws EngineError when the wallet no longer matches the delta. */
+/** `current` null = no wallet row. Returns the new wallet, or null when the delta deletes the row. Throws EngineError on mismatch. */
 export function applyWalletDelta(current: Wallet | null, d: WalletDelta): Wallet | null {
-  if (d.created) {
+  if (d.before === null) {
     if (current !== null) throw new EngineError('wallet already exists');
-    if (!sameWallet(EMPTY, d.before)) throw new EngineError('a created wallet must start empty');
-    return deserialize(d.after);
+  } else {
+    if (current === null) throw new EngineError('wallet does not exist');
+    if (!sameWallet(current, d.before)) throw new EngineError('wallet no longer matches the delta');
   }
-  if (current === null) throw new EngineError('wallet does not exist');
-  if (!sameWallet(current, d.before)) throw new EngineError('wallet no longer matches the delta');
-  return deserialize(d.after);
+  return d.after === null ? null : deserialize(d.after);
 }
 
 export function summarizeDiscount(wallet: Wallet, program: DiscountProgram | null, now: Date): CustomerSummary['discount'] {

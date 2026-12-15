@@ -28,13 +28,13 @@ describe('rewards engine', () => {
   it('no discount before the first level', () => {
     const { receipt, delta } = buy({});
     expect(receipt).toEqual({ billMinor: 45_000, discountPercent: 0, discountMinor: 0, pointsUsed: 0, payMinor: 45_000, pointsEarned: 0 });
-    expect(delta.after.spentMinor).toBe(45_000);
+    expect(delta.after!.spentMinor).toBe(45_000);
   });
 
   it('the level reached applies from the next purchase', () => {
     const first = buy({ wallet: { spentMinor: 90_000, points: 0, lastPurchaseAt: null }, billMinor: 20_000 });
     expect(first.receipt.discountMinor).toBe(0);
-    expect(first.delta.after.spentMinor).toBe(110_000);
+    expect(first.delta.after!.spentMinor).toBe(110_000);
     const second = buy({ wallet: { spentMinor: 110_000, points: 0, lastPurchaseAt: NOW }, billMinor: 45_000 });
     expect(second.receipt.discountPercent).toBe(3);
     expect(second.receipt.discountMinor).toBe(1_350);
@@ -43,7 +43,7 @@ describe('rewards engine', () => {
 
   it('spend counts the bill before discount', () => {
     const { delta } = buy({ wallet: { spentMinor: 110_000, points: 0, lastPurchaseAt: NOW }, billMinor: 45_000 });
-    expect(delta.after.spentMinor).toBe(155_000);
+    expect(delta.after!.spentMinor).toBe(155_000);
   });
 
   it('programme off: discount still applies, spend does not grow', () => {
@@ -53,7 +53,7 @@ describe('rewards engine', () => {
       billMinor: 45_000,
     });
     expect(receipt.discountMinor).toBe(1_350);
-    expect(delta.after.spentMinor).toBe(110_000);
+    expect(delta.after!.spentMinor).toBe(110_000);
   });
 
   it('lowering the levels recomputes the percent from spend', () => {
@@ -82,7 +82,7 @@ describe('rewards engine', () => {
     expect(receipt.payMinor).toBe(36_600);
     expect(receipt.pointsUsed).toBe(84);
     expect(receipt.pointsEarned).toBe(18);
-    expect(delta.after.points).toBe(18);
+    expect(delta.after!.points).toBe(18);
   });
 
   it('points used are capped at the amount left', () => {
@@ -147,7 +147,7 @@ describe('rewards engine', () => {
       now: new Date('2026-02-28T12:00:00Z'),
     });
     expect(receipt.discountMinor).toBe(0);
-    expect(delta.after.spentMinor).toBe(45_000);
+    expect(delta.after!.spentMinor).toBe(45_000);
   });
 
   it('zero bill after discount and empty balance are fine', () => {
@@ -157,7 +157,7 @@ describe('rewards engine', () => {
 
   it('null programmes leave the wallet spend alone', () => {
     const { delta } = buy({ discount: null, wallet: { spentMinor: 7_000, points: 0, lastPurchaseAt: null } });
-    expect(delta.after.spentMinor).toBe(7_000);
+    expect(delta.after!.spentMinor).toBe(7_000);
     expect(discountState(empty, null, NOW)).toEqual({ percent: 0, active: false, endsAt: null, nextLevel: null });
   });
 
@@ -165,19 +165,29 @@ describe('rewards engine', () => {
     const wallet: Wallet = { spentMinor: 110_000, points: 40, lastPurchaseAt: new Date('2026-12-01T09:00:00Z') };
     const { delta } = buy({ wallet, points: points5, pointsToUse: 10 });
     const applied = applyWalletDelta(wallet, delta)!;
-    expect(applied.spentMinor).toBe(delta.after.spentMinor);
+    expect(applied.spentMinor).toBe(delta.after!.spentMinor);
     expect(applied.lastPurchaseAt?.toISOString()).toBe(NOW.toISOString());
     expect(applyWalletDelta(applied, invertWalletDelta(delta))).toEqual(wallet);
     expect(() => applyWalletDelta({ ...applied, points: applied.points + 1 }, invertWalletDelta(delta))).toThrow(EngineError);
     expect(() => applyWalletDelta(null, invertWalletDelta(delta))).toThrow(EngineError);
   });
 
-  it('a created wallet applies to nothing and inverts back to zeros', () => {
+  it('undoing a purchase that created the wallet deletes it', () => {
     const { delta } = buy({ walletExists: false });
     expect(delta.created).toBe(true);
+    expect(delta.before).toBeNull();
     const applied = applyWalletDelta(null, delta)!;
-    expect(applyWalletDelta(applied, invertWalletDelta(delta))).toEqual(empty);
+    const inverse = invertWalletDelta(delta);
+    expect(inverse.after).toBeNull();
+    expect(applyWalletDelta(applied, inverse)).toBeNull();
     expect(() => applyWalletDelta(empty, delta)).toThrow(EngineError);
+  });
+
+  it('the deletion inverse on a changed wallet throws', () => {
+    const { delta } = buy({ walletExists: false });
+    const applied = applyWalletDelta(null, delta)!;
+    expect(() => applyWalletDelta({ ...applied, points: applied.points + 1 }, invertWalletDelta(delta))).toThrow(EngineError);
+    expect(() => applyWalletDelta(null, invertWalletDelta(delta))).toThrow(EngineError);
   });
 
   it('summaries match the customer summary shape', () => {
