@@ -527,11 +527,15 @@ describe('full-screen QR', () => {
     mockApi({ '/me/shop-cards': [] });
     await renderApp('/profile');
 
-    expect(await screen.findByRole('button', { name: ro.cards.qrLabel })).toBeOnTheScreen();
+    const qrButton = await screen.findByRole('button', { name: ro.tabs.myCode });
+    expect(qrButton).toBeOnTheScreen();
+    // Voice control: the spoken name starts with the label the button shows.
+    expect(qrButton.props.accessibilityLabel.startsWith(ro.tabs.myCode)).toBe(true);
+    expect(screen.getByText(ro.tabs.myCode)).toBeOnTheScreen();
     // A button beside the tabs, not a tab: the bar has three tabs.
     expect(tabTitles()).toEqual([ro.tabs.cards, ro.tabs.rewards, ro.tabs.profile]);
 
-    await fireEvent.press(screen.getByRole('button', { name: ro.cards.qrLabel }));
+    await fireEvent.press(screen.getByRole('button', { name: ro.tabs.myCode }));
 
     expect(await screen.findByTestId('full-qr')).toBeOnTheScreen();
     expect(screen).toHavePathname('/qr');

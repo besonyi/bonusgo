@@ -57,7 +57,7 @@ tear line with notches; a part per programme: stamp dots in the business colour 
 the last slot (`StampHoles rewardSlot`), the discount levels (`DiscountBar`), the points. A waiting
 stamp reward turns the ticket gold (`accentSoft`, `accent` edge); it is the one place that says so.
 The tab bar is white with a raised round green button labelled "Codul meu" that opens the full-screen
-QR; it is a button, not a tab, and sits between the first two tabs. The active tab is `primaryInk`.
+QR; it is a button, not a tab, spoken as its label, and sits between the first two tabs. The active tab is `primaryInk`.
 Offline (My cards' last load failed for the connection), the full-screen QR adds a "Fără internet" pill
 and says the code works without internet. The full-screen QR shows the member code under the code.
 
@@ -90,7 +90,7 @@ of its next level), *Primite* (one white card, a row per received reward). Nothi
 **The till** (staff mode): a dark header in both schemes (drawn in the dark scheme): the shop's badge,
 "Mod casier", the shop and address in full (tap to change when there are several places) and Ieși. The
 camera fills the rest edge to edge, always dark: white corner guides (green while a code is looked up),
-the hint under them, a failure `Notice` above the bottom bar, and the bar itself: the torch and
+the hint under them on the dark `scrim`, a failure `Notice` above the bottom bar, and the bar itself (no press motion): the torch (one switch named "Lanternă", on or off by its state) and
 "Introdu codul". No access and no camera are `StatePage`s; the place choice is a list of cards with the
 shop's badge. A recorded stamp or reward turns the customer's card solid green with
 white text and a check in a white circle; a failure is a `danger` `Notice` whose title says whether

@@ -160,8 +160,6 @@
       "label": "Camera de scanare",
       "hint": "Îndreaptă camera spre codul QR al clientului.",
       "looking": "Se caută clientul…",
-      "torchOn": "Aprinde lanterna",
-      "torchOff": "Stinge lanterna",
       "unknownTitle": "Cod necunoscut",
       "unknownBody": "Nu e un cod BonusGo valabil. Roagă clientul să deschidă aplicația și să arate codul.",
       "torch": "Lanternă"

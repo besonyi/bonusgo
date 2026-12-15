@@ -7,6 +7,7 @@ import { Alert, AppState, Linking, StyleSheet, type AppStateStatus } from 'react
 import { api, ApiError } from '@/api/client';
 import { setMode, setToken, type AppMode } from '@/api/credentials';
 import { i18n, setLanguage } from '@/i18n';
+import { palettes } from '@/theme/tokens';
 import ro from '@/i18n/ro.json';
 import en from '@/i18n/en.json';
 import ru from '@/i18n/ru.json';
@@ -260,6 +261,46 @@ describe('the Level 2 look', () => {
     expect(StyleSheet.flatten(header.props.style).backgroundColor).toBe('#1B1D22');
   });
 
+  test('the torch is one switch named for its visible label, on or off by its state, in every language', async () => {
+    mockApi({});
+    await renderApp();
+
+    const torch = await screen.findByRole('switch', { name: ro.scan.camera.torch });
+    expect(torch).not.toBeChecked();
+    expect(within(torch).getByText(ro.scan.camera.torch)).toBeOnTheScreen();
+    await fireEvent.press(torch);
+    expect(screen.getByRole('switch', { name: ro.scan.camera.torch })).toBeChecked();
+    expect(camera().props.enableTorch).toBe(true);
+    await fireEvent.press(screen.getByRole('switch', { name: ro.scan.camera.torch }));
+    expect(screen.getByRole('switch', { name: ro.scan.camera.torch })).not.toBeChecked();
+
+    await act(async () => setLanguage('ru'));
+    expect(await screen.findByRole('switch', { name: ru.scan.camera.torch })).toBeOnTheScreen();
+    await act(async () => setLanguage('en'));
+    expect(await screen.findByRole('switch', { name: en.scan.camera.torch })).toBeOnTheScreen();
+  });
+
+  test('the camera hint and the looking line sit on a dark scrim, and the bar buttons do not move when pressed', async () => {
+    let answer: (value: unknown) => void = () => {};
+    mockApi({ '/businesses/b1/lookup': () => new Promise((resolve) => (answer = resolve)) });
+    await renderApp();
+
+    const hint = await screen.findByTestId('camera-hint');
+    expect(StyleSheet.flatten(hint.props.style).backgroundColor).toBe(palettes.dark.scrim);
+    expect(within(hint).getByText(ro.scan.camera.hint)).toBeOnTheScreen();
+
+    const codeButton = screen.getByRole('button', { name: ro.scan.code.open });
+    fireEvent(codeButton, 'pressIn');
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: ro.scan.code.open }).props.style).transform).toBeUndefined();
+    fireEvent(codeButton, 'pressOut');
+
+    await fireScan(validQr);
+    const looking = await screen.findByTestId('camera-hint');
+    expect(StyleSheet.flatten(looking.props.style).backgroundColor).toBe(palettes.dark.scrim);
+    expect(within(looking).getByText(ro.scan.camera.looking)).toBeOnTheScreen();
+    await act(async () => answer(found()));
+  });
+
   test('an error state says whether anything was recorded', async () => {
     mockApi({
       '/businesses/b1/lookup': () => {
@@ -443,8 +484,10 @@ describe('scanning', () => {
   test('the camera is released in the background, and the torch goes off with it', async () => {
     mockApi({});
     await renderApp();
-    await fireEvent.press(await screen.findByLabelText(ro.scan.camera.torchOn));
+    await fireEvent.press(await screen.findByRole('switch', { name: ro.scan.camera.torch }));
     expect(camera().props.enableTorch).toBe(true);
+    // One stable name, the visible "Lanternă"; on or off is the switch's state.
+    expect(screen.getByRole('switch', { name: ro.scan.camera.torch })).toBeChecked();
 
     await act(async () => emitAppState('background'));
     expect(screen.queryByTestId('scanner-camera', { includeHiddenElements: true })).toBeNull();

@@ -160,8 +160,6 @@
       "label": "Scanning camera",
       "hint": "Point the camera at the customer's QR code.",
       "looking": "Finding the customer…",
-      "torchOn": "Turn on the torch",
-      "torchOff": "Turn off the torch",
       "unknownTitle": "Unknown code",
       "unknownBody": "That isn't a valid BonusGo code. Ask the customer to open the app and show their code.",
       "torch": "Torch"

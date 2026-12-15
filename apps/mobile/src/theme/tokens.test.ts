@@ -82,6 +82,14 @@ describe.each(['light', 'dark'] as const)('%s palette', (scheme) => {
     expect(contrast(palettes.dark.primaryInk, palettes.dark.primarySoft)).toBeGreaterThanOrEqual(4.5);
   });
 
+  test('the camera hint keeps light text at 4.5:1 on the scrim, even over a white picture', () => {
+    const veil = /rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/.exec(colors.scrim);
+    expect(veil).not.toBeNull();
+    const [r, g, b, a] = (veil ?? []).slice(1).map(Number);
+    const over = (base: number) => [r, g, b].map((c) => Math.round(c * a + base * (1 - a)).toString(16).padStart(2, '0'));
+    for (const base of [255, 0]) expect(contrast(palettes.dark.text, '#' + over(base).join(''))).toBeGreaterThanOrEqual(4.5);
+  });
+
   test('every initial is at least 4.5:1 on its tint', () => {
     for (const { tint, ink } of Object.values(tints[scheme])) expect(contrast(ink, tint)).toBeGreaterThanOrEqual(4.5);
   });

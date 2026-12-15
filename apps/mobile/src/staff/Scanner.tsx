@@ -34,15 +34,17 @@ function Guides({ found, size }: { found: boolean; size: number }) {
   );
 }
 
-/** A dark button on the camera picture's bottom bar. */
-function BarButton({ label, icon, onPress, disabled, lit, role, a11yLabel, checked }: {
+/**
+ * A dark button on the camera picture's bottom bar. Its spoken name is its visible label (a switch says
+ * on or off through its state). Pressing darkens it and nothing moves: staff screens have no motion.
+ */
+function BarButton({ label, icon, onPress, disabled, lit, role, checked }: {
   label: string;
   icon: IconName;
   onPress: () => void;
   disabled?: boolean;
   lit?: boolean;
   role?: 'button' | 'switch';
-  a11yLabel?: string;
   checked?: boolean;
 }) {
   const theme = useTheme();
@@ -50,7 +52,7 @@ function BarButton({ label, icon, onPress, disabled, lit, role, a11yLabel, check
   return (
     <Pressable
       accessibilityRole={role ?? 'button'}
-      accessibilityLabel={a11yLabel ?? label}
+      accessibilityLabel={label}
       accessibilityState={role === 'switch' ? { checked: !!checked, disabled: !!disabled } : { disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -63,7 +65,6 @@ function BarButton({ label, icon, onPress, disabled, lit, role, a11yLabel, check
           borderColor: D.border,
           backgroundColor: lit ? D.text : pressed ? D.hairline : D.surface,
         },
-        pressed && styles.pressed,
       ]}
     >
       <Icon name={icon} color={ink} size={20} />
@@ -161,6 +162,7 @@ export function Scanner({ live, reading, looking, onScanned, notice, onEnterCode
   }
 
   const lit = torch && live;
+  const hintBox = { gap: theme.spacing.md, paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.sm, borderRadius: theme.radius.md, backgroundColor: D.scrim };
   return (
     // Always dark: it frames a live picture, like the viewfinder of a camera.
     <View style={[styles.fill, styles.viewfinder, { backgroundColor: D.background }]}>
@@ -178,17 +180,20 @@ export function Scanner({ live, reading, looking, onScanned, notice, onEnterCode
       ) : null}
       <View style={[styles.aim, { gap: theme.spacing.xl, padding: theme.spacing.xl }]} pointerEvents="box-none">
         {live ? <Guides found={looking} size={guideSize(height)} /> : null}
+        {/* On the dark scrim: light text stays readable over a bright picture (tokens.test). */}
         {looking ? (
-          <View style={[styles.row, { gap: theme.spacing.md }]} accessibilityLiveRegion="polite">
+          <View testID="camera-hint" style={[styles.row, styles.hint, hintBox]} accessibilityLiveRegion="polite">
             <ActivityIndicator color={D.text} />
-            <Text variant="bodyStrong" style={{ color: D.text }}>
+            <Text variant="bodyStrong" style={[styles.shrink, { color: D.text }]}>
               {t('scan.camera.looking')}
             </Text>
           </View>
         ) : live ? (
-          <Text variant="bodyStrong" style={[styles.center, { color: D.text }]}>
-            {t('scan.camera.hint')}
-          </Text>
+          <View testID="camera-hint" style={[styles.hint, hintBox]}>
+            <Text variant="bodyStrong" style={[styles.center, { color: D.text }]}>
+              {t('scan.camera.hint')}
+            </Text>
+          </View>
         ) : null}
       </View>
       <View style={{ gap: theme.spacing.md, paddingHorizontal: theme.spacing.xl, paddingBottom: theme.spacing.xl + insets.bottom }}>
@@ -198,7 +203,6 @@ export function Scanner({ live, reading, looking, onScanned, notice, onEnterCode
             role="switch"
             icon="torch"
             label={t('scan.camera.torch')}
-            a11yLabel={t(lit ? 'scan.camera.torchOff' : 'scan.camera.torchOn')}
             checked={lit}
             lit={lit}
             onPress={() => setTorch(!lit)}
@@ -216,8 +220,9 @@ const styles = StyleSheet.create({
   aim: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center' },
   center: { textAlign: 'center' },
+  shrink: { flexShrink: 1 },
+  hint: { maxWidth: 360 },
   bar: { flexDirection: 'row' },
   barButton: { flex: 1, flexBasis: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: 52, paddingVertical: 8, borderWidth: 1 },
   barLabel: { flexShrink: 1, textAlign: 'center' },
-  pressed: { transform: [{ scale: 0.97 }] },
 });

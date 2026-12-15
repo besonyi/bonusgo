@@ -35,7 +35,7 @@ function TabBarWithQr({ afterIndex, ...props }: BottomTabBarProps & { afterIndex
       <Pressable
         testID="tab-qr"
         accessibilityRole="button"
-        accessibilityLabel={t('cards.qrLabel')}
+        accessibilityLabel={t('tabs.myCode')}
         onPress={() => router.navigate('/qr')}
         style={[styles.qr, { left: `${share * 100}%`, marginLeft: offset }]}
       >
@@ -55,7 +55,7 @@ function TabBarWithQr({ afterIndex, ...props }: BottomTabBarProps & { afterIndex
             >
               <Icon name="qr" color={colors.onPrimary} size={26} />
             </View>
-            {/* The visible name, as on the tabs; the button's spoken name is set above. */}
+            {/* The visible name, as on the tabs; the spoken name is the same words, so voice control finds it. */}
             <Text style={[styles.qrLabel, { color: colors.primaryInk }]} maxFontSizeMultiplier={1.2} importantForAccessibility="no">
               {t('tabs.myCode')}
             </Text>
