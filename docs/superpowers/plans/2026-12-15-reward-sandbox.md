@@ -39,6 +39,15 @@
 10. Stamp rule *(owner decided 2026-12-15)*: the Nth visit is the reward. `stampsRequired` keeps its name and range (2–20) and means N; a card is **ready after N − 1 stamps** (change `applyStamp` in `stamping/engine.ts` and `summarize`; `progress.target` stays N for display, the last slot being the reward). Cards already in progress are migrated so nothing a customer earned is lost: a card whose `stamps ≥ target − 1` becomes `ready`.
 11. Stamps per visit or per item *(owner decided)*: `stamp_programs.stamp_per` `'visit' | 'item'`, default `'visit'`; in `stampsProgramSchema` as `stampPer`. With `'visit'` the staff stepper starts at 1 and is a correction; with `'item'` staff set 1–5.
 
+### Pre-flight rulings (2026-12-15, before Task 1; they bind the tasks named)
+
+12. Limits are in bani as `LIMITS` states: `maxBillMinor` 100 000–10 000 000 bani (1 000–100 000 MDL), default 1 000 000 (10 000 MDL). Ruling 7's "1 000" means 1 000 MDL. (Tasks 1, 2, 10)
+13. `formatMdl(minor, locale: Locale)` takes `'ro' | 'ru' | 'en'` and formats all three the same way (`1 000 MDL`, `436,50 MDL`): the amount is Moldovan money and reads the same on every screen. (Task 1)
+14. Wherever a schema carries `rewardTextRo` and `rewardTextRu`, it also carries `rewardTextEn: string | null` (customer summary, reward history, programmes); screens pick the text with `rewardText(program, locale)` from Task 0. (Tasks 1, 4, 6, 7, 9, 10)
+15. New category labels and every new string get English too, per Global Constraints (Task 1 step 4 lists only RO/RU). (All tasks)
+16. Ruling 11's `stampPer`: Task 1 adds `stampPer: 'visit' | 'item'` (default `'visit'`) to `stampsProgramSchema`; Task 2 adds the `stamp_programs.stamp_per` column in its migration; Task 10's stamps block offers it as two radio options ("la fiecare vizită" / "la fiecare produs"). (Tasks 1, 2, 4, 8, 10)
+17. Ruling 10 (ready after N − 1 stamps) is done in Task 4, with the `applyStamp`/`summarize` change and its own migration that marks in-progress cards with `stamps ≥ target − 1` as `ready`, plus a test for that migration's rule. (Task 4)
+
 ## Review Focus
 
 - A bill typed as `450`, `450,5`, `450,50`, `0450` or `450,505` on the staff keypad: the first four are 45000/45050/45050/45000 bani, the last cannot be typed (third decimal refused); a bill over `maxBillMinor` is refused before sending with the ceiling shown. → Task 8 tests.
@@ -260,7 +269,7 @@ expect(lookupBody.safeParse({ code: '482-177' }).success).toBe(true);
 
 **Interfaces:**
 - Consumes: `buildSummary` (Task 4), `resolveInk` (Task 2).
-- Produces: `GET /me/shop-cards → ShopCard[]` — one per approved business where the customer has a card or a wallet; sorted: any ready stamp reward first, then `lastActivityAt` desc (latest non-undone `stamp`/`visit`/`redeem` event, else newest card or wallet), then name, then id. Query count must not grow with the number of businesses (batch like `buildMyCards`). `GET /me/rewards/history → RewardHistoryItem[]` — the customer's last 20 non-undone `redeem` events, newest first, with the reward texts of the stamp programme. `/me/cards` stays until Task 11.
+- Produces: `GET /me/shop-cards → ShopCard[]` — one per approved business where the customer has a card or a wallet; sorted: any ready stamp reward first, then `lastActivityAt` desc (latest non-undone `stamp`/`visit`/`redeem` event, else newest card or wallet), then name, then id. Query count must not grow with the number of businesses (batch like `buildMyCards`). `GET /me/rewards/history → RewardHistoryItem[]` — the customer's last 20 non-undone `redeem` events, newest first, with the reward texts of the stamp programme. `/me/cards` stays until Task 12.
 
 - [ ] **Step 1: Write failing tests:** `a customer with stamps at one shop and a discount at another gets two shop cards`; `ink colour falls back to the category colour`; `a ready reward sorts first`; `a suspended business is left out`; `history lists redemptions newest first and leaves out undone ones`.
 - [ ] **Step 2–4:** run, implement, run `pnpm --filter api test && pnpm typecheck`.
