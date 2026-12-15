@@ -410,6 +410,21 @@ describe('the customer panel', () => {
     );
   });
 
+  test('a business without a stamp programme shows the customer with no stamp section', async () => {
+    mockApi({ '/businesses/b1/lookup': found({ progress: null }) });
+    await renderApp();
+
+    await fireScan(validQr);
+
+    expect(await screen.findByText('Ana')).toBeOnTheScreen();
+    expect(screen.queryByTestId('stamp-button')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByText(/\d+\/\d+/)).toBeNull();
+    expect(screen.queryByTestId('stamp-holes-row', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByText(ro.scan.customer.redeem)).toBeNull();
+    expect(screen.getByText(ro.scan.customer.another)).toBeOnTheScreen();
+  });
+
   test('cooldown disables stamping but not Redeem', async () => {
     jest.useFakeTimers();
     mockApi({

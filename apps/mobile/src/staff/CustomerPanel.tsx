@@ -72,8 +72,10 @@ export function CustomerPanel({ state, pick, stamp, redeem, undo, retry, next, t
   const error = state.step === 'submitting' ? undefined : state.error;
   const again = state.step === 'submitting' ? (state.isRetry ? state : undefined) : state.retry;
   const picked = state.step === 'done' ? null : state.picked;
-  // A business without a stamp programme has no stamp section; the figures stay at zero.
-  const { stamps, target, readyRewards } = state.lookup.progress ?? { stamps: 0, target: 1, readyRewards: 0 };
+  // A business without a stamp programme has no stamp section: no count, holes, chips or stamp button.
+  const progress = state.lookup.progress;
+  const hasStamps = progress !== null;
+  const { stamps, target, readyRewards } = progress ?? { stamps: 0, target: 0, readyRewards: 0 };
   const name = state.lookup.customer.firstName?.trim() || t('scan.customer.noName');
 
   const recorded = result && !error && result.outcome.kind !== 'undo' ? result.outcome : null;
@@ -151,7 +153,7 @@ export function CustomerPanel({ state, pick, stamp, redeem, undo, retry, next, t
         {again ? null : redeemButton(cooling)}
         {again ? (
           retryButton
-        ) : (
+        ) : hasStamps ? (
           <>
             <View accessibilityRole="radiogroup" accessibilityLabel={t('scan.customer.more')} style={[styles.chips, { gap: theme.spacing.sm }]}>
               {MORE.map((n) => {
@@ -192,7 +194,7 @@ export function CustomerPanel({ state, pick, stamp, redeem, undo, retry, next, t
               onPress={() => stamp(amount)}
             />
           </>
-        )}
+        ) : null}
         <Button variant="quiet" label={t('scan.customer.another')} disabled={busy !== null} onPress={next} />
       </>
     );
@@ -206,7 +208,7 @@ export function CustomerPanel({ state, pick, stamp, redeem, undo, retry, next, t
           testID="customer-card"
           accessible
           accessibilityLiveRegion={result ? 'assertive' : 'polite'}
-          accessibilityLabel={[headline, t('scan.customer.progressLabel', { name, stamps, target }), readyText].filter(Boolean).join('. ')}
+          accessibilityLabel={[headline, hasStamps ? t('scan.customer.progressLabel', { name, stamps, target }) : name, readyText].filter(Boolean).join('. ')}
           style={{
             gap: theme.spacing.md,
             padding: theme.spacing.xl,
@@ -239,7 +241,7 @@ export function CustomerPanel({ state, pick, stamp, redeem, undo, retry, next, t
                 {name}
               </Text>
             </View>
-            {rewardEarned ? (
+            {!hasStamps ? null : rewardEarned ? (
               // A full card: what the customer has won is the news, not the empty next card.
               <Text variant="title" color={ink}>
                 {t('scan.done.rewardEarned')}
@@ -255,7 +257,7 @@ export function CustomerPanel({ state, pick, stamp, redeem, undo, retry, next, t
               {count}
             </Text>
           ) : null}
-          <StampHoles total={target} filled={stamps} size="large" ready={readyRewards > 0} onInk={onInk} />
+          {hasStamps ? <StampHoles total={target} filled={stamps} size="large" ready={readyRewards > 0} onInk={onInk} /> : null}
           {readyText && !(rewardEarned && readyRewards === 1) ? (
             <View
               style={[
