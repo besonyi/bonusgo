@@ -1,9 +1,9 @@
-import { lookupBody, redeemBody, stampBody } from '@bonusgo/shared';
+import { lookupBody, redeemBody, stampBody, visitBody } from '@bonusgo/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { AppError } from '../http/errors';
 import { parseUuidParam, requireMember } from '../http/auth';
-import { lookupCustomer, redeemReward, requireApprovedBusiness, stampCustomer, undoEvent } from './service';
+import { lookupCustomer, recordVisit, redeemReward, requireApprovedBusiness, stampCustomer, undoEvent } from './service';
 
 const eventIdParam = z.uuid();
 
@@ -28,6 +28,14 @@ export function registerStampingRoutes(app: FastifyInstance): void {
     const businessId = parseUuidParam(id);
     await requireApprovedBusiness(app.deps.db, businessId);
     return stampCustomer(app.deps, user.id, businessId, stampBody.parse(req.body));
+  });
+
+  app.post('/businesses/:id/visits', async (req) => {
+    const { id } = req.params as { id: string };
+    const { user } = await requireMember(req, id, ['owner', 'staff']);
+    const businessId = parseUuidParam(id);
+    await requireApprovedBusiness(app.deps.db, businessId);
+    return recordVisit(app.deps, user.id, businessId, visitBody.parse(req.body));
   });
 
   app.post('/businesses/:id/redemptions', async (req) => {

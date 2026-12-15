@@ -6,7 +6,7 @@ export class AppError extends Error {
   constructor(
     public readonly status: number,
     public readonly code: ErrorCode,
-    public readonly extra: { retryAfterSeconds?: number } = {},
+    public readonly extra: { retryAfterSeconds?: number; maxBillMinor?: number } = {},
   ) {
     super(code);
   }
@@ -15,6 +15,7 @@ export class AppError extends Error {
 export interface ErrorBody {
   error: ErrorCode;
   retryAfterSeconds?: number;
+  maxBillMinor?: number;
 }
 
 export function registerErrorHandling(app: FastifyInstance): void {
@@ -27,6 +28,9 @@ export function registerErrorHandling(app: FastifyInstance): void {
       const body: ErrorBody = { error: err.code };
       if (err.extra.retryAfterSeconds !== undefined) {
         body.retryAfterSeconds = err.extra.retryAfterSeconds;
+      }
+      if (err.extra.maxBillMinor !== undefined) {
+        body.maxBillMinor = err.extra.maxBillMinor;
       }
       return reply.status(err.status).send(body);
     }

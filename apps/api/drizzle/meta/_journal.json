@@ -36,6 +36,13 @@
       "when": 1797309554510,
       "tag": "0004_ready_after_n_minus_one",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797309727173,
+      "tag": "0005_visit_receipt",
+      "breakpoints": true
     }
   ]
 }

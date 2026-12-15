@@ -172,6 +172,8 @@ export const stampEvents = pgTable(
     bonus: integer('bonus').notNull().default(0),
     billMinor: integer('bill_minor'),
     discountMinor: integer('discount_minor').notNull().default(0),
+    /** The percent the receipt applied; with the money columns it is the recorded receipt of a visit. */
+    discountPercent: integer('discount_percent').notNull().default(0),
     pointsUsed: integer('points_used').notNull().default(0),
     pointsEarned: integer('points_earned').notNull().default(0),
     walletDelta: jsonb('wallet_delta'),
