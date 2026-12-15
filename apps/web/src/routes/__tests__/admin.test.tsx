@@ -1,5 +1,6 @@
 import type { AdminBusiness } from '@bonusgo/shared';
 import { screen, waitFor, within } from '@testing-library/react';
+import { i18n, setLanguage } from '../../i18n';
 import ro from '../../i18n/ro.json';
 import { fakeApi, me, renderApp } from '../../test/fakeApi';
 
@@ -98,4 +99,19 @@ test('non-admin sees no admin page', async () => {
   expect(location()).toBe('/signup');
   expect(screen.queryByRole('heading', { name: ro.admin.title })).not.toBeInTheDocument();
   expect(server.calls.filter((c) => c.path.startsWith('/admin'))).toHaveLength(0);
+});
+
+test('the registration date follows the language: day-month-year with English month names in English', async () => {
+  fakeApi({
+    'GET /me': { status: 200, body: me({ isPlatformAdmin: true }) },
+    'GET /admin/businesses?status=pending': { status: 200, body: pending },
+  });
+  await setLanguage('en');
+  try {
+    renderApp('/admin');
+    await screen.findByRole('article', { name: 'Cafeneaua Albastră' });
+    expect(within(row('Cafeneaua Albastră')).getByText(/^13 Dec 2026/)).toBeInTheDocument();
+  } finally {
+    await i18n.changeLanguage('ro');
+  }
 });

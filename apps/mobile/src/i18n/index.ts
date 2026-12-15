@@ -5,6 +5,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { api, type ClientErrorCode } from '@/api/client';
 import { getToken } from '@/api/credentials';
+import en from './en.json';
 import ro from './ro.json';
 import ru from './ru.json';
 
@@ -13,7 +14,7 @@ export type Locale = (typeof LOCALES)[number];
 const LOCALE_KEY = 'bonusgo.locale';
 
 void i18n.use(initReactI18next).init({
-  resources: { ro: { translation: ro }, ru: { translation: ru } },
+  resources: { ro: { translation: ro }, ru: { translation: ru }, en: { translation: en } },
   lng: 'ro',
   fallbackLng: 'ro',
   supportedLngs: [...LOCALES],
@@ -26,10 +27,11 @@ function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (LOCALES as readonly string[]).includes(value);
 }
 
-/** Stored choice first; on first launch Russian devices get ru, everyone else ro. */
+/** Stored choice first; on first launch Russian and English devices get ru and en, everyone else ro. */
 export async function initLanguage(): Promise<Locale> {
   const stored = await SecureStore.getItemAsync(LOCALE_KEY);
-  const locale: Locale = isLocale(stored) ? stored : getLocales()[0]?.languageCode === 'ru' ? 'ru' : 'ro';
+  const device = getLocales()[0]?.languageCode;
+  const locale: Locale = isLocale(stored) ? stored : device === 'ru' || device === 'en' ? device : 'ro';
   await i18n.changeLanguage(locale);
   return locale;
 }

@@ -1,4 +1,4 @@
-import type { MyCard } from '@bonusgo/shared';
+import { formatMemberCode, type Locale, type ShopCard as ShopCardData } from '@bonusgo/shared';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,11 +6,11 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError } from '@/api/client';
 import { useSession } from '@/auth/session';
-import { CardRow } from '@/cards/CardRow';
-import { useMyCards } from '@/cards/useMyCards';
+import { ShopCard } from '@/cards/ShopCard';
+import { useShopCards } from '@/cards/useShopCards';
+import { spokenDigits } from '@/qr/spokenDigits';
 import { errorMessage } from '@/i18n';
 import { Button } from '@/theme/components/Button';
-import { Icon } from '@/theme/components/Icon';
 import { QrCode } from '@/theme/components/QrCode';
 import { Text } from '@/theme/components/Text';
 import { Wordmark } from '@/theme/components/Wordmark';
@@ -42,38 +42,19 @@ function MemberCard() {
             {me.user.firstName}
           </Text>
         ) : null}
+        {me.user.memberCode ? (
+          <Text
+            variant="bodyStrong"
+            color="onPrimary"
+            accessibilityLabel={`${t('cards.memberCodeLabel')}: ${spokenDigits(me.user.memberCode)}`}
+            style={styles.memberCode}
+          >
+            {formatMemberCode(me.user.memberCode)}
+          </Text>
+        ) : null}
         <Text variant="caption" color="onPrimaryMuted">
           {t('cards.qrHint')}
         </Text>
-      </View>
-    </View>
-  );
-}
-
-/** A reward waiting at one business, in gold: the one place the accent is used. */
-function ReadyBanner({ card }: { card: MyCard }) {
-  const { t, i18n } = useTranslation();
-  const theme = useTheme();
-  const { readyRewards } = card.progress;
-  const readyText = readyRewards > 1 ? t('cards.rewardsReady', { count: readyRewards }) : t('cards.rewardReady');
-  const reward = i18n.language === 'ru' ? card.rewardTextRu : card.rewardTextRo;
-  return (
-    <View
-      accessible
-      accessibilityLabel={`${readyText}, ${card.businessName}, ${reward}`}
-      style={[
-        styles.banner,
-        { gap: theme.spacing.md, padding: theme.spacing.md + 2, borderRadius: theme.radius.lg, backgroundColor: theme.colors.accentSoft },
-      ]}
-    >
-      <View style={[styles.bannerMark, { backgroundColor: theme.colors.accent }]}>
-        <Icon name="gift" color={theme.colors.onAccent} size={22} />
-      </View>
-      <View style={[styles.grow, { gap: 2 }]}>
-        <Text variant="label" color="onAccentSoft" style={styles.bannerTitle}>
-          {readyText}
-        </Text>
-        <Text variant="caption" color="onAccentSoftMuted">{`${card.businessName} · ${reward}`}</Text>
       </View>
     </View>
   );
@@ -108,10 +89,11 @@ function Gap() {
 }
 
 export default function MyCards() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { me, refresh: refreshProfile } = useSession();
-  const cards = useMyCards();
+  const cards = useShopCards();
+  const locale = i18n.language as Locale;
   const { refetch } = cards;
   const [pulling, setPulling] = useState(false);
   const [retrying, setRetrying] = useState(false);
@@ -162,7 +144,6 @@ export default function MyCards() {
     );
   }
 
-  const ready = cards.data?.filter((card) => card.progress.readyRewards > 0) ?? [];
   const header = (
     <View style={{ gap: theme.spacing.lg }}>
       <View style={{ gap: 2 }}>
@@ -173,9 +154,6 @@ export default function MyCards() {
       </View>
       <MemberCard />
       <Button variant="inverse" icon="qr" label={t('cards.showQr')} onPress={() => router.navigate('/qr')} />
-      {ready.map((card) => (
-        <ReadyBanner key={card.businessId} card={card} />
-      ))}
       {cards.isRefetchError ? (
         <Text variant="caption" color="textMuted" accessibilityRole="alert" accessibilityLiveRegion="polite">
           {t('cards.staleNotice')}
@@ -187,11 +165,11 @@ export default function MyCards() {
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={[styles.fill, { backgroundColor: theme.colors.background }]}>
-      <FlatList<MyCard>
+      <FlatList<ShopCardData>
         testID="cards-list"
         data={cards.data ?? []}
         keyExtractor={(card) => card.businessId}
-        renderItem={({ item }) => <CardRow card={item} />}
+        renderItem={({ item }) => <ShopCard card={item} locale={locale} />}
         ListHeaderComponent={header}
         ListHeaderComponentStyle={{ marginBottom: cards.data?.length ? theme.spacing.md : 0 }}
         ItemSeparatorComponent={Gap}
@@ -212,11 +190,8 @@ export default function MyCards() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  grow: { flex: 1 },
   memberTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   memberName: { fontSize: 20, lineHeight: 26 },
-  banner: { flexDirection: 'row', alignItems: 'center' },
-  bannerMark: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  bannerTitle: { fontSize: 15 },
+  memberCode: { fontVariant: ['tabular-nums'], letterSpacing: 2 },
   pressed: { transform: [{ scale: 0.97 }] },
 });

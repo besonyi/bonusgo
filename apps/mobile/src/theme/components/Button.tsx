@@ -4,7 +4,7 @@ import { useTheme } from '../useTheme';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 
-type Variant = 'primary' | 'secondary' | 'quiet' | 'inverse';
+type Variant = 'primary' | 'secondary' | 'quiet' | 'inverse' | 'danger';
 
 type Props = {
   label: string;
@@ -12,7 +12,8 @@ type Props = {
   /**
    * primary: the one main action of a screen, in green. inverse: the dark action that sits beside
    * the green ("show code", "scan next"). secondary: a white button with a hairline (the next best
-   * thing to do). quiet: a text action (resend, change number, undo).
+   * thing to do). quiet: a text action (resend, change number, undo). danger: white with a red edge
+   * and red text, for leaving (sign out); it asks before it acts.
    */
   variant?: Variant;
   /**
@@ -37,6 +38,7 @@ const FILL: Record<Variant, { rest: keyof Colors | null; pressed: keyof Colors; 
   inverse: { rest: 'inverse', pressed: 'inversePressed', ink: 'onInverse' },
   secondary: { rest: 'surface', pressed: 'hairline', ink: 'text' },
   quiet: { rest: null, pressed: 'primarySoft', ink: 'primaryInk' },
+  danger: { rest: 'surface', pressed: 'hairline', ink: 'danger' },
 };
 
 /**
@@ -93,6 +95,7 @@ export function Button({
           backgroundColor: disabled && !quiet ? colors.disabled : pressed ? colors[fill.pressed] : fill.rest ? colors[fill.rest] : 'transparent',
         },
         variant === 'secondary' && { borderWidth: 1, borderColor: colors.hairline },
+        variant === 'danger' && { borderWidth: 1.5, borderColor: colors.danger },
         pressed && styles.pressed,
       ]}
     >

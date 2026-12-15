@@ -61,15 +61,28 @@ async function events() {
 
 test('lookup by QR shows name and progress', async () =>
   expect((await lookup({ qr: customer.qr })).json()).toEqual({
-    customer: { id: customer.id, firstName: 'Ion' },
+    customer: { id: customer.id, firstName: 'Ion', phoneTail: '555' },
     progress: { stamps: 0, target: 10, readyRewards: 0 },
+    summary: {
+      stamps: {
+        enabled: true,
+        progress: { stamps: 0, target: 10, readyRewards: 0 },
+        stampName: expect.any(String),
+        rewardTextRo: expect.any(String),
+        rewardTextRu: expect.any(String),
+        rewardTextEn: null,
+      },
+      discount: null,
+      points: null,
+    },
     cooldownSecondsLeft: 0,
+    billCooldownSecondsLeft: 0,
   }));
 
 test('lookup by phone in local format', async () => {
   const res = await lookup({ phone: '069 555 555' });
   expect(res.statusCode).toBe(200);
-  expect(res.json().customer).toEqual({ id: customer.id, firstName: 'Ion' });
+  expect(res.json().customer).toEqual({ id: customer.id, firstName: 'Ion', phoneTail: '555' });
   expect((await lookup({ phone: '+37369555555' })).json().customer.id).toBe(customer.id);
 });
 
@@ -144,9 +157,9 @@ test('second stamp inside 120 s is refused, then allowed', async () => {
   t.clock.advance(30);
   const res = await stamp({ amount: 1 });
   expect(res.statusCode).toBe(429);
-  expect(res.json()).toEqual({ error: 'cooldown', retryAfterSeconds: 90 });
+  expect(res.json()).toEqual({ error: 'cooldown', retryAfterSeconds: 90, kind: 'stamps' });
   t.clock.advance(89.5);
-  expect((await stamp({ amount: 1 })).json()).toEqual({ error: 'cooldown', retryAfterSeconds: 1 });
+  expect((await stamp({ amount: 1 })).json()).toEqual({ error: 'cooldown', retryAfterSeconds: 1, kind: 'stamps' });
   t.clock.advance(1.5);
   const after = await stamp({ amount: 1 });
   expect(after.statusCode).toBe(200);
@@ -190,11 +203,12 @@ test.each([
 });
 
 test('five stamps in one scan carry over into a new card', async () => {
-  await setProgram(t.app, owner.token, businessId, { stampsRequired: 3, welcomeBonus: 2 });
+  await setProgram(t.app, owner.token, businessId, { stampsRequired: 4, welcomeBonus: 2 });
+  // 5 + bonus 2 = 7 stamps; a card of 4 is ready after 3 (ruling 10) → two ready, 1/4.
   const res = await stamp({ amount: 5 });
-  expect(res.json().progress).toEqual({ stamps: 1, target: 3, readyRewards: 2 });
+  expect(res.json().progress).toEqual({ stamps: 1, target: 4, readyRewards: 2 });
   t.clock.advance(121);
-  expect((await lookup({ qr: customer.qr })).json().progress).toEqual({ stamps: 1, target: 3, readyRewards: 2 });
+  expect((await lookup({ qr: customer.qr })).json().progress).toEqual({ stamps: 1, target: 4, readyRewards: 2 });
 });
 
 test('retry with the same idempotency key stamps once', async () => {
@@ -258,7 +272,7 @@ test('simultaneous requests with one key for two customers: one stamps, one is r
 test('two staff stamping at the same moment: one succeeds, one gets cooldown', async () => {
   const results = await Promise.all([stamp({ amount: 1 }, staff), stamp({ amount: 1 }, staff2)]);
   expect(results.map((r) => r.statusCode).sort()).toEqual([200, 429]);
-  expect(results.find((r) => r.statusCode === 429)!.json()).toEqual({ error: 'cooldown', retryAfterSeconds: 120 });
+  expect(results.find((r) => r.statusCode === 429)!.json()).toEqual({ error: 'cooldown', retryAfterSeconds: 120, kind: 'stamps' });
   expect(await events()).toHaveLength(1);
   t.clock.advance(121);
   expect((await lookup({ qr: customer.qr })).json().progress).toEqual({ stamps: 2, target: 10, readyRewards: 0 });
@@ -343,18 +357,19 @@ test('a card in progress keeps its target after the owner changes the program', 
 test('a stamp exactly 120 s after the previous one succeeds; at 119 s it is refused', async () => {
   await stamp({ amount: 1 });
   t.clock.advance(119);
-  expect((await stamp({ amount: 1 })).json()).toEqual({ error: 'cooldown', retryAfterSeconds: 1 });
+  expect((await stamp({ amount: 1 })).json()).toEqual({ error: 'cooldown', retryAfterSeconds: 1, kind: 'stamps' });
   t.clock.advance(1);
   expect((await stamp({ amount: 1 })).statusCode).toBe(200);
 });
 
 test('a customer whose only cards are redeemed gets no welcome bonus', async () => {
-  await setProgram(t.app, owner.token, businessId, { stampsRequired: 2, welcomeBonus: 1 });
-  expect((await stamp({ amount: 1 })).json().progress).toEqual({ stamps: 0, target: 2, readyRewards: 1 });
+  // 1 + bonus 1 fills a card of 3, which is ready after 2 stamps (ruling 10).
+  await setProgram(t.app, owner.token, businessId, { stampsRequired: 3, welcomeBonus: 1 });
+  expect((await stamp({ amount: 1 })).json().progress).toEqual({ stamps: 0, target: 3, readyRewards: 1 });
   expect((await redeemAs(t.app, staff.token, businessId, { customerId: customer.id, locationId })).statusCode).toBe(200);
   t.clock.advance(121);
   const res = await stamp({ amount: 1 });
-  expect(res.json().progress).toEqual({ stamps: 1, target: 2, readyRewards: 0 });
+  expect(res.json().progress).toEqual({ stamps: 1, target: 3, readyRewards: 0 });
   expect((await events()).filter((e) => e.type === 'stamp').map((e) => e.bonus)).toEqual([1, 0]);
 });
 

@@ -14,6 +14,7 @@ const valid = {
   stampsRequired: 10,
   rewardTextRo: 'O cafea gratuită',
   rewardTextRu: 'Бесплатный кофе',
+  rewardTextEn: 'A free coffee',
   welcomeBonus: 1,
 };
 
@@ -47,6 +48,15 @@ test('PUT replaces the program and stamps updated_at from the clock', async () =
   expect(rows[0].updatedAt).toEqual(t.clock.now());
 });
 
+test('rewardTextEn is optional: left out or blank it is stored as null', async () => {
+  const { put, get } = await setup();
+  const { rewardTextEn: _omit, ...without } = valid;
+  expect((await put(without)).json()).toEqual({ ...without, rewardTextEn: null });
+  expect((await put({ ...valid, rewardTextEn: '  ' })).json()).toEqual({ ...valid, rewardTextEn: null });
+  expect((await get()).json()).toEqual({ ...valid, rewardTextEn: null });
+  expect((await put({ ...valid, rewardTextEn: 'x'.repeat(81) })).statusCode).toBe(400);
+});
+
 test('no program yet', async () => {
   const { get } = await setup();
   const res = await get();
@@ -70,6 +80,8 @@ test.each([
   { stampsRequired: 21 },
   { welcomeBonus: 3 },
   { welcomeBonus: -1 },
+  { stampsRequired: 3, welcomeBonus: 2 },
+  { stampsRequired: 2, welcomeBonus: 1 },
   { rewardTextRu: '' },
   { stampsRequired: 2.5 },
   { stampName: '' },
@@ -87,9 +99,9 @@ test.each([
 
 test('accepts the bounds', async () => {
   const { put } = await setup();
-  const low = { stampName: 'x', stampsRequired: 2, rewardTextRo: 'r', rewardTextRu: 'r', welcomeBonus: 0 };
+  const low = { stampName: 'x', stampsRequired: 2, rewardTextRo: 'r', rewardTextRu: 'r', rewardTextEn: null, welcomeBonus: 0 };
   expect((await put(low)).statusCode).toBe(200);
-  const high = { stampName: 'x'.repeat(30), stampsRequired: 20, rewardTextRo: 'r'.repeat(120), rewardTextRu: 'r'.repeat(120), welcomeBonus: 2 };
+  const high = { stampName: 'x'.repeat(30), stampsRequired: 20, rewardTextRo: 'r'.repeat(120), rewardTextRu: 'r'.repeat(120), rewardTextEn: 'r'.repeat(80), welcomeBonus: 2 };
   expect((await put(high)).json()).toEqual(high);
 });
 

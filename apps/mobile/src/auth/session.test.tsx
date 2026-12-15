@@ -10,7 +10,7 @@ jest.mock('@/api/client', () => ({ ...jest.requireActual('@/api/client'), api: j
 const apiMock = jest.mocked(api);
 
 const me = (firstName: string | null): MeResponse => ({
-  user: { id: 'u1', phone: '+37369123456', firstName, birthday: null, locale: 'ro', qr: 'bg1:abc' },
+  user: { id: 'u1', phone: '+37369123456', firstName, birthday: null, locale: 'ro', qr: 'bg1:abc', memberCode: '' },
   memberships: [],
   isPlatformAdmin: false,
 });
@@ -73,7 +73,7 @@ test('a 401 from any call signs the user out', async () => {
   // The real client calls the unauthorized handler on a 401; the session registers it.
   const real = jest.requireActual<typeof import('@/api/client')>('@/api/client');
   globalThis.fetch = jest.fn(async () => ({ status: 401, ok: false, text: async () => '{"error":"unauthenticated"}' })) as never;
-  await act(() => real.api('/me/cards').catch(() => undefined));
+  await act(() => real.api('/me/shop-cards').catch(() => undefined));
 
   expect(await screen.findByText('signedOut|-|-')).toBeOnTheScreen();
   expect(await getToken()).toBeNull();

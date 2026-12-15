@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
 import { BottomTabBar, Tabs, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/theme/components/Icon';
 import { TabIcon } from '@/theme/components/TabIcon';
 import { fonts } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-/** The round QR button: its size, how far it rises above the bar, and the room left for it between tabs. */
+/** The round QR button: its size, how far it rises above the bar, and the room left for it (and its "Codul meu" label) between tabs. */
 const QR_BUTTON = 60;
 const QR_RISE = 22;
 const QR_GAP = QR_BUTTON + 16;
@@ -27,7 +27,7 @@ function TabBarWithQr({ afterIndex, ...props }: BottomTabBarProps & { afterIndex
   // Each tab is (width - QR_GAP) / tabs wide; the gap opens after tab `afterIndex`. Its centre is
   // a share of the width plus a fixed offset, so no measuring is needed.
   const share = (afterIndex + 1) / props.state.routes.length;
-  const offset = QR_GAP * (0.5 - share) - QR_BUTTON / 2;
+  const offset = QR_GAP * (0.5 - share) - QR_GAP / 2;
 
   return (
     <View style={{ paddingTop: QR_RISE, backgroundColor: colors.background }} pointerEvents="box-none">
@@ -35,30 +35,40 @@ function TabBarWithQr({ afterIndex, ...props }: BottomTabBarProps & { afterIndex
       <Pressable
         testID="tab-qr"
         accessibilityRole="button"
-        accessibilityLabel={t('cards.qrLabel')}
+        accessibilityLabel={t('tabs.myCode')}
         onPress={() => router.navigate('/qr')}
-        style={({ pressed }) => [
-          styles.qr,
-          {
-            left: `${share * 100}%`,
-            marginLeft: offset,
-            backgroundColor: pressed ? colors.primaryPressed : colors.primary,
-            // The ring is the page ground, as in the mock-up: above the bar it melts into the strip
-            // behind the button, and over the white bar it reads as a notch cut around the button.
-            borderColor: colors.background,
-          },
-          pressed && styles.pressed,
-        ]}
+        style={[styles.qr, { left: `${share * 100}%`, marginLeft: offset }]}
       >
-        <Icon name="qr" color={colors.onPrimary} size={26} />
+        {({ pressed }) => (
+          <>
+            <View
+              style={[
+                styles.qrCircle,
+                {
+                  backgroundColor: pressed ? colors.primaryPressed : colors.primary,
+                  // The ring is the page ground, as in the mock-up: above the bar it melts into the strip
+                  // behind the button, and over the white bar it reads as a notch cut around the button.
+                  borderColor: colors.background,
+                },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Icon name="qr" color={colors.onPrimary} size={26} />
+            </View>
+            {/* The visible name, as on the tabs; the spoken name is the same words, so voice control finds it. */}
+            <Text style={[styles.qrLabel, { color: colors.primaryInk }]} maxFontSizeMultiplier={1.2} importantForAccessibility="no">
+              {t('tabs.myCode')}
+            </Text>
+          </>
+        )}
       </Pressable>
     </View>
   );
 }
 
 /**
- * The customer side: My cards and Profile, with the code button between them. Staff mode is not
- * here; staff reach it by choosing "Casier" on the sign-in page.
+ * The customer side: My cards, the code button, Rewards and Profile. Staff mode is not here; staff
+ * reach it by choosing "Casier" on the sign-in page.
  */
 export default function TabsLayout() {
   const { t } = useTranslation();
@@ -66,7 +76,7 @@ export default function TabsLayout() {
   const { colors } = theme;
   const insets = useSafeAreaInsets();
 
-  // The gap for the QR button opens after My cards: half of it on each side.
+  // The gap for the QR button opens between My cards and Rewards: half of it on each side.
   const beforeGap = { marginRight: QR_GAP / 2 };
   const afterGap = { marginLeft: QR_GAP / 2 };
 
@@ -97,10 +107,17 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="rewards"
+        options={{
+          title: t('tabs.rewards'),
+          tabBarItemStyle: afterGap,
+          tabBarIcon: ({ color, size }) => <TabIcon name="rewards" color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: t('tabs.profile'),
-          tabBarItemStyle: afterGap,
           tabBarIcon: ({ color, size }) => <TabIcon name="profile" color={color} size={size} />,
         }}
       />
@@ -109,9 +126,9 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  qr: {
-    position: 'absolute',
-    top: 0,
+  qr: { position: 'absolute', top: 0, width: QR_GAP, alignItems: 'center' },
+  qrLabel: { fontFamily: fonts.bold, fontSize: 11, lineHeight: 16, marginTop: 2, textAlign: 'center' },
+  qrCircle: {
     width: QR_BUTTON,
     height: QR_BUTTON,
     borderRadius: QR_BUTTON / 2,

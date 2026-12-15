@@ -12,7 +12,7 @@ const apiMock = jest.mocked(api);
 /** One membership per status given: business b1, b2, … each with `locations` locations (l1a, l1b, …). */
 function meWith(statuses: BusinessStatus[], locations = 1): MeResponse {
   return {
-    user: { id: 'u1', phone: '+37369123456', firstName: 'Ion', birthday: null, locale: 'ro', qr: 'bg1:abc' },
+    user: { id: 'u1', phone: '+37369123456', firstName: 'Ion', birthday: null, locale: 'ro', qr: 'bg1:abc', memberCode: '' },
     memberships: statuses.map((businessStatus, i) => ({
       businessId: `b${i + 1}`,
       businessName: `Business ${i + 1}`,

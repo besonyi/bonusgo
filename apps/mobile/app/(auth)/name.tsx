@@ -1,15 +1,17 @@
 import type { MeResponse, UpdateProfileBody } from '@bonusgo/shared';
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { api, ApiError } from '@/api/client';
 import { parseBirthday, type BirthdayFields } from '@/auth/birthday';
 import { useSession } from '@/auth/session';
 import { errorMessage } from '@/i18n';
+import { ArtScreen } from '@/theme/components/ArtScreen';
 import { Button } from '@/theme/components/Button';
-import { Screen } from '@/theme/components/Screen';
+import { ModeBadge } from '@/theme/components/LoginArt';
 import { Text } from '@/theme/components/Text';
 import { TextField } from '@/theme/components/TextField';
+import { Wordmark } from '@/theme/components/Wordmark';
 import { useTheme } from '@/theme/useTheme';
 
 type Errors = { firstName?: string; birthday?: string; submit?: string };
@@ -17,7 +19,8 @@ type Errors = { firstName?: string; birthday?: string; submit?: string };
 export default function NameScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { refresh } = useSession();
+  const { refresh, mode } = useSession();
+  const firstField = useRef<ComponentRef<typeof View>>(null);
   const [firstName, setFirstName] = useState('');
   const [birthday, setBirthday] = useState<BirthdayFields>({ day: '', month: '', year: '' });
   const [errors, setErrors] = useState<Errors>({});
@@ -52,7 +55,17 @@ export default function NameScreen() {
   }
 
   return (
-    <Screen>
+    <ArtScreen
+      variant={mode}
+      scene="name"
+      keepInView={firstField}
+      overlay={
+        <View style={[styles.overlay, { gap: theme.spacing.md }]}>
+          <Wordmark onPrimary />
+          {mode === 'staff' ? <ModeBadge label={t('staff.mode')} /> : null}
+        </View>
+      }
+    >
       <View style={[styles.body, { gap: theme.spacing.xl }]}>
         <View style={{ gap: theme.spacing.sm }}>
           <Text variant="title" accessibilityRole="header">
@@ -61,19 +74,21 @@ export default function NameScreen() {
           <Text color="textMuted">{t('name.subtitle')}</Text>
         </View>
 
-        <TextField
-          label={t('name.firstName')}
-          value={firstName}
-          onChangeText={(text) => {
-            setFirstName(text);
-            if (errors.firstName) setErrors((e) => ({ ...e, firstName: undefined }));
-          }}
-          textContentType="givenName"
-          autoComplete="given-name"
-          autoCapitalize="words"
-          maxLength={40}
-          error={errors.firstName}
-        />
+        <View ref={firstField}>
+          <TextField
+            label={t('name.firstName')}
+            value={firstName}
+            onChangeText={(text) => {
+              setFirstName(text);
+              if (errors.firstName) setErrors((e) => ({ ...e, firstName: undefined }));
+            }}
+            textContentType="givenName"
+            autoComplete="given-name"
+            autoCapitalize="words"
+            maxLength={40}
+            error={errors.firstName}
+          />
+        </View>
 
         <View style={{ gap: theme.spacing.sm }}>
           <Text variant="label" accessibilityRole="text">
@@ -106,12 +121,13 @@ export default function NameScreen() {
           ) : null}
         </View>
       </View>
-    </Screen>
+    </ArtScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  body: { flex: 1, justifyContent: 'center' },
+  overlay: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' },
+  body: { flexGrow: 1 },
   dateRow: { flexDirection: 'row', flexWrap: 'wrap' },
   dayMonth: { flexGrow: 1, flexBasis: 72 },
   year: { flexGrow: 1.5, flexBasis: 96 },

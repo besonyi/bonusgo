@@ -15,6 +15,41 @@
       "when": 1797207130311,
       "tag": "0001_talented_archangel",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797308006489,
+      "tag": "0002_english_reward_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797308794836,
+      "tag": "0003_reward_programmes",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797309554510,
+      "tag": "0004_ready_after_n_minus_one",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797309727173,
+      "tag": "0005_visit_receipt",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797309728173,
+      "tag": "0006_clamp_welcome_bonus",
+      "breakpoints": true
     }
   ]
 }

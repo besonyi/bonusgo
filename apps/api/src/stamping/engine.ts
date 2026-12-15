@@ -29,6 +29,12 @@ export class NoRewardReady extends EngineError {
 
 const isCount = (n: number) => Number.isInteger(n) && n >= 0;
 
+/**
+ * Ruling 10: the Nth visit is the reward. A card with target N holds N − 1 stamps and is ready
+ * when it has them; `target` stays N so the last slot can be drawn as the reward.
+ */
+export const stampsToReady = (target: number) => Math.max(target - 1, 1);
+
 export function applyStamp(
   cards: CardState[],
   input: { amount: number; bonus: number; currentTarget: number; newId: () => string },
@@ -45,9 +51,11 @@ export function applyStamp(
 
   const existing = active[0];
   if (existing) {
-    // A card already at or above its target is corrupt; treat it as full.
-    const put = Math.min(Math.max(existing.target - existing.stamps, 0), remaining);
-    const stampsAfter = existing.stamps >= existing.target ? existing.target : existing.stamps + put;
+    // A card already at or above its capacity (from before ruling 10, or corrupt) is treated as
+    // full: it keeps its stamps, becomes ready, and every new stamp carries onward.
+    const capacity = stampsToReady(existing.target);
+    const put = Math.min(Math.max(capacity - existing.stamps, 0), remaining);
+    const stampsAfter = existing.stamps + put;
     remaining -= put;
     deltas.push({
       cardId: existing.id,
@@ -56,12 +64,13 @@ export function applyStamp(
       stampsBefore: existing.stamps,
       stampsAfter,
       statusBefore: 'active',
-      statusAfter: stampsAfter >= existing.target ? 'ready' : 'active',
+      statusAfter: stampsAfter >= capacity ? 'ready' : 'active',
     });
   }
 
+  const capacity = stampsToReady(currentTarget);
   while (remaining > 0) {
-    const put = Math.min(currentTarget, remaining);
+    const put = Math.min(capacity, remaining);
     remaining -= put;
     deltas.push({
       cardId: newId(),
@@ -70,7 +79,7 @@ export function applyStamp(
       stampsBefore: 0,
       stampsAfter: put,
       statusBefore: null,
-      statusAfter: put >= currentTarget ? 'ready' : 'active',
+      statusAfter: put >= capacity ? 'ready' : 'active',
     });
   }
   return deltas;
@@ -131,6 +140,10 @@ export function applyDeltas(cards: CardState[], deltas: CardDelta[], now: Date):
   return result;
 }
 
+/**
+ * `stamps` counts the active card's stamps and `target` is N (ruling 10): the card is ready, and
+ * leaves the active slot, at N − 1 stamps, so an active card always shows fewer than N − 1.
+ */
 export function summarize(cards: CardState[], currentTarget: number): Progress {
   const active = cards.find((c) => c.status === 'active');
   return {

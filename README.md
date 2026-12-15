@@ -101,26 +101,34 @@ pnpm e2e                        # HTTP-level walk-through of the whole loop
 
 - [ ] 1. Web: log in, sign up a business, see "pending".
 - [ ] 2. Web `/admin`: approve it. Set the program to 3 stamps, welcome bonus 1. Invite the second phone's number as staff.
-- [ ] 3. Phone A (customer): log in, see the QR and an empty list.
-- [ ] 4. Phone B (staff): choose Casier on the sign-in page, log in, scan phone A, tap +1. Expected: 2/3 on both phones after refresh.
-- [ ] 5. Phone B: scan again at once. Expected: countdown, +1 disabled.
-- [ ] 6. After 2 minutes: +2. Expected: reward ready, 1/3. Redeem, then Undo, then Redeem again.
+- [ ] 3. Phone A (customer): log in, see the QR, the six-digit member code and an empty list.
+- [ ] 4. Phone B (staff): choose "Intră ca casier" on the sign-in page and log in. Expected: the staff screen opens straight on the camera, with the shop in the header, "Ieși", and no customer tabs. Scan phone A, tap "Dă o ștampilă". Expected: 2/3 on both phones after refresh.
+- [ ] 5. Phone B: "Scanează următorul", scan phone A again at once. Expected: the stamp countdown, "Dă o ștampilă" and the stepper disabled.
+- [ ] 6. After 2 minutes: set the stepper to 2 and give them. Expected: reward ready, 1/3. Redeem, then Undo, then Redeem again.
 - [ ] 7. Phone B: scan any non-BonusGo QR. Expected: "unknown card", scanner still live.
 - [ ] 8. Phone A: Profile, new QR code. Phone B scanning a screenshot of the old code gets "unknown card".
-- [ ] 9. Switch both phones to Russian and check no Romanian text remains on the screens used above.
-- [ ] Timing: from opening the Scan tab to the confirmed stamp (step 4) takes under 5 seconds on a mid-range Android phone. If slower, note where the time goes.
+- [ ] 9. Web: in the programmes, turn on the discount (1 000 MDL gives 3 %) and points (5 %). Phone B: scan phone A, type a bill of 1200, confirm. Expected: no discount on this bill, 60 points earned; phone A's shop card shows 3 %, 1 200 MDL spent and 60 points after refresh.
+  The result with the receipt stays on screen until "Scanează următorul" is tapped; it does not go back to the scanner by itself.
+- [ ] 10. After 2 minutes, phone B: look phone A up by its six-digit member code instead of scanning, type 450, use the 60 points, confirm. Expected: 3 % off (13,50 MDL), pay 376,50 MDL, 18 points left. Undo it: phone A is back to 60 points and 1 200 MDL spent. After a new QR code (step 8) the old member code is "unknown card" too.
+- [ ] 11. A stamp, then the bill at once: after 2 minutes, phone B scans phone A and taps "Dă o ștampilă", then, on the result, taps "Introdu suma bonului" right away (no rescan, no wait), types 100 and confirms. Expected: the stepper on the bill shows 0 with the note that the bill goes without a stamp; the bill is recorded (the receipt shows), and phone A has the stamp and the points of that bill. Scanning phone A again at once shows both waits: no stamp and no bill for 2 minutes.
+- [ ] 12. Switch both phones to Russian and check no Romanian text remains on the screens used above.
+- [ ] Timing: from opening the app on phone B (staff screen, camera live) to the confirmed stamp (step 4) takes under 5 seconds on a mid-range Android phone. If slower, note where the time goes.
 
 Device-only checks (not possible in tests):
 
 - [ ] Scanning speed: from pointing at a customer's QR to the customer panel, in a dim room and in daylight, on the slowest Android in use; also from "Scan next" to the next read.
-- [ ] Torch: turns on and off, goes off when leaving the tab, icon visible over a bright picture.
+- [ ] Torch: turns on and off, goes off when the app goes to the background or the staff screen is left, icon visible over a bright picture.
 - [ ] Haptics: a light tick on a read, a success buzz on a stamp, an error buzz on a failure or unknown code; not annoying at a hundred scans a day.
-- [ ] Permission flow: first opening of Scan shows the reason and the system dialog (in Romanian and Russian on iOS); after refusing, "Open settings" opens the app's settings and the camera starts on return without another tap. The camera indicator goes off on another tab and in the background and the picture comes back on return.
+- [ ] Permission flow: the first opening of the staff screen shows the reason and the system dialog (in Romanian and Russian on iOS); after refusing, "Open settings" opens the app's settings and the camera starts on return without another tap. The camera indicator goes off in the background and when the staff screen is left, and the picture comes back on return.
 - [ ] Brightness and readability: the customer's full-screen QR reads from the staff phone at arm's length; the result screen is readable in sunlight and in dark mode.
-- [ ] Tab labels: three tabs on a narrow phone, in both languages, nothing cut off.
-- [ ] One-handed use: +1, the chips and "Scan next" under the thumb on a small and a large phone; a fast double tap on +1 gives one stamp.
+- [ ] Customer tabs on a narrow phone, in both languages, nothing cut off: "Carduri" (My cards), the raised QR button "Codul meu" in the middle, "Recompense" (Rewards), "Profil" (Profile). The staff screen has no tabs.
+- [ ] One-handed use: "Dă o ștampilă", the stepper, the bill keypad with its confirm, and "Scanează următorul" under the thumb on a small and a large phone; a fast double tap on "Dă o ștampilă" gives one stamp.
 - [ ] Largest system font size: the customer panel and the result scroll and nothing is cut off.
-- [ ] Removing a staff member (or suspending the business) while the app is open: the next stamp is refused, the Scan tab disappears and the alert appears.
+- [ ] Removing a staff member (or suspending the business) while the app is open: the next stamp is refused, and the staff screen replaces the camera with "Scanarea nu mai e disponibilă" and the way to go on as a customer.
+
+## Deploy notes
+
+- **Migration 0004 (`0004_ready_after_n_minus_one`) runs outside trading hours.** It moves in-progress cards with `stamps ≥ target − 1` to ready. A stamp, redemption or visit recorded in the ten minutes before it runs (the undo window) whose card it flips to ready can no longer be undone: the undo expects the card still `active` and answers `undo_conflict`. Run it when no shop is serving customers, or wait ten minutes after the last action before running it.
 
 ## Not built yet
 

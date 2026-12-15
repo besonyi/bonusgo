@@ -24,12 +24,20 @@ function headersOf(call: number): Record<string, string> {
 }
 
 test('maps an error body to ApiError', async () => {
-  fetchMock.mockResolvedValue(respond(429, { error: 'cooldown', retryAfterSeconds: 90 }));
+  fetchMock.mockResolvedValue(respond(429, { error: 'cooldown', retryAfterSeconds: 90, kind: 'bill' }));
 
   const error = await api('/stamp', { method: 'POST', body: {} }).catch((e: unknown) => e);
 
   expect(error).toBeInstanceOf(ApiError);
-  expect(error).toMatchObject({ code: 'cooldown', retryAfterSeconds: 90 });
+  expect(error).toMatchObject({ code: 'cooldown', retryAfterSeconds: 90, cooldownKind: 'bill' });
+});
+
+test('bill_too_high carries the ceiling the server named', async () => {
+  fetchMock.mockResolvedValue(respond(400, { error: 'bill_too_high', maxBillMinor: 300_000 }));
+
+  const error = await api('/visits', { method: 'POST', body: {} }).catch((e: unknown) => e);
+
+  expect(error).toMatchObject({ code: 'bill_too_high', maxBillMinor: 300_000 });
 });
 
 test('a failed fetch becomes code network', async () => {
@@ -52,7 +60,7 @@ test('sends the token and a stable device id', async () => {
   fetchMock.mockResolvedValue(respond(200, { ok: true }));
 
   await api('/me');
-  await api('/me/cards');
+  await api('/me/shop-cards');
 
   const first = headersOf(0);
   const second = headersOf(1);

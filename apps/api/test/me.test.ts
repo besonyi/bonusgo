@@ -31,7 +31,7 @@ test.each([
   { firstName: 'x'.repeat(41) },
   { birthday: '17.05.1990' },
   { birthday: '1990-02-31' },
-  { locale: 'en' },
+  { locale: 'fr' },
   { firstName: 5 },
 ])('invalid profile %j is rejected', async (payload) => {
   const { token } = await loginAs(t.app, '069123456', 'Ion');

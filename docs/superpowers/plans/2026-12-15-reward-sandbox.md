@@ -8,9 +8,9 @@
 
 **Tech Stack:** pnpm monorepo; `packages/shared` (zod 4), `apps/api` (Fastify 5, Drizzle, Postgres 16, Vitest), `apps/mobile` (Expo SDK 58, Expo Router, TanStack Query, i18next, jest-expo + RNTL), `apps/web` (Vite, React, React Router, Vitest + RTL), `scripts/e2e.mjs`.
 
-**Spec:** `docs/superpowers/specs/2026-12-13-bonusgo-design.md` — §5 (wording), §6.1, §6.2 (member code), §6.3 (programmes, flow, anti-abuse), §6.4 (dashboard), §11 step 2. Mock-ups: design canvas "BonusGo fancy look prototype", page "Level 2 · All screens" (screens `L2-Cards`, `L2-QR`, `L2-Purchase`, `L2-Rewards`, `L2-Staff*`, `L2-Dashboard`).
+**Spec:** `docs/superpowers/specs/2026-12-13-bonusgo-design.md` — §5 (wording), §6.1, §6.2 (member code), §6.3 (programmes, flow, anti-abuse), §6.4 (dashboard), §11 step 2; round design `docs/superpowers/specs/2026-12-15-step2-build-design.md`. Mock-ups: `docs/mockups/level2/<Name>.png`, exported from the design canvas "BonusGo fancy look prototype" (Romanian page); a mock-up named `L2-X` below is the file `X.png`.
 
-**Scope:** the reward sandbox and the member code. New and changed screens use the Level 2 look from the mock-ups through the existing theme tokens. Not in this plan: restyling untouched screens, the live stamp moment and full-screen celebration, Discover, wallet passes, stats and the customers list.
+**Scope:** the reward sandbox and the member code. New and changed screens use the Level 2 look from the mock-ups through the existing theme tokens; Task 11 brings the remaining existing app screens to the same look. Not in this plan: the live stamp moment and full-screen celebration, Discover, wallet passes, stats and the customers list.
 
 ## Global Constraints
 
@@ -38,6 +38,15 @@
 
 10. Stamp rule *(owner decided 2026-12-15)*: the Nth visit is the reward. `stampsRequired` keeps its name and range (2–20) and means N; a card is **ready after N − 1 stamps** (change `applyStamp` in `stamping/engine.ts` and `summarize`; `progress.target` stays N for display, the last slot being the reward). Cards already in progress are migrated so nothing a customer earned is lost: a card whose `stamps ≥ target − 1` becomes `ready`.
 11. Stamps per visit or per item *(owner decided)*: `stamp_programs.stamp_per` `'visit' | 'item'`, default `'visit'`; in `stampsProgramSchema` as `stampPer`. With `'visit'` the staff stepper starts at 1 and is a correction; with `'item'` staff set 1–5.
+
+### Pre-flight rulings (2026-12-15, before Task 1; they bind the tasks named)
+
+12. Limits are in bani as `LIMITS` states: `maxBillMinor` 100 000–10 000 000 bani (1 000–100 000 MDL), default 1 000 000 (10 000 MDL). Ruling 7's "1 000" means 1 000 MDL. (Tasks 1, 2, 10)
+13. `formatMdl(minor, locale: Locale)` takes `'ro' | 'ru' | 'en'` and formats all three the same way (`1 000 MDL`, `436,50 MDL`): the amount is Moldovan money and reads the same on every screen. (Task 1)
+14. Wherever a schema carries `rewardTextRo` and `rewardTextRu`, it also carries `rewardTextEn: string | null` (customer summary, reward history, programmes); screens pick the text with `rewardText(program, locale)` from Task 0. (Tasks 1, 4, 6, 7, 9, 10)
+15. New category labels and every new string get English too, per Global Constraints (Task 1 step 4 lists only RO/RU). (All tasks)
+16. Ruling 11's `stampPer`: Task 1 adds `stampPer: 'visit' | 'item'` (default `'visit'`) to `stampsProgramSchema`; Task 2 adds the `stamp_programs.stamp_per` column in its migration; Task 10's stamps block offers it as two radio options ("la fiecare vizită" / "la fiecare produs"). (Tasks 1, 2, 4, 8, 10)
+17. Ruling 10 (ready after N − 1 stamps) is done in Task 4, with the `applyStamp`/`summarize` change and its own migration that marks in-progress cards with `stamps ≥ target − 1` as `ready`, plus a test for that migration's rule. (Task 4)
 
 ## Review Focus
 
@@ -260,7 +269,7 @@ expect(lookupBody.safeParse({ code: '482-177' }).success).toBe(true);
 
 **Interfaces:**
 - Consumes: `buildSummary` (Task 4), `resolveInk` (Task 2).
-- Produces: `GET /me/shop-cards → ShopCard[]` — one per approved business where the customer has a card or a wallet; sorted: any ready stamp reward first, then `lastActivityAt` desc (latest non-undone `stamp`/`visit`/`redeem` event, else newest card or wallet), then name, then id. Query count must not grow with the number of businesses (batch like `buildMyCards`). `GET /me/rewards/history → RewardHistoryItem[]` — the customer's last 20 non-undone `redeem` events, newest first, with the reward texts of the stamp programme. `/me/cards` stays until Task 11.
+- Produces: `GET /me/shop-cards → ShopCard[]` — one per approved business where the customer has a card or a wallet; sorted: any ready stamp reward first, then `lastActivityAt` desc (latest non-undone `stamp`/`visit`/`redeem` event, else newest card or wallet), then name, then id. Query count must not grow with the number of businesses (batch like `buildMyCards`). `GET /me/rewards/history → RewardHistoryItem[]` — the customer's last 20 non-undone `redeem` events, newest first, with the reward texts of the stamp programme. `/me/cards` stays until Task 12.
 
 - [ ] **Step 1: Write failing tests:** `a customer with stamps at one shop and a discount at another gets two shop cards`; `ink colour falls back to the category colour`; `a ready reward sorts first`; `a suspended business is left out`; `history lists redemptions newest first and leaves out undone ones`.
 - [ ] **Step 2–4:** run, implement, run `pnpm --filter api test && pnpm typecheck`.
@@ -289,7 +298,7 @@ expect(lookupBody.safeParse({ code: '482-177' }).success).toBe(true);
 ### Task 8: Mobile staff — code lookup, bill amount, points, one confirmation
 
 **Files:**
-- Modify: `apps/mobile/src/staff/scanMachine.ts`, `useScanFlow.ts`, `CustomerPanel.tsx`, `PhoneLookup.tsx` (becomes a code-first lookup with a phone fallback), `apps/mobile/app/(tabs)/scan.tsx`, i18n files
+- Modify: `apps/mobile/src/staff/scanMachine.ts`, `useScanFlow.ts`, `CustomerPanel.tsx`, `PhoneLookup.tsx` (becomes a code-first lookup with a phone fallback), `apps/mobile/app/staff.tsx` (staff mode is its own screen since staff sign-in; it has no tab bar), i18n files
 - Create: `apps/mobile/src/staff/BillKeypad.tsx`
 - Test: `apps/mobile/__tests__/scan.test.tsx`, `apps/mobile/src/staff/scanMachine.test.ts` (create if the machine has no unit test)
 
@@ -309,14 +318,14 @@ expect(lookupBody.safeParse({ code: '482-177' }).success).toBe(true);
 
 **Files:**
 - Create: `apps/mobile/app/(tabs)/rewards.tsx`
-- Modify: `apps/mobile/app/(tabs)/_layout.tsx` (tab order: My cards, Rewards, raised QR button, Profile; Scan stays for staff), i18n files
+- Modify: `apps/mobile/app/(tabs)/_layout.tsx` (customer tab order: My cards, raised QR button, Rewards, Profile; staff mode has no tabs, it is `app/staff.tsx`), i18n files
 - Test: `apps/mobile/__tests__/rewards.test.tsx`
 
 **Interfaces:**
 - Consumes: `GET /me/shop-cards`, `GET /me/rewards/history`.
 - Produces: sections (mock-up `L2-Rewards`) — **Pregătită acum** (gold card per ready stamp reward, button opens `/qr`), **Reducerile mele** (percent > 0 and active, ink-coloured card with `endsAt` when set: "valabil până la 14 dec. 2027"), **Punctele mele** (balance > 0), **Aproape gata** (stamp cards with 1–2 left, discount within 20 % of the next level's spend), **Primite** (history). Empty state uses the reward wording ("Prima recompensă te așteaptă").
 
-- [ ] **Step 1: Write failing tests:** `each section appears only when it has something`; `an ended discount is not listed`; `the raised QR button stays centred with four slots for customers and five for staff` (extend the existing tab tests).
+- [ ] **Step 1: Write failing tests:** `each section appears only when it has something`; `an ended discount is not listed`; `the raised QR button sits between My cards and Rewards and opens /qr` (extend the existing tab tests).
 - [ ] **Step 2–4:** run, implement, run `pnpm test && pnpm typecheck`.
 - [ ] **Step 5: Commit** `Add the Rewards tab`.
 
@@ -339,7 +348,36 @@ expect(lookupBody.safeParse({ code: '482-177' }).success).toBe(true);
 
 ---
 
-### Task 11: Remove the old shapes and extend the end-to-end walk
+### Task 11: The Level 2 look on the remaining app screens
+
+The screens Tasks 7–9 do not build get the canvas look. Behaviour does not change: same routes, same API calls, same
+guards, same keys; only layout, artwork and the components below. Existing tests keep passing, changed only where they
+assert on copy or structure the mock-up replaces.
+
+**Files:**
+- Create: `apps/mobile/src/theme/components/LoginArt.tsx` (react-native-svg, already a dependency), `apps/mobile/src/theme/components/SettingsGroup.tsx`
+- Modify: `apps/mobile/app/(auth)/phone.tsx`, `code.tsx`, `name.tsx`, `apps/mobile/app/(tabs)/profile.tsx`, `apps/mobile/app/(tabs)/_layout.tsx` (tab bar look only), `apps/mobile/app/staff.tsx`, `apps/mobile/src/staff/Scanner.tsx`, `PlaceChooser.tsx`, `apps/mobile/app/qr.tsx` (offline state only), `apps/mobile/src/theme/README.md` (record the new components and the login art), i18n files
+- Test: `apps/mobile/__tests__/login.test.tsx`, `scan.test.tsx`, create `apps/mobile/__tests__/profile.test.tsx` and `apps/mobile/src/theme/components/SettingsGroup.test.tsx`
+
+**Interfaces:**
+- Produces: `<LoginArt variant="customer" | "staff" />` — the green header art of `L2-Login` (three shop fronts, a stamp card with dots, the gold card with the gift and the % badge, soft rings) and the dark staff version of `L2-LoginStaff` (badge "Mod casier"); decorative, `accessible={false}`, scales to width, height capped so the phone field stays above the keyboard on 320×568. `<SettingsGroup rows={{ icon, label, value?, onPress, tone?: 'danger' }[]} />` — white rounded group of rows with an icon tile, label, value and chevron, each row a button with its label and value as one accessible name, at least 44 pt.
+- Screens and their mock-ups:
+  - Sign-in `L2-Login` / `L2-LoginStaff`: art on top with the wordmark and the RO / RU / EN switch over it, title and subtitle, the Client / Casier switch, phone field, **Continuă**, terms line. The staff switch swaps art and copy as today.
+  - Code `L2-Code`, `L2-CodeStaff`, `L2-CodeWrong`, `L2-CodeExpired`: six boxes, resend countdown, the wrong and expired states as in the mock-ups.
+  - Name: same look as Code (title, one field, primary button).
+  - Profile `L2-Profile`: the green identity card (initials, name, phone), then `SettingsGroup`s holding only rows whose feature exists today — **Limba** (opens the language choice, value the current language) and **Termeni și confidențialitate**; then **Ieși din cont** as the outlined danger button. Rows for appearance, card design, notifications, wallet, help, support chat and my data come with their features, not now.
+  - Tab bar: white bar, raised round green QR button labelled "Codul meu", active tab in `primaryInk`.
+  - Staff `L2-StaffScan`, `L2-StaffCamera`, `L2-StaffScanDetected`, `L2-StaffShopPick`, `L2-StaffNoAccess`, `L2-StaffNotFound`, `L2-StaffOffline`, `L2-StaffError`, `L2-StaffDoubleScan`, `L2-StaffRewardUsed`: dark header with the shop's tinted initial, "Mod casier", shop name and **Ieși**; corner guides and the hint line on the camera; the last-visit strip with **Anulează**; torch and **Introdu codul** at the bottom; each error state as its mock-up, still a `Notice` whose title says whether anything was recorded. No authored motion.
+  - QR offline `L2-QROffline`: the saved code still shown with the offline notice.
+- Rules: colours only from tokens (add a token, with its contrast noted and checked in `tokens.test.ts`, if the art needs one); Russian and English must fit without clipping (no `numberOfLines`); dark mode works on every restyled screen.
+
+- [ ] **Step 1: Write failing tests:** `sign-in shows the art, the language switch and the role switch, and the art is hidden from screen readers`; `the staff role swaps the art and the copy`; `profile lists language and terms, and sign out asks to confirm`; `a settings row reads its label and value as one name`; `the staff header shows the shop and Ieși`; `an error state says whether anything was recorded` (keep the existing assertions).
+- [ ] **Step 2–4:** run `pnpm --filter mobile test`, implement screen by screen against the mock-ups, run `pnpm test && pnpm typecheck`; screenshot sign-in, profile and the staff scan screen in light and dark (web export or simulator) and compare with the mock-ups.
+- [ ] **Step 5: Commit** `Bring the remaining app screens to the Level 2 look`.
+
+---
+
+### Task 12: Remove the old shapes and extend the end-to-end walk
 
 **Files:**
 - Modify: `apps/api/src/me/routes.ts` (remove `/me/cards` and `buildMyCards`), `packages/shared/src/schemas.ts` (remove `myCardSchema` if unused), `apps/api/test/my-cards.test.ts` (delete or fold into shop-cards), `scripts/e2e.mjs`, `README.md` (two-phone check gains a bill and a code lookup)

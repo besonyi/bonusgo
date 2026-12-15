@@ -12,6 +12,7 @@ import PhoneScreen from '../app/(auth)/phone';
 import TabsLayout from '../app/(tabs)/_layout';
 import MyCards from '../app/(tabs)/index';
 import ProfileScreen from '../app/(tabs)/profile';
+import RewardsScreen from '../app/(tabs)/rewards';
 import QrScreen from '../app/qr';
 import StaffScreen from '../app/staff';
 
@@ -22,7 +23,7 @@ type Call = { path: string; method: string; body?: unknown };
 
 function me(firstName: string | null): MeResponse {
   return {
-    user: { id: 'u1', phone: '+37369123456', firstName, birthday: null, locale: 'ro', qr: 'bg1:abc' },
+    user: { id: 'u1', phone: '+37369123456', firstName, birthday: null, locale: 'ro', qr: 'bg1:abc', memberCode: '' },
     memberships: [],
     isPlatformAdmin: false,
   };
@@ -45,7 +46,7 @@ function fakeApi(): Call[] {
       return me(firstName);
     }
     if (path === '/me') return me(firstName);
-    if (path === '/me/cards') return [];
+    if (path === '/me/shop-cards') return [];
     throw new Error(`unexpected call ${call.method} ${path}`);
   });
   return calls;
@@ -61,6 +62,7 @@ function renderApp() {
       '(auth)/name': NameScreen,
       '(tabs)/_layout': TabsLayout,
       '(tabs)/index': MyCards,
+      '(tabs)/rewards': RewardsScreen,
       '(tabs)/profile': ProfileScreen,
       qr: QrScreen,
       staff: StaffScreen,
@@ -88,8 +90,8 @@ test('phone → code → name → signed in', async () => {
   expect(await screen.findByText(ro.cards.empty)).toBeOnTheScreen();
   expect(screen.getByText('Ion')).toBeOnTheScreen();
   expect(screen).toHavePathname('/');
-  expect(calls.filter((c) => c.path !== '/me/cards')).toEqual([
-    { path: '/auth/request-code', method: 'POST', body: { phone: '069123456' } },
+  expect(calls.filter((c) => c.path !== '/me/shop-cards')).toEqual([
+    { path: '/auth/request-code', method: 'POST', body: { phone: '069123456', locale: 'ro' } },
     { path: '/auth/verify', method: 'POST', body: { phone: '069123456', code: '123456', client: 'app' } },
     { path: '/me', method: 'GET', body: undefined },
     { path: '/me', method: 'PATCH', body: { firstName: 'Ion' } },
@@ -273,5 +275,36 @@ test('choosing Casier signs in the same way and opens staff mode, not the cards'
   expect(await screen.findByText(ro.staff.mode)).toBeOnTheScreen();
   expect(screen.getByText(ro.staff.notAdded.title.replace('{{phone}}', '+37369123456'))).toBeOnTheScreen();
   expect(screen).toHavePathname('/staff');
-  expect(calls.some((c) => c.path === '/me/cards')).toBe(false);
+  expect(calls.some((c) => c.path === '/me/shop-cards')).toBe(false);
+});
+
+test('sign-in shows the art, the language switch and the role switch, and the art is hidden from screen readers', async () => {
+  fakeApi();
+  await renderApp();
+
+  expect(await screen.findByRole('radio', { name: `${ro.language.roShort}, ${ro.language.roName}` })).toBeChecked();
+  expect(screen.getByRole('radio', { name: `${ro.language.enShort}, ${ro.language.enName}` })).not.toBeChecked();
+  expect(screen.getByRole('radio', { name: ro.phone.role.customer })).toBeChecked();
+  expect(screen.getByRole('radio', { name: ro.phone.role.staff })).not.toBeChecked();
+  // Drawn, but decoration only: a screen reader skips it.
+  const art = screen.getByTestId('login-art-customer', { includeHiddenElements: true });
+  expect(art).toBeOnTheScreen();
+  expect(screen.queryByTestId('login-art-customer')).toBeNull();
+  expect(art.props.accessibilityElementsHidden).toBe(true);
+  expect(art.props.importantForAccessibility).toBe('no-hide-descendants');
+});
+
+test('the staff role swaps the art and the copy', async () => {
+  fakeApi();
+  await renderApp();
+
+  await fireEvent.press(await screen.findByRole('radio', { name: ro.phone.role.staff }));
+
+  expect(await screen.findByRole('header', { name: ro.phone.staff.title })).toBeOnTheScreen();
+  expect(screen.getByText(ro.phone.staff.subtitle)).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: ro.phone.staff.continue })).toBeOnTheScreen();
+  expect(screen.getByTestId('login-art-staff', { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(screen.queryByTestId('login-art-customer', { includeHiddenElements: true })).toBeNull();
+  // The staff art carries the "Mod casier" badge, as decoration; the copy says it in words.
+  expect(screen.queryByRole('header', { name: ro.phone.title })).toBeNull();
 });

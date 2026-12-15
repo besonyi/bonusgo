@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { BusinessBadge } from '@/cards/BusinessBadge';
+import { Icon } from '@/theme/components/Icon';
 import { Text } from '@/theme/components/Text';
 import { touchTarget } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -11,7 +13,10 @@ type Props = {
   onChoose: (businessId: string, locationId: string) => void;
 };
 
-/** Where the user is working now: every location of every business they stamp for; one tap picks. */
+/**
+ * Where the user is working now: every location of every business they stamp for, as cards with the
+ * shop's badge; one tap picks. The chosen one has a dark edge and a check.
+ */
 export function PlaceChooser({ businesses, chosen, onChoose }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -26,10 +31,7 @@ export function PlaceChooser({ businesses, chosen, onChoose }: Props) {
         <Text color="textMuted">{t('scan.place.hint')}</Text>
       </View>
       {businesses.map((business) => (
-        <View key={business.businessId} accessibilityRole="radiogroup" accessibilityLabel={business.businessName} style={{ gap: theme.spacing.sm }}>
-          <Text variant="label" accessibilityRole="header">
-            {business.businessName}
-          </Text>
+        <View key={business.businessId} accessibilityRole="radiogroup" accessibilityLabel={business.businessName} style={{ gap: theme.spacing.md }}>
           {business.locations.map((location) => {
             const selected = chosen?.businessId === business.businessId && chosen.locationId === location.id;
             return (
@@ -46,19 +48,27 @@ export function PlaceChooser({ businesses, chosen, onChoose }: Props) {
                     padding: theme.spacing.lg,
                     borderRadius: theme.radius.lg,
                     borderWidth: 2,
-                    borderColor: selected ? colors.primaryInk : 'transparent',
-                    backgroundColor: selected || pressed ? colors.primarySoft : colors.surface,
+                    borderColor: selected ? colors.inverse : colors.hairline,
+                    backgroundColor: pressed ? colors.primarySoft : colors.surface,
                   },
                   pressed && styles.pressed,
                 ]}
               >
+                <BusinessBadge name={business.businessName} inkColor="" />
+                <View style={styles.copy}>
+                  <Text variant="bodyStrong">{business.businessName}</Text>
+                  <Text variant="caption" color="textMuted">
+                    {location.address}
+                  </Text>
+                </View>
                 <View
                   style={[
                     styles.hole,
-                    selected ? { backgroundColor: colors.primaryInk, borderColor: colors.primaryInk } : { borderColor: colors.border },
+                    selected ? { backgroundColor: colors.inverse, borderColor: colors.inverse } : { borderColor: colors.border },
                   ]}
-                />
-                <Text style={styles.address}>{location.address}</Text>
+                >
+                  {selected ? <Icon name="check" color={colors.onInverse} size={14} /> : null}
+                </View>
               </Pressable>
             );
           })}
@@ -70,7 +80,7 @@ export function PlaceChooser({ businesses, chosen, onChoose }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: touchTarget + 12 },
-  hole: { width: 22, height: 22, borderRadius: 11, borderWidth: 2 },
-  address: { flex: 1 },
+  copy: { flex: 1 },
+  hole: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.98 }] },
 });

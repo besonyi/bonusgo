@@ -18,6 +18,9 @@ export const ERROR_CODES = [
   'undo_not_allowed',
   'undo_conflict',
   'no_program',
+  'program_off',
+  'bill_too_high',
+  'not_enough_points',
   'internal',
 ] as const;
 

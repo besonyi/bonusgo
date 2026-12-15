@@ -1,5 +1,6 @@
 import appJson from '../../app.json';
-import { palettes, tints, type Colors } from './tokens';
+import { INK_COLORS } from '@bonusgo/shared';
+import { inkTones, onInk, palettes, tints, type Colors } from './tokens';
 
 test('the native splash uses the theme background in light and dark', () => {
   const splash = appJson.expo.plugins.find(
@@ -66,7 +67,38 @@ describe.each(['light', 'dark'] as const)('%s palette', (scheme) => {
     expect(contrast(colors.accent, colors.primary)).toBeGreaterThanOrEqual(3);
   });
 
+  test('a control on the sign-in art keeps white text at 4.5:1 on both grounds of the art', () => {
+    const veil = /rgba\(0, 0, 0, ([\d.]+)\)/.exec(colors.artControl);
+    expect(veil).not.toBeNull();
+    const alpha = Number(veil?.[1]);
+    const over = (hex: string) =>
+      '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - alpha)).toString(16).padStart(2, '0')).join('');
+    // The art is the same in both schemes: the green for customers, the dark surface for staff.
+    for (const ground of [palettes.light.primary, palettes.dark.surface]) {
+      expect(contrast('#FFFFFF', over(ground))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast('#FFFFFF', ground)).toBeGreaterThanOrEqual(4.5); // the wordmark and the white on the art itself
+    }
+    // The staff "Mod casier" badge.
+    expect(contrast(palettes.dark.primaryInk, palettes.dark.primarySoft)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('the camera hint keeps light text at 4.5:1 on the scrim, even over a white picture', () => {
+    const veil = /rgba\((\d+), (\d+), (\d+), ([\d.]+)\)/.exec(colors.scrim);
+    expect(veil).not.toBeNull();
+    const [r, g, b, a] = (veil ?? []).slice(1).map(Number);
+    const over = (base: number) => [r, g, b].map((c) => Math.round(c * a + base * (1 - a)).toString(16).padStart(2, '0'));
+    for (const base of [255, 0]) expect(contrast(palettes.dark.text, '#' + over(base).join(''))).toBeGreaterThanOrEqual(4.5);
+  });
+
   test('every initial is at least 4.5:1 on its tint', () => {
     for (const { tint, ink } of Object.values(tints[scheme])) expect(contrast(ink, tint)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('every business colour has a tone here; the letter on it is 4.5:1 and the tone is 3:1 on the card', () => {
+    expect(Object.keys(inkTones[scheme]).sort()).toEqual([...INK_COLORS].sort());
+    for (const ink of Object.values(inkTones[scheme])) {
+      expect(contrast(onInk[scheme], ink)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(ink, colors.surface)).toBeGreaterThanOrEqual(3);
+    }
   });
 });

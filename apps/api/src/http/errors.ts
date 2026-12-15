@@ -1,4 +1,4 @@
-import type { ErrorCode } from '@bonusgo/shared';
+import type { CooldownKind, ErrorCode } from '@bonusgo/shared';
 import type { FastifyInstance } from 'fastify';
 import { ZodError } from 'zod';
 
@@ -6,7 +6,7 @@ export class AppError extends Error {
   constructor(
     public readonly status: number,
     public readonly code: ErrorCode,
-    public readonly extra: { retryAfterSeconds?: number } = {},
+    public readonly extra: { retryAfterSeconds?: number; maxBillMinor?: number; kind?: CooldownKind } = {},
   ) {
     super(code);
   }
@@ -15,6 +15,9 @@ export class AppError extends Error {
 export interface ErrorBody {
   error: ErrorCode;
   retryAfterSeconds?: number;
+  maxBillMinor?: number;
+  /** With `cooldown`: which kind was refused. */
+  kind?: CooldownKind;
 }
 
 export function registerErrorHandling(app: FastifyInstance): void {
@@ -27,6 +30,12 @@ export function registerErrorHandling(app: FastifyInstance): void {
       const body: ErrorBody = { error: err.code };
       if (err.extra.retryAfterSeconds !== undefined) {
         body.retryAfterSeconds = err.extra.retryAfterSeconds;
+      }
+      if (err.extra.maxBillMinor !== undefined) {
+        body.maxBillMinor = err.extra.maxBillMinor;
+      }
+      if (err.extra.kind !== undefined) {
+        body.kind = err.extra.kind;
       }
       return reply.status(err.status).send(body);
     }

@@ -1,9 +1,12 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
+  boolean,
   date,
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -21,6 +24,7 @@ export const users = pgTable('users', {
   birthday: date('birthday'),
   locale: text('locale').notNull().default('ro'),
   qrToken: text('qr_token').notNull().unique(),
+  memberCode: text('member_code').unique(),
   status: text('status', { enum: ['active', 'suspended'] }).notNull().default('active'),
   createdAt: createdAt(),
 });
@@ -65,6 +69,8 @@ export const businesses = pgTable('businesses', {
     .notNull()
     .default('pending'),
   plan: text('plan').notNull().default('free'),
+  inkColor: text('ink_color'),
+  maxBillMinor: integer('max_bill_minor').notNull().default(1_000_000),
   createdAt: createdAt(),
 });
 
@@ -100,9 +106,39 @@ export const stampPrograms = pgTable('stamp_programs', {
   stampsRequired: integer('stamps_required').notNull(),
   rewardTextRo: text('reward_text_ro').notNull(),
   rewardTextRu: text('reward_text_ru').notNull(),
+  rewardTextEn: text('reward_text_en'),
   welcomeBonus: integer('welcome_bonus').notNull().default(0),
+  enabled: boolean('enabled').notNull().default(true),
+  stampPer: text('stamp_per', { enum: ['visit', 'item'] }).notNull().default('visit'),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });
+
+export const discountPrograms = pgTable('discount_programs', {
+  businessId: uuid('business_id').primaryKey().references(() => businesses.id),
+  enabled: boolean('enabled').notNull(),
+  levels: jsonb('levels').$type<{ spendMinor: number; percent: number }[]>().notNull(),
+  validityMonths: integer('validity_months'),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});
+
+export const pointsPrograms = pgTable('points_programs', {
+  businessId: uuid('business_id').primaryKey().references(() => businesses.id),
+  enabled: boolean('enabled').notNull(),
+  percent: integer('percent').notNull(),
+  updatedAt: ts('updated_at').notNull().defaultNow(),
+});
+
+export const rewardWallets = pgTable(
+  'reward_wallets',
+  {
+    userId: uuid('user_id').notNull().references(() => users.id),
+    businessId: uuid('business_id').notNull().references(() => businesses.id),
+    spentMinor: bigint('spent_minor', { mode: 'number' }).notNull().default(0),
+    points: integer('points').notNull().default(0),
+    lastPurchaseAt: ts('last_purchase_at'),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.businessId] })],
+);
 
 export const cards = pgTable(
   'cards',
@@ -131,9 +167,16 @@ export const stampEvents = pgTable(
     locationId: uuid('location_id').notNull().references(() => locations.id),
     customerId: uuid('customer_id').notNull().references(() => users.id),
     staffId: uuid('staff_id').notNull().references(() => users.id),
-    type: text('type', { enum: ['stamp', 'redeem', 'undo'] }).notNull(),
+    type: text('type', { enum: ['stamp', 'redeem', 'undo', 'visit'] }).notNull(),
     amount: integer('amount').notNull(),
     bonus: integer('bonus').notNull().default(0),
+    billMinor: integer('bill_minor'),
+    discountMinor: integer('discount_minor').notNull().default(0),
+    /** The percent the receipt applied; with the money columns it is the recorded receipt of a visit. */
+    discountPercent: integer('discount_percent').notNull().default(0),
+    pointsUsed: integer('points_used').notNull().default(0),
+    pointsEarned: integer('points_earned').notNull().default(0),
+    walletDelta: jsonb('wallet_delta'),
     deltas: jsonb('deltas').notNull(),
     idempotencyKey: text('idempotency_key').notNull(),
     undoesEventId: uuid('undoes_event_id'),
@@ -146,6 +189,9 @@ export const stampEvents = pgTable(
 export const allTables = [
   stampEvents,
   cards,
+  rewardWallets,
+  pointsPrograms,
+  discountPrograms,
   stampPrograms,
   memberships,
   locations,

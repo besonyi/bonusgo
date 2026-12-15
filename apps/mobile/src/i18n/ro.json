@@ -3,14 +3,17 @@
     "retry": "Încearcă din nou",
     "loading": "Se încarcă",
     "cancel": "Anulează",
-    "ok": "Am înțeles"
+    "ok": "Am înțeles",
+    "back": "Înapoi"
   },
   "language": {
     "label": "Limba",
     "roShort": "RO",
     "ruShort": "RU",
+    "enShort": "EN",
     "roName": "Română",
-    "ruName": "Русский"
+    "ruName": "Русский",
+    "enName": "English"
   },
   "phone": {
     "title": "Intră cu numărul de telefon",
@@ -30,7 +33,9 @@
       "subtitle": "Intră cu numărul pe care l-a adăugat proprietarul. Aplicația se deschide direct pe cameră.",
       "continue": "Intră ca casier",
       "hint": "Nu ești în listă? Roagă proprietarul să te adauge la Angajați."
-    }
+    },
+    "termsLead": "Continuând, accepți",
+    "termsLink": "Termenii și Politica de confidențialitate"
   },
   "code": {
     "title": "Introdu codul din SMS",
@@ -55,7 +60,9 @@
   },
   "tabs": {
     "cards": "Carduri",
-    "profile": "Profil"
+    "rewards": "Recompense",
+    "profile": "Profil",
+    "myCode": "Codul meu"
   },
   "cards": {
     "greeting": "Bună, {{name}}",
@@ -65,21 +72,65 @@
     "showQr": "Arată codul mare",
     "rewardReady": "Recompensa e gata",
     "rewardsReady": "Recompense gata: {{count}}",
-    "rowLabel": "{{business}}, {{stamps}} din {{target}}, {{reward}}",
-    "left": "Încă {{count}} →",
     "empty": "Prima recompensă te așteaptă. Arată codul la orice loc partener.",
     "emptyHint": "Arată codul de mai sus la casă, într-un local care lucrează cu BonusGo, și primești primul card.",
-    "staleNotice": "Nu am putut actualiza cardurile. Vezi datele de la ultima încărcare."
+    "staleNotice": "Nu am putut actualiza cardurile. Vezi datele de la ultima încărcare.",
+    "memberCodeLabel": "Codul de membru"
+  },
+  "shopCard": {
+    "stampsCount": "{{stamps}} din {{target}}",
+    "stampsLeft": "Încă {{count}} până la recompensă: {{reward}}",
+    "nextCard": "Cardul următor: {{stamps}} din {{target}}",
+    "discountNow": "Reducerea ta: {{percent}}%",
+    "spent": "Ai cheltuit: {{amount}}",
+    "discountNext": "Încă {{amount}} până la reducerea de {{percent}}%",
+    "discountTop": "Ai reducerea maximă: {{percent}}% la fiecare bon",
+    "discountEnds": "Valabilă până la {{date}}",
+    "points_one": "{{count}} punct",
+    "points_few": "{{count}} puncte",
+    "points_many": "{{count}} de puncte",
+    "points_other": "{{count}} de puncte",
+    "pointsUnit_one": "punct",
+    "pointsUnit_few": "puncte",
+    "pointsUnit_many": "de puncte",
+    "pointsUnit_other": "de puncte",
+    "pointsEarn": "{{percent}}% din fiecare bon · 1 punct = 1 leu",
+    "pointsRate": "1 punct = 1 leu"
+  },
+  "rewards": {
+    "title": "Recompense",
+    "ready": "Pregătită acum",
+    "showCode": "Arată codul la casă",
+    "discounts": "Reducerile mele",
+    "discountEvery": "La fiecare bon",
+    "discountValid": "valabil până la {{date}}",
+    "points": "Punctele mele",
+    "pointsSpend": "Plătești cu ele la casă",
+    "almost": "Aproape gata",
+    "almostStamps": "{{business}} · încă {{count}} până la recompensă",
+    "almostDiscount": "Reducere de {{percent}}%",
+    "almostDiscountLeft": "{{business}} · încă {{amount}}",
+    "history": "Primite",
+    "empty": "Prima recompensă te așteaptă",
+    "emptyHint": "Arată codul la casă într-un local partener. Recompensele, reducerile și punctele tale vor apărea aici.",
+    "staleNotice": "Nu am putut actualiza recompensele. Vezi datele de la ultima încărcare."
   },
   "categories": {
     "coffee": "Cafenea",
     "barber": "Frizerie",
     "beauty": "Salon de frumusețe",
-    "car_wash": "Spălătorie auto"
+    "car_wash": "Spălătorie auto",
+    "restaurant": "Restaurant",
+    "shop": "Magazin",
+    "fitness": "Fitness",
+    "health": "Sănătate"
   },
   "qr": {
     "close": "Închide",
-    "hint": "Arată acest cod persoanei de la casă."
+    "hint": "Arată acest cod persoanei de la casă.",
+    "sayCode": "SAU SPUNE CODUL",
+    "offline": "Fără internet",
+    "offlineHint": "Codul funcționează și fără internet. Bonusurile apar în aplicație când revine conexiunea."
   },
   "profile": {
     "title": "Profil",
@@ -88,14 +139,15 @@
     "newQrHint": "Dacă cineva ți-a fotografiat codul, fă-ți unul nou. Cel vechi nu va mai funcționa.",
     "newQr": "Generează un cod QR nou",
     "newQrConfirmTitle": "Generezi un cod QR nou?",
-    "newQrConfirmBody": "Codul vechi nu va mai funcționa. Bonusurile și recompensele tale rămân neschimbate.",
+    "newQrConfirmBody": "Și codul din 6 cifre de sub QR se schimbă: cel vechi nu va mai funcționa, nici codul QR vechi. Bonusurile și recompensele tale rămân neschimbate.",
     "newQrConfirm": "Generează",
-    "newQrDone": "Gata, ai un cod QR nou.",
+    "newQrDone": "Gata, ai un cod QR nou și un cod nou din 6 cifre.",
     "newQrMaybeChanged": "Nu am primit răspunsul, așa că e posibil să ai deja un cod QR nou. Verifică internetul: pe „Cardurile mele” vezi mereu codul valabil.",
     "logout": "Ieși din cont",
     "logoutConfirmTitle": "Ieși din cont?",
     "logoutConfirmBody": "Ca să intri din nou, îți trimitem un cod prin SMS.",
-    "logoutConfirm": "Ieși"
+    "logoutConfirm": "Ieși",
+    "terms": "Termeni și confidențialitate"
   },
   "scan": {
     "place": {
@@ -108,10 +160,9 @@
       "label": "Camera de scanare",
       "hint": "Îndreaptă camera spre codul QR al clientului.",
       "looking": "Se caută clientul…",
-      "torchOn": "Aprinde lanterna",
-      "torchOff": "Stinge lanterna",
       "unknownTitle": "Cod necunoscut",
-      "unknownBody": "Nu e un cod BonusGo valabil. Roagă clientul să deschidă aplicația și să arate codul."
+      "unknownBody": "Nu e un cod BonusGo valabil. Roagă clientul să deschidă aplicația și să arate codul.",
+      "torch": "Lanternă"
     },
     "permission": {
       "why": "BonusGo are nevoie de cameră ca să scaneze codul QR al clientului.",
@@ -125,20 +176,31 @@
       "title": "Caută clientul după telefon",
       "label": "Numărul clientului",
       "submit": "Caută",
-      "back": "Înapoi la scanare",
       "notFound": "Nu am găsit niciun client cu acest număr.",
       "rateLimited": "Prea multe căutări după telefon. Poți căuta din nou peste {{minutes}} min. Scanarea codului QR merge în continuare."
     },
     "customer": {
       "noName": "Client",
       "progressLabel": "{{name}}, {{stamps}} din {{target}} ștampile",
-      "stampHint": "Pune ștampile pe cardul clientului",
       "more": "Mai multe ștampile",
-      "confirm": "Confirmă +{{amount}}",
       "redeem": "Dă recompensa",
       "cooldown": "A primit deja o ștampilă. Următoarea peste {{time}}.",
       "another": "Scanează alt client",
-      "slow": "Încă se încearcă. Nu închide aplicația."
+      "slow": "Încă se încearcă. Nu închide aplicația.",
+      "phoneTail": "Telefonul se termină în {{tail}}",
+      "stamp": "Dă o ștampilă",
+      "stampMany": "Dă {{count}} ștampile",
+      "bill": "Introdu suma bonului",
+      "stampsLabel": "Ștampile",
+      "itemsLabel": "Produse",
+      "fewer": "Mai puține ștampile",
+      "points": "Puncte",
+      "discount": "Reducere",
+      "discountNone": "încă nu · {{spent}} din {{next}}",
+      "discountNow": "{{percent}}%",
+      "thisVisit": "La vizita asta",
+      "cooldownAny": "Clientul tocmai a fost servit. Poți înregistra din nou peste {{time}}.",
+      "cooldownBill": "Bonul acestui client tocmai a fost înregistrat. Următorul peste {{time}}."
     },
     "done": {
       "stampedOne": "Ștampilă pusă",
@@ -147,9 +209,16 @@
       "redeemed": "Recompensă dată",
       "undone": "Anulat",
       "next": "Scanează următorul",
-      "undoStamp": "Anulează ștampila",
       "undoRedeem": "Anulează recompensa",
-      "autoNext": "Scanerul revine singur în câteva secunde."
+      "autoNext": "Scanerul revine singur în câteva secunde.",
+      "visit": "Vizită înregistrată",
+      "bill": "Bon",
+      "discount": "Reducere {{percent}}%",
+      "pointsUsed": "Plătit cu puncte",
+      "pay": "De încasat",
+      "pointsEarned": "Puncte primite",
+      "pointsTotal": "Total puncte",
+      "undoVisit": "Anulează înregistrarea"
     },
     "problem": {
       "nothingTitle": "Nu s-a înregistrat nimic",
@@ -157,11 +226,52 @@
       "unsureBody": "Răspunsul nu a ajuns. Apasă „Încearcă din nou”: acțiunea nu se înregistrează de două ori.",
       "undoRefusedTitle": "Nu se mai poate anula de aici",
       "undoRefusedBody": "Acțiunea rămâne înregistrată. Proprietarul o poate corecta.",
-      "undoUnsureBody": "E posibil ca anularea să fi reușit deja. Scanează din nou clientul ca să verifici."
+      "undoUnsureBody": "E posibil ca anularea să fi reușit deja. Scanează din nou clientul ca să verifici.",
+      "programOff": "Proprietarul a oprit acest program. Ce a câștigat clientul rămâne valabil.",
+      "billTooHigh": "Suma e peste maximul de {{max}} pe un bon. Verifică suma.",
+      "notEnoughPoints": "Clientul nu mai are destule puncte. Înregistrează din nou: plata cu puncte a fost oprită.",
+      "cooldownStamps": "A primit deja o ștampilă. Ștampilele sunt acum 0: înregistrează bonul din nou."
     },
     "accessLost": {
       "title": "Scanarea nu mai e disponibilă",
       "body": "Nu mai faci parte din personal sau afacerea nu mai e activă. Întreabă proprietarul."
+    },
+    "code": {
+      "open": "Introdu codul",
+      "title": "Codul clientului",
+      "label": "Codul clientului, 6 cifre",
+      "hint": "Codul din 6 cifre e sub codul QR al clientului. Verifică numele înainte să confirmi.",
+      "submit": "Caută clientul",
+      "incomplete": "Codul are 6 cifre.",
+      "notFound": "Nu am găsit niciun client cu acest cod.",
+      "rateLimited": "Prea multe căutări după cod sau telefon. Poți căuta din nou peste {{minutes}} min. Scanarea codului QR merge în continuare.",
+      "back": "Înapoi la scanare"
+    },
+    "bill": {
+      "title": "Suma bonului",
+      "back": "Înapoi",
+      "amount": "Suma bonului",
+      "discount": "Reducere client {{percent}}%",
+      "pay": "De încasat",
+      "pointsHas": "Clientul are {{points}} · 1 punct = 1 leu",
+      "pointsUsed": "Plătit cu puncte",
+      "earns": "Clientul primește {{what}}",
+      "and": " și ",
+      "ceiling": "Maximum {{max}} pe un bon.",
+      "overCeiling": "Suma e peste maximul de {{max}}. Verifică bonul.",
+      "confirm": "Înregistrează · {{amount}}",
+      "confirmEmpty": "Înregistrează",
+      "comma": "Virgulă",
+      "erase": "Șterge",
+      "usePoints_one": "Plătește cu {{count}} punct",
+      "usePoints_few": "Plătește cu {{count}} puncte",
+      "usePoints_many": "Plătește cu {{count}} de puncte",
+      "usePoints_other": "Plătește cu {{count}} de puncte",
+      "earnStamps_one": "+{{count}} ștampilă",
+      "earnStamps_few": "+{{count}} ștampile",
+      "earnStamps_many": "+{{count}} de ștampile",
+      "earnStamps_other": "+{{count}} de ștampile",
+      "stampCooling": "A primit deja o ștampilă: bonul se înregistrează fără ștampilă. Următoarea peste {{time}}."
     }
   },
   "errors": {
@@ -184,6 +294,9 @@
     "undo_not_allowed": "Nu se mai poate anula de aici. Proprietarul poate corecta.",
     "undo_conflict": "Nu se mai poate anula de aici: clientul are deja o acțiune mai nouă. Proprietarul poate corecta.",
     "no_program": "Afacerea nu are încă un card cu ștampile.",
+    "program_off": "Programul este oprit.",
+    "bill_too_high": "Suma bonului este prea mare.",
+    "not_enough_points": "Clientul nu are destule puncte.",
     "internal": "Ceva n-a mers bine la noi. Încearcă din nou.",
     "network": "Nu există conexiune. Verifică internetul și încearcă din nou.",
     "generic": "Ceva n-a mers bine. Încearcă din nou."
