@@ -4,6 +4,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BusinessBadge } from '@/cards/BusinessBadge';
+import { formatDay } from '@/i18n/dates';
 import { TearLine } from '@/cards/TearLine';
 import { DiscountBar, discountProgress } from '@/theme/components/DiscountBar';
 import { Icon } from '@/theme/components/Icon';
@@ -17,13 +18,6 @@ type Headline = { main: string; suffix?: string };
 /** One programme's part of the card: what it draws, and what the card's one label says for it. */
 type Section = { key: string; spoken: string[]; body: ReactNode };
 type Tones = { fg: keyof Colors; muted: keyof Colors; ground: string };
-
-/** "01.03.2027", the date a discount ends (ruling 5 works in UTC). */
-function shortDate(iso: string): string {
-  const d = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${pad(d.getUTCDate())}.${pad(d.getUTCMonth() + 1)}.${d.getUTCFullYear()}`;
-}
 
 /** The figure at the top right: stamps if the shop runs them, else the discount (or the spend towards it), else points. */
 function headlineOf(summary: Summary, t: TFunction, locale: Locale): Headline | null {
@@ -81,7 +75,7 @@ function discountSection(
   } else if (!nextLevel && percent > 0) {
     lines.push(t('shopCard.discountTop', { percent }));
   }
-  if (endsAt && percent > 0) lines.push(t('shopCard.discountEnds', { date: shortDate(endsAt) }));
+  if (endsAt && percent > 0) lines.push(t('shopCard.discountEnds', { date: formatDay(endsAt, locale) }));
   const marks = levels.map((level) => ({
     label: `${level.percent}%`,
     amount: formatMdl(level.spendMinor, locale),

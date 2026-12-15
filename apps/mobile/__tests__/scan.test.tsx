@@ -2,7 +2,7 @@
 import { formatMdl, LIMITS, type CustomerSummary, type Lookup, type MeResponse, type Programs, type Progress, type VisitResult } from '@bonusgo/shared';
 import * as Camera from 'expo-camera';
 import * as Haptics from 'expo-haptics';
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { Alert, AppState, Linking, StyleSheet, type AppStateStatus } from 'react-native';
 import { api, ApiError } from '@/api/client';
 import { setMode, setToken, type AppMode } from '@/api/credentials';
@@ -241,6 +241,38 @@ describe('staff mode', () => {
 
     expect(await screen.findByLabelText(ro.phone.label)).toBeOnTheScreen();
     expect(apiCalls('/auth/logout')).toHaveLength(1);
+  });
+});
+
+describe('the Level 2 look', () => {
+  test('the staff header shows the shop and Ieși', async () => {
+    mockApi({ '/me': me([{ ...business(1), businessName: 'Автомоечный комплекс самообслуживания «Чистая волна» на Ботанике' }]) });
+    await renderApp();
+
+    const header = await screen.findByTestId('staff-header');
+    expect(within(header).getByText(ro.staff.mode)).toBeOnTheScreen();
+    // A long name wraps in full; nothing in the header is cut short.
+    const name = within(header).getByText('Автомоечный комплекс самообслуживания «Чистая волна» на Ботанике');
+    expect(name.props.numberOfLines).toBeUndefined();
+    expect(within(header).getByText('Strada 1, nr. 1')).toBeOnTheScreen();
+    expect(within(header).getByRole('button', { name: ro.staff.signOut })).toBeOnTheScreen();
+    // Dark in both schemes, like the camera under it.
+    expect(StyleSheet.flatten(header.props.style).backgroundColor).toBe('#1B1D22');
+  });
+
+  test('an error state says whether anything was recorded', async () => {
+    mockApi({
+      '/businesses/b1/lookup': () => {
+        throw new ApiError('network');
+      },
+    });
+    await renderApp();
+
+    await fireScan(validQr);
+
+    // A lookup records nothing: the title says so, the body says why.
+    expect(await screen.findByRole('alert', { name: `${ro.scan.problem.nothingTitle}. ${ro.errors.network}` })).toBeOnTheScreen();
+    expect(camera().props.onBarcodeScanned).toEqual(expect.any(Function));
   });
 });
 

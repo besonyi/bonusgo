@@ -3,7 +3,8 @@
     "retry": "Try again",
     "loading": "Loading",
     "cancel": "Cancel",
-    "ok": "Got it"
+    "ok": "Got it",
+    "back": "Back"
   },
   "language": {
     "label": "Language",
@@ -32,7 +33,9 @@
       "subtitle": "Sign in with the number the owner added. The app opens straight to the camera.",
       "continue": "Sign in as staff",
       "hint": "Not on the list? Ask the owner to add you under Staff."
-    }
+    },
+    "termsLead": "By continuing you accept the",
+    "termsLink": "Terms and Privacy Policy"
   },
   "code": {
     "title": "Enter the code from the SMS",
@@ -58,7 +61,8 @@
   "tabs": {
     "cards": "Cards",
     "rewards": "Rewards",
-    "profile": "Profile"
+    "profile": "Profile",
+    "myCode": "My code"
   },
   "cards": {
     "greeting": "Hello, {{name}}",
@@ -124,7 +128,9 @@
   "qr": {
     "close": "Close",
     "hint": "Show this code to the person at the till.",
-    "sayCode": "OR SAY THE CODE"
+    "sayCode": "OR SAY THE CODE",
+    "offline": "No internet",
+    "offlineHint": "The code works without internet too. Bonuses show up in the app when you are back online."
   },
   "profile": {
     "title": "Profile",
@@ -140,7 +146,8 @@
     "logout": "Sign out",
     "logoutConfirmTitle": "Sign out?",
     "logoutConfirmBody": "To sign in again, we'll text you a code.",
-    "logoutConfirm": "Sign out"
+    "logoutConfirm": "Sign out",
+    "terms": "Terms and privacy"
   },
   "scan": {
     "place": {
@@ -156,7 +163,8 @@
       "torchOn": "Turn on the torch",
       "torchOff": "Turn off the torch",
       "unknownTitle": "Unknown code",
-      "unknownBody": "That isn't a valid BonusGo code. Ask the customer to open the app and show their code."
+      "unknownBody": "That isn't a valid BonusGo code. Ask the customer to open the app and show their code.",
+      "torch": "Torch"
     },
     "permission": {
       "why": "BonusGo needs the camera to scan the customer's QR code.",

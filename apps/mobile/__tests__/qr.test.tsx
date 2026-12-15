@@ -125,3 +125,31 @@ test('no code yet (an old profile) shows no code line', async () => {
   expect(await screen.findByTestId('full-qr')).toBeOnTheScreen();
   expect(screen.queryByText(ro.qr.sayCode)).toBeNull();
 });
+
+test('offline, the saved code is still shown with the offline notice', async () => {
+  const { ApiError } = jest.requireActual<typeof import('@/api/client')>('@/api/client');
+  mockApi({
+    '/me': me(),
+    '/me/shop-cards': () => {
+      throw new ApiError('network');
+    },
+  });
+  await renderApp('/');
+  expect(await screen.findByText(ro.errors.network)).toBeOnTheScreen();
+
+  await act(async () => router.navigate('/qr'));
+
+  expect(await screen.findByTestId('full-qr')).toBeOnTheScreen();
+  expect(screen.getByText('482-177')).toBeOnTheScreen();
+  expect(screen.getByText(ro.qr.offline)).toBeOnTheScreen();
+  expect(screen.getByText(ro.qr.offlineHint)).toBeOnTheScreen();
+});
+
+test('online, there is no offline notice', async () => {
+  mockApi({ '/me': me(), '/me/shop-cards': [] });
+  await renderApp('/qr');
+
+  expect(await screen.findByTestId('full-qr')).toBeOnTheScreen();
+  expect(screen.queryByText(ro.qr.offline)).toBeNull();
+  expect(screen.getByText(ro.qr.hint)).toBeOnTheScreen();
+});

@@ -2,8 +2,10 @@ import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession } from '@/auth/session';
+import { BusinessBadge } from '@/cards/BusinessBadge';
 import { errorMessage } from '@/i18n';
 import { useStaffContext } from '@/staff/context';
 import { CustomerPanel } from '@/staff/CustomerPanel';
@@ -12,10 +14,12 @@ import { PlaceChooser } from '@/staff/PlaceChooser';
 import { Scanner } from '@/staff/Scanner';
 import { useScanFlow } from '@/staff/useScanFlow';
 import { Button } from '@/theme/components/Button';
+import { Icon } from '@/theme/components/Icon';
 import { Notice } from '@/theme/components/Notice';
+import { StatePage } from '@/theme/components/StatePage';
 import { Text } from '@/theme/components/Text';
 import { touchTarget } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { SchemeOverride, useTheme } from '@/theme/useTheme';
 
 function useAppActive(): boolean {
   const [active, setActive] = useState(AppState.currentState !== 'background');
@@ -36,45 +40,116 @@ function NoAccess({ lost }: { lost: boolean }) {
   const theme = useTheme();
   const { me, setMode, signOut } = useSession();
   return (
-    <View style={[styles.grow, { padding: theme.spacing.xl, gap: theme.spacing.lg, justifyContent: 'center' }]}>
-      <Text variant="title" accessibilityRole="header">
-        {lost ? t('scan.accessLost.title') : t('staff.notAdded.title', { phone: me?.user.phone ?? '' })}
-      </Text>
-      <Text color="textMuted">{lost ? t('scan.accessLost.body') : t('staff.notAdded.body')}</Text>
-      <Button label={t('staff.notAdded.asCustomer')} onPress={() => void setMode('customer')} />
-      <Button variant="quiet" label={t('staff.notAdded.changeNumber')} onPress={() => void signOut()} />
+    <View style={[styles.grow, { padding: theme.spacing.xl }]}>
+      <StatePage
+        icon="users"
+        title={lost ? t('scan.accessLost.title') : t('staff.notAdded.title', { phone: me?.user.phone ?? '' })}
+        body={lost ? t('scan.accessLost.body') : t('staff.notAdded.body')}
+        actions={
+          <>
+            <Button icon="card" label={t('staff.notAdded.asCustomer')} onPress={() => void setMode('customer')} />
+            <Button variant="secondary" label={t('staff.notAdded.changeNumber')} onPress={() => void signOut()} />
+          </>
+        }
+      />
     </View>
   );
 }
 
-/** "Mod casier" and the way out. Ieși signs out to the sign-in page, so it asks first. */
-function StaffHeader() {
+type Place = { businessName: string; address: string; inkColor: string | null; onChange: (() => void) | null };
+
+/**
+ * The dark header of staff mode, in both schemes: the shop's badge, "Mod casier", the shop and the
+ * address (tap to change, when there is more than one place), and Ieși. Long names wrap in full.
+ * Ieși signs out to the sign-in page, so it asks first.
+ */
+function StaffHeaderBar({ place }: { place: Place | null }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { colors } = theme;
+  const insets = useSafeAreaInsets();
   const { signOut } = useSession();
   const ask = () =>
     Alert.alert(t('profile.logoutConfirmTitle'), t('profile.logoutConfirmBody'), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('profile.logoutConfirm'), style: 'destructive', onPress: () => void signOut() },
     ]);
-  return (
-    <View style={[styles.header, { paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.sm, gap: theme.spacing.md }]}>
-      <Text variant="label" color="textMuted" accessibilityRole="header">
-        {t('staff.mode')}
+  const placeLabel = place ? t('scan.place.label', { business: place.businessName, address: place.address }) : '';
+  const placeText = place ? (
+    <>
+      <Text variant="bodyStrong">{place.businessName}</Text>
+      <Text variant="caption" color="textMuted">
+        {place.address}
       </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('staff.signOut')}
-        onPress={ask}
-        style={({ pressed }) => [
-          styles.signOut,
-          { paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.md, borderColor: colors.border, backgroundColor: pressed ? colors.hairline : 'transparent' },
-        ]}
-      >
-        <Text variant="label">{t('staff.signOut')}</Text>
-      </Pressable>
+      {place.onChange ? (
+        <Text variant="label" color="primaryInk">
+          {t('scan.place.change')}
+        </Text>
+      ) : null}
+    </>
+  ) : null;
+  return (
+    <View
+      testID="staff-header"
+      style={[
+        styles.header,
+        {
+          gap: theme.spacing.md,
+          paddingTop: insets.top + theme.spacing.md,
+          paddingBottom: theme.spacing.md,
+          paddingHorizontal: theme.spacing.lg,
+          backgroundColor: colors.surface,
+        },
+      ]}
+    >
+      {place ? <BusinessBadge name={place.businessName} inkColor={place.inkColor ?? ''} /> : null}
+      <View style={styles.who}>
+        {/* "Mod casier" shares its row with Ieși; the shop and address get the full width below, so a long name wraps by words. */}
+        <View style={[styles.topRow, { gap: theme.spacing.md }]}>
+          <Text variant="caption" color="textMuted" accessibilityRole="header" style={styles.shrink}>
+            {t('staff.mode')}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('staff.signOut')}
+            onPress={ask}
+            style={({ pressed }) => [
+              styles.signOut,
+              { gap: theme.spacing.sm, paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.md, borderColor: colors.border, backgroundColor: pressed ? colors.hairline : 'transparent' },
+            ]}
+          >
+            <Icon name="logout" color={colors.text} size={18} />
+            <Text variant="label">{t('staff.signOut')}</Text>
+          </Pressable>
+        </View>
+        {place?.onChange ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${placeLabel}. ${t('scan.place.change')}`}
+            onPress={place.onChange}
+            style={({ pressed }) => [
+              styles.placeButton,
+              { borderRadius: theme.radius.sm, marginHorizontal: -theme.spacing.xs, paddingHorizontal: theme.spacing.xs, backgroundColor: pressed ? colors.primarySoft : 'transparent' },
+            ]}
+          >
+            {placeText}
+          </Pressable>
+        ) : place ? (
+          <View accessible accessibilityLabel={placeLabel}>
+            {placeText}
+          </View>
+        ) : null}
+      </View>
     </View>
+  );
+}
+
+/** The header is drawn in the dark scheme in both schemes, like the camera under it. */
+function StaffHeader({ place }: { place: Place | null }) {
+  return (
+    <SchemeOverride value="dark">
+      <StaffHeaderBar place={place} />
+    </SchemeOverride>
   );
 }
 
@@ -100,9 +175,10 @@ export default function ScanScreen() {
   const hadAccess = useRef(false);
   if (staff.businesses.length > 0) hadAccess.current = true;
 
-  const frame = (children: React.ReactNode) => (
-    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.fill, { backgroundColor: colors.background }]}>
-      <StaffHeader />
+  const frame = (children: React.ReactNode, shown: Place | null = null) => (
+    <SafeAreaView edges={['left', 'right']} style={[styles.fill, { backgroundColor: colors.background }]}>
+      <StatusBar style="light" />
+      <StaffHeader place={shown} />
       {children}
     </SafeAreaView>
   );
@@ -124,11 +200,13 @@ export default function ScanScreen() {
       state.notice === 'unknown_card' ? (
         <Notice title={t('scan.camera.unknownTitle')} body={t('scan.camera.unknownBody')} />
       ) : (
-        <Notice title={errorMessage(state.notice)} />
+        // A lookup records nothing; the title says so and the body says why.
+        <Notice title={t('scan.problem.nothingTitle')} body={errorMessage(state.notice)} />
       )
     ) : null;
 
   let body;
+  let shown: Place | null = null;
   if (!place || choosing) {
     body = scroll(
       <>
@@ -146,65 +224,30 @@ export default function ScanScreen() {
   } else {
     const customer = state.step === 'customer' || state.step === 'submitting' || state.step === 'done' ? state : null;
     const scannerShown = !customer && !byCode;
-    const placeLabel = t('scan.place.label', { business: business?.businessName, address: location?.address });
-    // The one place a name is cut short: an 80-character name and a 200-character address would
-    // push the camera off a small screen, and both are shown in full where they are chosen.
-    const placeText = (
-      <View style={styles.shrink}>
-        <Text variant="bodyStrong" numberOfLines={2}>
-          {business?.businessName}
-        </Text>
-        <Text variant="caption" color="textMuted" numberOfLines={1}>
-          {location?.address}
-        </Text>
-      </View>
-    );
+    shown =
+      business && location
+        ? { businessName: business.businessName, address: location.address, inkColor: flow.inkColor, onChange: staff.canChange ? () => setChoosing(true) : null }
+        : null;
     body = (
       <View style={styles.fill}>
         {/* Scrolls only when it must (a very large system font); normally the camera takes the room left. */}
         <ScrollView
           style={styles.fill}
-          contentContainerStyle={[styles.grow, page]}
+          contentContainerStyle={styles.grow}
           scrollEnabled={scannerShown}
           importantForAccessibility={scannerShown ? 'auto' : 'no-hide-descendants'}
           accessibilityElementsHidden={!scannerShown}
         >
-          {staff.canChange ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`${placeLabel}. ${t('scan.place.change')}`}
-              onPress={() => setChoosing(true)}
-              style={({ pressed }) => [
-                styles.place,
-                {
-                  gap: theme.spacing.md,
-                  paddingVertical: theme.spacing.sm,
-                  paddingHorizontal: theme.spacing.md,
-                  marginHorizontal: -theme.spacing.md,
-                  borderRadius: theme.radius.md,
-                  backgroundColor: pressed ? colors.primarySoft : 'transparent',
-                },
-              ]}
-            >
-              {placeText}
-              <Text variant="label" color="primaryInk">
-                {t('scan.place.change')}
-              </Text>
-            </Pressable>
-          ) : (
-            <View accessible accessibilityLabel={placeLabel} style={styles.place}>
-              {placeText}
-            </View>
-          )}
           {/* Under the code form the camera is let go: typing a code takes a while. */}
           <Scanner
             live={inFront && !byCode}
             reading={state.step === 'scanning' && scannerShown}
             looking={state.step === 'lookingUp'}
             onScanned={flow.onScanned}
+            notice={notice}
+            onEnterCode={() => setByCode(true)}
+            enterCodeDisabled={state.step === 'lookingUp'}
           />
-          {notice}
-          <Button variant="secondary" label={t('scan.code.open')} disabled={state.step === 'lookingUp'} onPress={() => setByCode(true)} />
         </ScrollView>
         {customer || byCode ? (
           <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]}>
@@ -245,14 +288,16 @@ export default function ScanScreen() {
     );
   }
 
-  return frame(body);
+  return frame(body, shown);
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   grow: { flexGrow: 1 },
   shrink: { flexShrink: 1 },
-  place: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: touchTarget },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  signOut: { minHeight: touchTarget, minWidth: touchTarget, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'flex-start' },
+  who: { flex: 1 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  placeButton: { minHeight: touchTarget, justifyContent: 'center' },
+  signOut: { flexDirection: 'row', minHeight: touchTarget, minWidth: touchTarget, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

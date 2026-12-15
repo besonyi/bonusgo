@@ -277,3 +277,34 @@ test('choosing Casier signs in the same way and opens staff mode, not the cards'
   expect(screen).toHavePathname('/staff');
   expect(calls.some((c) => c.path === '/me/shop-cards')).toBe(false);
 });
+
+test('sign-in shows the art, the language switch and the role switch, and the art is hidden from screen readers', async () => {
+  fakeApi();
+  await renderApp();
+
+  expect(await screen.findByRole('radio', { name: `${ro.language.roShort}, ${ro.language.roName}` })).toBeChecked();
+  expect(screen.getByRole('radio', { name: `${ro.language.enShort}, ${ro.language.enName}` })).not.toBeChecked();
+  expect(screen.getByRole('radio', { name: ro.phone.role.customer })).toBeChecked();
+  expect(screen.getByRole('radio', { name: ro.phone.role.staff })).not.toBeChecked();
+  // Drawn, but decoration only: a screen reader skips it.
+  const art = screen.getByTestId('login-art-customer', { includeHiddenElements: true });
+  expect(art).toBeOnTheScreen();
+  expect(screen.queryByTestId('login-art-customer')).toBeNull();
+  expect(art.props.accessibilityElementsHidden).toBe(true);
+  expect(art.props.importantForAccessibility).toBe('no-hide-descendants');
+});
+
+test('the staff role swaps the art and the copy', async () => {
+  fakeApi();
+  await renderApp();
+
+  await fireEvent.press(await screen.findByRole('radio', { name: ro.phone.role.staff }));
+
+  expect(await screen.findByRole('header', { name: ro.phone.staff.title })).toBeOnTheScreen();
+  expect(screen.getByText(ro.phone.staff.subtitle)).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: ro.phone.staff.continue })).toBeOnTheScreen();
+  expect(screen.getByTestId('login-art-staff', { includeHiddenElements: true })).toBeOnTheScreen();
+  expect(screen.queryByTestId('login-art-customer', { includeHiddenElements: true })).toBeNull();
+  // The staff art carries the "Mod casier" badge, as decoration; the copy says it in words.
+  expect(screen.queryByRole('header', { name: ro.phone.title })).toBeNull();
+});

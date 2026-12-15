@@ -67,6 +67,21 @@ describe.each(['light', 'dark'] as const)('%s palette', (scheme) => {
     expect(contrast(colors.accent, colors.primary)).toBeGreaterThanOrEqual(3);
   });
 
+  test('a control on the sign-in art keeps white text at 4.5:1 on both grounds of the art', () => {
+    const veil = /rgba\(0, 0, 0, ([\d.]+)\)/.exec(colors.artControl);
+    expect(veil).not.toBeNull();
+    const alpha = Number(veil?.[1]);
+    const over = (hex: string) =>
+      '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - alpha)).toString(16).padStart(2, '0')).join('');
+    // The art is the same in both schemes: the green for customers, the dark surface for staff.
+    for (const ground of [palettes.light.primary, palettes.dark.surface]) {
+      expect(contrast('#FFFFFF', over(ground))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast('#FFFFFF', ground)).toBeGreaterThanOrEqual(4.5); // the wordmark and the white on the art itself
+    }
+    // The staff "Mod casier" badge.
+    expect(contrast(palettes.dark.primaryInk, palettes.dark.primarySoft)).toBeGreaterThanOrEqual(4.5);
+  });
+
   test('every initial is at least 4.5:1 on its tint', () => {
     for (const { tint, ink } of Object.values(tints[scheme])) expect(contrast(ink, tint)).toBeGreaterThanOrEqual(4.5);
   });

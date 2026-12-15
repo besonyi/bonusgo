@@ -230,6 +230,8 @@ export function useScanFlow(businessId: string | null, locationId: string | null
     touch,
     maxBillMinor,
     stampPer: programs?.stamps?.stampPer ?? 'visit',
+    /** The shop's card colour, for its badge in the staff header; null until the programmes are read. */
+    inkColor: programs?.inkColor ?? null,
     canUndo: undoUntil !== null && expired !== undoUntil,
     willReturn: settled && touched !== state,
   };

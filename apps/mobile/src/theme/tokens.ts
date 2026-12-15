@@ -40,6 +40,11 @@ export const palettes = {
     /** Over the live camera picture (always dark): the hint strip and the torch. */
     scrim: 'rgba(17, 18, 22, 0.72)',
     scanGuide: '#4FD1A0', // the corner guides on the camera picture
+    /**
+     * A control on the sign-in art (language switch, back button): a dark veil over the art's ground,
+     * the green or the staff near-black, with white on it (9.6:1 on the green, 18.3:1 on the staff ground).
+     */
+    artControl: 'rgba(0, 0, 0, 0.28)',
   },
   dark: {
     background: '#111216',
@@ -69,6 +74,7 @@ export const palettes = {
     stampEmpty: '#4A4E57', // decorative
     scrim: 'rgba(17, 18, 22, 0.72)',
     scanGuide: '#4FD1A0',
+    artControl: 'rgba(0, 0, 0, 0.28)',
   },
 } as const;
 

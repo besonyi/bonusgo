@@ -188,6 +188,16 @@ test('a shop with only a discount shows no stamp grid', async () => {
   expect(screen.getByText(`Încă ${mdl(36_000)} până la reducerea de 3%`)).toBeOnTheScreen();
 });
 
+test('a discount end date reads like the Rewards tab: "1 mar. 2027", not "01.03.2027"', async () => {
+  mockApi({ '/me/shop-cards': [shop('Luna Nails', { discount: discountPart(120_000, { endsAt: '2027-03-01T12:00:00.000Z' }) }, 'beauty')] });
+  await renderApp();
+
+  expect(await screen.findByText('Luna Nails')).toBeOnTheScreen();
+  await openCard('Luna Nails');
+  expect(screen.getByText(ro.shopCard.discountEnds.replace('{{date}}', '1\u00A0mar.\u00A02027'))).toBeOnTheScreen();
+  expect(screen.queryByText(/01\.03\.2027/)).toBeNull();
+});
+
 test('keeps the server\'s order and announces a ready reward once', async () => {
   mockApi({ '/me/shop-cards': [ready('AquaWash', 5), inProgress('Cafeneaua X', 6, 10)] });
   await renderApp();
@@ -471,7 +481,8 @@ test('profile shows the name and phone; log out asks first', async () => {
 
   expect(await screen.findByText('+37369123456')).toBeOnTheScreen();
   expect(screen.getByText('Ion')).toBeOnTheScreen();
-  expect(screen.getByRole('radio', { name: 'RU, Русский' })).toBeOnTheScreen();
+  // The language is a settings row now (L2-Profile), not the inline RO | RU | EN switch.
+  expect(screen.getByRole('button', { name: `${ro.language.label}, ${ro.language.roName}` })).toBeOnTheScreen();
 
   await fireEvent.press(screen.getByRole('button', { name: ro.profile.logout }));
   expect(calls.some((c) => c.path === '/auth/logout')).toBe(false);
@@ -597,7 +608,7 @@ test('worst-case data renders in full: long Russian names and rewards, all three
   expect(screen.getByText(`Готовых наград: 12 · ${longRewardRu}`)).toBeOnTheScreen();
   expect(screen.getByText('Следующая карта: 7 из 20')).toBeOnTheScreen();
   expect(screen.getByText('У вас максимальная скидка: 50% на каждый чек')).toBeOnTheScreen();
-  expect(screen.getByText('Действует до 01.03.2027')).toBeOnTheScreen();
+  expect(screen.getByText('Действует до 1\u00A0мар.\u00A02027\u00A0г.')).toBeOnTheScreen();
   expect(screen.getByText('0 баллов')).toBeOnTheScreen();
   expect(screen.getByText('0/2')).toBeOnTheScreen();
   expect(screen.getByText('18/20')).toBeOnTheScreen();

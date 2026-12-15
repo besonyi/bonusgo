@@ -11,7 +11,7 @@ import { StampHoles } from '@/theme/components/StampHoles';
 import { Text } from '@/theme/components/Text';
 import { fonts } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-import { formatDay, formatReceived, keepTogether } from './dates';
+import { formatDay, formatReceived, keepTogether } from '@/i18n/dates';
 import type { AlmostItem, DiscountItem, PointsItem, ReadyItem } from './sections';
 
 /** A section of the tab: its heading, then its cards. Only drawn when it has something. */
