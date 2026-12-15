@@ -14,8 +14,8 @@ export function registerStampingRoutes(app: FastifyInstance): void {
     const businessId = parseUuidParam(id);
     await requireApprovedBusiness(app.deps.db, businessId);
     const body = lookupBody.parse(req.body);
-    if ('phone' in body) {
-      // Counted whether or not the phone is found, so numbers cannot be probed in bulk.
+    if ('phone' in body || 'code' in body) {
+      // Counted whether or not the phone or code is found (malformed codes too), so they cannot be probed in bulk.
       const retryAfterSeconds = app.lookupLimiter.hit(user.id);
       if (retryAfterSeconds > 0) throw new AppError(429, 'rate_limited', { retryAfterSeconds });
     }

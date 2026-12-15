@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   LIMITS,
+  parseMemberCode,
   parseQr,
   type ActionResult,
   type CustomerSummary,
@@ -168,8 +169,9 @@ export async function lookupCustomer(deps: Deps, staffId: string, businessId: st
     if (!token) throw new AppError(404, 'unknown_card');
     where = eq(users.qrToken, token);
   } else if ('code' in body) {
-    // Member codes are issued in a later task; until then no code matches a customer.
-    throw new AppError(404, 'unknown_card');
+    const code = parseMemberCode(body.code);
+    if (!code) throw new AppError(404, 'unknown_card');
+    where = eq(users.memberCode, code);
   } else {
     const phone = normalizePhone(body.phone, config.defaultCountry);
     if (!phone) throw new AppError(404, 'unknown_card');

@@ -4,6 +4,7 @@ import { and, asc, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { AppDeps } from '../app';
 import { memberships, otpCodes, smsDaily, users } from '../db/schema';
 import { AppError } from '../http/errors';
+import { MEMBER_CODE_TRIES, MemberCodeExhausted, newMemberCode } from './memberCode';
 import { normalizePhone } from './phone';
 import { codeSmsText } from './sms';
 import { createSession, randomToken } from './sessions';
@@ -177,13 +178,27 @@ export async function verifyCode(
       .set({ consumedAt: now })
       .where(and(eq(otpCodes.phone, phone), isNull(otpCodes.consumedAt)));
 
-    const inserted = await tx
-      .insert(users)
-      .values({ phone, qrToken: randomToken(), createdAt: now })
-      .onConflictDoNothing({ target: users.phone })
-      .returning();
-    const isNewUser = inserted.length > 0;
-    const user = isNewUser ? inserted[0] : (await tx.select().from(users).where(eq(users.phone, phone)))[0];
+    // A random code can collide with a concurrent signup; the insert skips on any conflict, so
+    // a collision (no row, and no user with this phone) draws a new code instead of failing.
+    let user: typeof users.$inferSelect | undefined;
+    let isNewUser = false;
+    for (let attempt = 0; !user; attempt++) {
+      if (attempt >= MEMBER_CODE_TRIES) throw new MemberCodeExhausted();
+      const [existing] = await tx.select().from(users).where(eq(users.phone, phone));
+      if (existing) {
+        user = existing;
+        break;
+      }
+      const [inserted] = await tx
+        .insert(users)
+        .values({ phone, qrToken: randomToken(), memberCode: await newMemberCode(tx), createdAt: now })
+        .onConflictDoNothing()
+        .returning();
+      if (inserted) {
+        user = inserted;
+        isNewUser = true;
+      }
+    }
 
     await tx
       .update(memberships)
