@@ -89,7 +89,7 @@ test('phone → code → name → signed in', async () => {
   expect(screen.getByText('Ion')).toBeOnTheScreen();
   expect(screen).toHavePathname('/');
   expect(calls.filter((c) => c.path !== '/me/cards')).toEqual([
-    { path: '/auth/request-code', method: 'POST', body: { phone: '069123456' } },
+    { path: '/auth/request-code', method: 'POST', body: { phone: '069123456', locale: 'ro' } },
     { path: '/auth/verify', method: 'POST', body: { phone: '069123456', code: '123456', client: 'app' } },
     { path: '/me', method: 'GET', body: undefined },
     { path: '/me', method: 'PATCH', body: { firstName: 'Ion' } },

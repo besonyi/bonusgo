@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { api, ApiError } from '@/api/client';
 import { useSession } from '@/auth/session';
-import { errorMessage } from '@/i18n';
+import { errorMessage, i18n, type Locale } from '@/i18n';
 import { Button } from '@/theme/components/Button';
 import { Screen } from '@/theme/components/Screen';
 import { Text } from '@/theme/components/Text';
@@ -103,7 +103,7 @@ export default function CodeScreen() {
     setError(null);
     setResent(false);
     try {
-      await api('/auth/request-code', { method: 'POST', body: { phone } });
+      await api('/auth/request-code', { method: 'POST', body: { phone, locale: i18n.language as Locale } });
       setResent(true);
       setCode('');
       setResendAt(Date.now() + RESEND_AFTER_SECONDS * 1000);

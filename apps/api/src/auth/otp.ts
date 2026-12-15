@@ -43,7 +43,7 @@ type Outcome = { kind: 'sent'; code: string } | { kind: 'cap'; firstAlert: boole
 
 export async function requestCode(
   deps: Pick<AppDeps, 'db' | 'clock' | 'sms' | 'alerter' | 'config'>,
-  input: { phone: string; deviceId: string; ip: string },
+  input: { phone: string; locale?: Locale; deviceId: string; ip: string },
 ): Promise<void> {
   const { db, clock, sms, alerter, config } = deps;
 
@@ -122,8 +122,12 @@ export async function requestCode(
     }
     throw new AppError(503, 'sms_cap_reached');
   }
-  const [known] = await db.select({ locale: users.locale }).from(users).where(eq(users.phone, phone));
-  const locale = (LOCALES as readonly string[]).includes(known?.locale ?? '') ? (known!.locale as Locale) : 'ro';
+  // The language the app is showing, then the profile's, then Romanian.
+  let locale: Locale = input.locale ?? 'ro';
+  if (!input.locale) {
+    const [known] = await db.select({ locale: users.locale }).from(users).where(eq(users.phone, phone));
+    if ((LOCALES as readonly string[]).includes(known?.locale ?? '')) locale = known!.locale as Locale;
+  }
   await sms.send(phone, codeSmsText(outcome.code, locale));
 }
 

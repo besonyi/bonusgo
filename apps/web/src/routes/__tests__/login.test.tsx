@@ -36,7 +36,7 @@ test('logs in with phone and code as the web client and never keeps the code', a
   expect(location()).toBe('/b/b1');
   const [request] = server.callsTo('POST', '/auth/request-code');
   const [verify] = server.callsTo('POST', '/auth/verify');
-  expect(request.body).toEqual({ phone: '069 123 456' });
+  expect(request.body).toEqual({ phone: '069 123 456', locale: 'ro' });
   expect(verify.body).toEqual({ phone: '069 123 456', code: '123456', client: 'web' });
   expect(verify.headers['X-Device-Id']).toMatch(UUID);
   expect(request.headers['X-Device-Id']).toBe(verify.headers['X-Device-Id']);

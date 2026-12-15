@@ -22,8 +22,10 @@ function isFilter(value: string | null): value is Filter {
   return (FILTERS as readonly string[]).includes(value ?? '');
 }
 
+const DATE_LOCALE = { ro: 'ro-MD', ru: 'ru-MD', en: 'en-GB' } as const;
+
 function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat(currentLocale() === 'ru' ? 'ru-MD' : 'ro-MD', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+  return new Intl.DateTimeFormat(DATE_LOCALE[currentLocale()], { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
 }
 
 function BusinessRow({ business, onDecide }: { business: AdminBusiness; onDecide: (action: Action) => void }) {

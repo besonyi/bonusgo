@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { api, ApiError } from '@/api/client';
 import type { AppMode } from '@/api/credentials';
-import { errorMessage } from '@/i18n';
+import { errorMessage, i18n, type Locale } from '@/i18n';
 import { LanguageSwitch } from '@/i18n/LanguageSwitch';
 import { Button } from '@/theme/components/Button';
 import { Screen } from '@/theme/components/Screen';
@@ -39,7 +39,7 @@ export default function PhoneScreen() {
     setSending(true);
     setFailure(null);
     try {
-      await api('/auth/request-code', { method: 'POST', body: { phone: typed } });
+      await api('/auth/request-code', { method: 'POST', body: { phone: typed, locale: i18n.language as Locale } });
       router.push({ pathname: '/code', params: { phone: typed, mode } });
     } catch (error) {
       const e = error instanceof ApiError ? error : new ApiError('generic');

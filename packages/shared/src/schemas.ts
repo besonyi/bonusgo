@@ -1,6 +1,13 @@
 import { z } from 'zod';
 import { BUSINESS_STATUSES, CATEGORIES, CITIES, LIMITS, LOCALES, MEMBERSHIP_ROLES } from './constants';
 
+export const requestCodeBody = z.object({
+  phone: z.string().max(64),
+  /** The app's current language; the login SMS is written in it. Without it the stored profile language, then ro. */
+  locale: z.enum(LOCALES).optional(),
+});
+export type RequestCodeBody = z.infer<typeof requestCodeBody>;
+
 export const verifyCodeBody = z.object({
   phone: z.string().max(64),
   code: z.string().regex(/^\d{6}$/),

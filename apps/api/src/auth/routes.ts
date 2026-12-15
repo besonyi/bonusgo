@@ -1,18 +1,17 @@
-import { verifyCodeBody, type VerifyCodeResponse } from '@bonusgo/shared';
+import { requestCodeBody, verifyCodeBody, type VerifyCodeResponse } from '@bonusgo/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { authenticate, SESSION_COOKIE, sessionCookieOptions } from '../http/auth';
 import { requestCode, verifyCode } from './otp';
 import { revokeSession } from './sessions';
 
-const requestCodeBody = z.object({ phone: z.string().max(64) });
 const deviceHeader = z.object({ 'x-device-id': z.uuid() });
 
 export function registerAuthRoutes(app: FastifyInstance): void {
   app.post('/auth/request-code', async (req, reply) => {
-    const { phone } = requestCodeBody.parse(req.body);
+    const { phone, locale } = requestCodeBody.parse(req.body);
     const deviceId = deviceHeader.parse(req.headers)['x-device-id'];
-    await requestCode(app.deps, { phone, deviceId, ip: req.ip });
+    await requestCode(app.deps, { phone, locale, deviceId, ip: req.ip });
     return reply.status(204).send();
   });
 

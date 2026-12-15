@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router';
 import { api, toApiError } from '../api';
 import { Button } from '../components/Button';
 import { TextField } from '../components/Field';
-import { errorMessage } from '../i18n';
+import { currentLocale, errorMessage } from '../i18n';
 
 const CODE_LENGTH = 6;
 const RESEND_AFTER_SECONDS = 30;
@@ -33,7 +33,7 @@ function PhoneStep({ onSent }: { onSent: (phone: string) => void }) {
     setSending(true);
     setFailure(null);
     try {
-      await api('/auth/request-code', { method: 'POST', body: { phone: typed } });
+      await api('/auth/request-code', { method: 'POST', body: { phone: typed, locale: currentLocale() } });
       onSent(typed);
     } catch (error) {
       const e = toApiError(error);
@@ -141,7 +141,7 @@ function CodeStep({ phone, onChangeNumber }: { phone: string; onChangeNumber: ()
     setError(null);
     setResent(false);
     try {
-      await api('/auth/request-code', { method: 'POST', body: { phone } });
+      await api('/auth/request-code', { method: 'POST', body: { phone, locale: currentLocale() } });
       setResent(true);
       setCode('');
       setResendAt(Date.now() + RESEND_AFTER_SECONDS * 1000);
