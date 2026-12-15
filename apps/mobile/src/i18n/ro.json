@@ -139,9 +139,9 @@
     "newQrHint": "Dacă cineva ți-a fotografiat codul, fă-ți unul nou. Cel vechi nu va mai funcționa.",
     "newQr": "Generează un cod QR nou",
     "newQrConfirmTitle": "Generezi un cod QR nou?",
-    "newQrConfirmBody": "Codul vechi nu va mai funcționa. Bonusurile și recompensele tale rămân neschimbate.",
+    "newQrConfirmBody": "Și codul din 6 cifre de sub QR se schimbă: cel vechi nu va mai funcționa, nici codul QR vechi. Bonusurile și recompensele tale rămân neschimbate.",
     "newQrConfirm": "Generează",
-    "newQrDone": "Gata, ai un cod QR nou.",
+    "newQrDone": "Gata, ai un cod QR nou și un cod nou din 6 cifre.",
     "newQrMaybeChanged": "Nu am primit răspunsul, așa că e posibil să ai deja un cod QR nou. Verifică internetul: pe „Cardurile mele” vezi mereu codul valabil.",
     "logout": "Ieși din cont",
     "logoutConfirmTitle": "Ieși din cont?",
@@ -199,7 +199,8 @@
       "discountNone": "încă nu · {{spent}} din {{next}}",
       "discountNow": "{{percent}}%",
       "thisVisit": "La vizita asta",
-      "cooldownAny": "Clientul tocmai a fost servit. Poți înregistra din nou peste {{time}}."
+      "cooldownAny": "Clientul tocmai a fost servit. Poți înregistra din nou peste {{time}}.",
+      "cooldownBill": "Bonul acestui client tocmai a fost înregistrat. Următorul peste {{time}}."
     },
     "done": {
       "stampedOne": "Ștampilă pusă",
@@ -228,7 +229,8 @@
       "undoUnsureBody": "E posibil ca anularea să fi reușit deja. Scanează din nou clientul ca să verifici.",
       "programOff": "Proprietarul a oprit acest program. Ce a câștigat clientul rămâne valabil.",
       "billTooHigh": "Suma e peste maximul de {{max}} pe un bon. Verifică suma.",
-      "notEnoughPoints": "Clientul nu mai are destule puncte. Înregistrează din nou: plata cu puncte a fost oprită."
+      "notEnoughPoints": "Clientul nu mai are destule puncte. Înregistrează din nou: plata cu puncte a fost oprită.",
+      "cooldownStamps": "A primit deja o ștampilă. Ștampilele sunt acum 0: înregistrează bonul din nou."
     },
     "accessLost": {
       "title": "Scanarea nu mai e disponibilă",
@@ -268,7 +270,8 @@
       "earnStamps_one": "+{{count}} ștampilă",
       "earnStamps_few": "+{{count}} ștampile",
       "earnStamps_many": "+{{count}} de ștampile",
-      "earnStamps_other": "+{{count}} de ștampile"
+      "earnStamps_other": "+{{count}} de ștampile",
+      "stampCooling": "A primit deja o ștampilă: bonul se înregistrează fără ștampilă. Următoarea peste {{time}}."
     }
   },
   "errors": {

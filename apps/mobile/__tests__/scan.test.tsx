@@ -72,7 +72,7 @@ const pointsPart = (balance: number, enabled = true): CustomerSummary['points'] 
 const found = (overrides: Partial<Lookup> = {}, summary: Partial<CustomerSummary> = {}): Lookup => {
   const p = overrides.progress === undefined ? progress(2) : overrides.progress;
   const parts: CustomerSummary = { stamps: p && stampsPart(p), discount: null, points: null, ...summary };
-  return { customer: { id: 'u1', firstName: 'Ana', phoneTail: '456' }, cooldownSecondsLeft: 0, ...overrides, progress: parts.stamps?.progress ?? null, summary: parts };
+  return { customer: { id: 'u1', firstName: 'Ana', phoneTail: '456' }, cooldownSecondsLeft: 0, billCooldownSecondsLeft: 0, ...overrides, progress: parts.stamps?.progress ?? null, summary: parts };
 };
 /** A customer at a shop running all three programmes: 2/10 stamps, 3 % discount, 84 points. */
 const everything = (overrides: Partial<Lookup> = {}, summary: Partial<CustomerSummary> = {}) =>
@@ -85,6 +85,8 @@ const visited = (p: Progress | null, extra: Partial<VisitResult> = {}): VisitRes
   summary: { stamps: p && stampsPart(p), discount: null, points: null },
   receipt: null,
   rewardEarned: false,
+  cooldownSecondsLeft: 120,
+  billCooldownSecondsLeft: extra.receipt ? 120 : 0,
   ...extra,
 });
 const undone = (p: Progress) => ({ progress: p, summary: { stamps: stampsPart(p), discount: null, points: null } });
@@ -613,12 +615,44 @@ describe('the customer panel', () => {
   });
 
   test('at a shop without stamps the cooldown after a visit is said neutrally', async () => {
-    mockApi({ '/businesses/b1/lookup': found({ progress: null, cooldownSecondsLeft: 90 }, { points: pointsPart(84) }) });
+    mockApi({ '/businesses/b1/lookup': found({ progress: null, billCooldownSecondsLeft: 90 }, { points: pointsPart(84) }) });
     await renderApp();
     await fireScan(validQr);
 
     expect(await screen.findByText(ro.scan.customer.cooldownAny.replace('{{time}}', '1:30'))).toBeOnTheScreen();
     expect(screen.queryByText(/ștampil/)).toBeNull();
+    expect(screen.getByTestId('bill-button')).toBeDisabled();
+  });
+
+  test('right after a stamp the stamps cool but the bill does not: Enter the bill stays enabled (I1)', async () => {
+    mockApi({ '/businesses/b1/lookup': everything({ cooldownSecondsLeft: 100 }) });
+    await renderApp();
+    await fireScan(validQr);
+
+    expect(await screen.findByText(ro.scan.customer.cooldown.replace('{{time}}', '1:40'))).toBeOnTheScreen();
+    expect(stampButton()).toBeDisabled();
+    expect(button(ro.scan.customer.more)).toBeDisabled();
+    expect(screen.getByTestId('bill-button')).toBeEnabled();
+  });
+
+  test('right after a bill the bill cools and the stamp does not, said without stamp wording (I1)', async () => {
+    mockApi({ '/businesses/b1/lookup': everything({ billCooldownSecondsLeft: 100 }) });
+    await renderApp();
+    await fireScan(validQr);
+
+    expect(await screen.findByText(ro.scan.customer.cooldownBill.replace('{{time}}', '1:40'))).toBeOnTheScreen();
+    expect(screen.queryByText(/peste \d:\d\d/, { exact: false })).toHaveTextContent(/^Bonul/);
+    expect(screen.getByTestId('bill-button')).toBeDisabled();
+    expect(stampButton()).toBeEnabled();
+  });
+
+  test('when both cool, one neutral notice and both controls off', async () => {
+    mockApi({ '/businesses/b1/lookup': everything({ cooldownSecondsLeft: 90, billCooldownSecondsLeft: 100 }) });
+    await renderApp();
+    await fireScan(validQr);
+
+    expect(await screen.findByText(ro.scan.customer.cooldownAny.replace('{{time}}', '1:40'))).toBeOnTheScreen();
+    expect(stampButton()).toBeDisabled();
     expect(screen.getByTestId('bill-button')).toBeDisabled();
   });
 });
@@ -719,6 +753,30 @@ describe('the result', () => {
 
     expect(screen.queryByText('3/10')).toBeNull();
     expect(camera().props.onBarcodeScanned).toEqual(expect.any(Function));
+  });
+
+  test('a result with a receipt stays until the cashier moves on, with no auto-return caption (I2)', async () => {
+    jest.useFakeTimers();
+    const receipt = { billMinor: 45_000, discountPercent: 3, discountMinor: 1_350, pointsUsed: 0, payMinor: 43_650, pointsEarned: 21 };
+    mockApi({
+      '/businesses/b1/lookup': everything(),
+      '/businesses/b1/programs': programs({ points: { enabled: true, percent: 5 } }),
+      '/businesses/b1/visits': () => visited(progress(3), { receipt }),
+    });
+    await renderApp();
+    await fireScan(validQr);
+    await fireEvent.press(await screen.findByTestId('bill-button'));
+    await typeBill('450');
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+    expect(await screen.findByText(ro.scan.done.visit)).toBeOnTheScreen();
+    expect(screen.queryByText(ro.scan.done.autoNext)).toBeNull();
+
+    await act(async () => jest.advanceTimersByTimeAsync(30_000));
+    expect(screen.getByLabelText(`${ro.scan.done.pay}: ${formatMdl(43_650, 'ro')}`)).toBeOnTheScreen();
+    expect(screen.getByText(ro.scan.done.undoVisit)).toBeOnTheScreen();
+
+    await press(ro.scan.done.next);
+    expect(await screen.findByTestId('scanner-camera')).toBeOnTheScreen();
   });
 
   test('a touch on the result keeps it on screen', async () => {
@@ -1329,7 +1387,8 @@ describe('a bill amount', () => {
     expect(screen.getByText(ro.scan.problem.notEnoughPoints)).toBeOnTheScreen();
     expect(screen.getByText('Ana')).toBeOnTheScreen();
     expect(screen.getByTestId('bill-amount')).toHaveTextContent('450 MDL');
-    expect(screen.getByRole('switch')).not.toBeChecked();
+    // The old balance is no longer offered, so ticking it again cannot repeat the refusal (T8).
+    expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.getByTestId('bill-confirm')).toBeEnabled();
     expect(screen.queryByTestId('scanner-camera')).toBeNull();
   });
@@ -1348,20 +1407,112 @@ describe('a bill amount', () => {
     expect(apiCalls('/visits')[0].body).toMatchObject({ stamps: 0, billMinor: 45_000 });
   });
 
-  test('a server cooldown on the keypad step says nothing was recorded and keeps the amount', async () => {
+  test('a server cooldown for the bill on the keypad step says nothing was recorded and keeps the amount', async () => {
     await openKeypad({
       '/businesses/b1/visits': () => {
-        throw new ApiError('cooldown', 95);
+        throw new ApiError('cooldown', 95, undefined, 'bill');
       },
     });
     await typeBill('450');
     await fireEvent.press(screen.getByTestId('bill-confirm'));
 
     expect(await screen.findByText(ro.scan.problem.nothingTitle)).toBeOnTheScreen();
-    expect(screen.getByText(ro.scan.customer.cooldownAny.replace('{{time}}', '1:35'))).toBeOnTheScreen();
+    expect(screen.getByText(ro.scan.customer.cooldownBill.replace('{{time}}', '1:35'))).toBeOnTheScreen();
     expect(screen.queryByText(ro.scan.customer.cooldown.replace('{{time}}', '1:35'))).toBeNull();
     expect(screen.getByTestId('bill-amount')).toHaveTextContent('450 MDL');
     expect(screen.getByTestId('bill-confirm')).toBeDisabled();
+  });
+
+  test('the red cooldown notice goes when its countdown reaches 0, and confirm comes back (T8)', async () => {
+    jest.useFakeTimers();
+    let attempts = 0;
+    await openKeypad({
+      '/businesses/b1/visits': () => {
+        attempts += 1;
+        if (attempts === 1) throw new ApiError('cooldown', 2, undefined, 'bill');
+        return visited(progress(3), { receipt: RECEIPT });
+      },
+    });
+    await typeBill('450');
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+    expect(await screen.findByText(ro.scan.customer.cooldownBill.replace('{{time}}', '0:02'))).toBeOnTheScreen();
+    expect(screen.getByTestId('bill-confirm')).toBeDisabled();
+
+    await act(async () => jest.advanceTimersByTimeAsync(2100));
+    expect(screen.queryByText(ro.scan.problem.nothingTitle)).toBeNull();
+    expect(screen.queryByText(/0:00/)).toBeNull();
+    expect(screen.getByTestId('bill-confirm')).toBeEnabled();
+
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+    expect(await screen.findByText(ro.scan.done.visit)).toBeOnTheScreen();
+    expect(apiCalls('/visits')[1].body.idempotencyKey).not.toBe(apiCalls('/visits')[0].body.idempotencyKey);
+  });
+
+  test('a server cooldown for the stamps on the keypad sets the stamps to 0 and lets the bill go again', async () => {
+    let attempts = 0;
+    await openKeypad({
+      '/businesses/b1/visits': () => {
+        attempts += 1;
+        if (attempts === 1) throw new ApiError('cooldown', 80, undefined, 'stamps');
+        return visited(progress(2), { receipt: RECEIPT });
+      },
+    });
+    await typeBill('450');
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+
+    expect(await screen.findByText(ro.scan.problem.nothingTitle)).toBeOnTheScreen();
+    expect(screen.getByText(ro.scan.problem.cooldownStamps)).toBeOnTheScreen();
+    expect(screen.getByTestId('stamp-count')).toHaveTextContent('0');
+    expect(button(ro.scan.customer.more)).toBeDisabled();
+    expect(screen.getByTestId('bill-confirm')).toBeEnabled();
+    expect(apiCalls('/visits')).toHaveLength(1);
+
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+    expect(await screen.findByText(ro.scan.done.visit)).toBeOnTheScreen();
+    expect(apiCalls('/visits')[1].body).toMatchObject({ stamps: 0, billMinor: 45_000 });
+  });
+
+  test('after a stamp the bill is typed from the result, with no rescan, 0 stamps and a new key (I1, T8)', async () => {
+    jest.useFakeTimers();
+    mockApi({
+      '/businesses/b1/lookup': everything(),
+      '/businesses/b1/programs': programs({ points: { enabled: true, percent: 5 } }),
+      '/businesses/b1/visits': (init?: Init) => {
+        const summary = { stamps: stampsPart(progress(3)), discount: discountPart(3), points: pointsPart(84) };
+        return (init?.body as { billMinor?: number }).billMinor
+          ? visited(progress(3), { summary, receipt: RECEIPT, cooldownSecondsLeft: 115 })
+          : visited(progress(3), { summary });
+      },
+    });
+    await renderApp();
+    await fireScan(validQr);
+    await fireEvent.press(await screen.findByText(STAMP));
+    expect(await screen.findByText(ro.scan.done.stampedOne)).toBeOnTheScreen();
+    await act(async () => jest.advanceTimersByTimeAsync(500));
+
+    await fireEvent.press(screen.getByTestId('bill-button'));
+    expect(await screen.findByTestId('bill-confirm')).toBeOnTheScreen();
+    expect(screen.getByTestId('stamp-count')).toHaveTextContent('0');
+    expect(screen.getByText(ro.scan.bill.stampCooling.replace('{{time}}', '2:00'))).toBeOnTheScreen();
+    await typeBill('450');
+    expect(screen.getByTestId('bill-confirm')).toBeEnabled();
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+
+    expect(await screen.findByText(ro.scan.done.visit)).toBeOnTheScreen();
+    expect(apiCalls('/lookup')).toHaveLength(1);
+    expect(apiCalls('/visits')).toHaveLength(2);
+    expect(apiCalls('/visits')[1].body).toMatchObject({ stamps: 0, billMinor: 45_000 });
+    expect(apiCalls('/visits')[1].body.idempotencyKey).not.toBe(apiCalls('/visits')[0].body.idempotencyKey);
+  });
+
+  test('a bill is not offered when discount and points are off and the customer holds nothing (M2)', async () => {
+    mockApi({
+      '/businesses/b1/lookup': found({}, { discount: { ...discountPart(0)!, enabled: false, nextLevel: null }, points: pointsPart(0, false) }),
+    });
+    await renderApp();
+    await fireScan(validQr);
+    expect(await screen.findByTestId('stamp-button')).toBeOnTheScreen();
+    expect(screen.queryByTestId('bill-button')).toBeNull();
   });
 
   test('until the programmes are read, the default ceiling applies', async () => {

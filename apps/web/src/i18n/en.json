@@ -144,6 +144,7 @@
       "paidLine": "Stamps before the reward: {{paid}}.",
       "welcomeBonus": "Gift stamps on the first visit",
       "welcomeBonusHint": "0 to 2. A new customer gets them with their first stamp.",
+      "welcomeBonusTooHigh": "On a card of {{required}} stamps at most {{max}} can be a gift: otherwise the first visit would fill the card.",
       "rewardTextRo": "The reward, in Romanian",
       "rewardTextRoPlaceholder": "e.g. O cafea gratuită",
       "rewardTextRu": "The reward, in Russian",

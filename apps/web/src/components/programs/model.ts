@@ -143,6 +143,8 @@ export function toBody(form: ProgramsForm, saved: Programs): unknown {
 
 export interface Messages {
   stamps: Record<'stampName' | 'stampsRequired' | 'welcomeBonus' | 'rewardTextRo' | 'rewardTextRu' | 'rewardTextEn', string>;
+  /** The welcome bonus is in range but would fill a card of `required` stamps on the first visit (M1). */
+  welcomeBonusTooHigh: (required: number) => string;
   spend: string;
   percent: string;
   spendOrder: (previous: number) => string;
@@ -158,12 +160,12 @@ export interface Messages {
 export function validate(body: unknown, messages: Messages): { data: Programs } | { errors: FormErrors } {
   const parsed = programsSchema.safeParse(body);
   if (parsed.success) return { data: parsed.data };
-  return { errors: issuesToErrors(parsed.error, body as { discount?: { levels: { spendMinor: number; percent: number }[] } | null }, messages) };
+  return { errors: issuesToErrors(parsed.error, body as Parameters<typeof issuesToErrors>[1], messages) };
 }
 
 function issuesToErrors(
   error: z.ZodError,
-  body: { discount?: { levels: { spendMinor: number; percent: number }[] } | null },
+  body: { stamps?: { stampsRequired: number } | null; discount?: { levels: { spendMinor: number; percent: number }[] } | null },
   messages: Messages,
 ): FormErrors {
   const errors: FormErrors = {};
@@ -172,7 +174,9 @@ function issuesToErrors(
   };
   for (const issue of error.issues) {
     const [part, field, index, leaf] = issue.path;
-    if (part === 'stamps' && typeof field === 'string' && field in messages.stamps) {
+    if (part === 'stamps' && field === 'welcomeBonus' && issue.code === 'custom' && body.stamps) {
+      put('stamps.welcomeBonus', messages.welcomeBonusTooHigh(body.stamps.stampsRequired));
+    } else if (part === 'stamps' && typeof field === 'string' && field in messages.stamps) {
       put(`stamps.${field}`, messages.stamps[field as keyof Messages['stamps']]);
     } else if (part === 'discount' && field === 'levels' && typeof index === 'number') {
       put(`discount.levels.${index}.${leaf === 'spendMinor' ? 'spend' : 'percent'}`, leaf === 'spendMinor' ? messages.spend : messages.percent);

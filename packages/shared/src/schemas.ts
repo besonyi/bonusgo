@@ -109,7 +109,7 @@ export const adminBusinessResponse = businessResponse.extend({
 });
 export type AdminBusiness = z.infer<typeof adminBusinessResponse>;
 
-export const programSchema = z.object({
+const programFields = z.object({
   stampName: z.string().trim().min(1).max(30),
   stampsRequired: z.number().int().min(LIMITS.stampsRequiredMin).max(LIMITS.stampsRequiredMax),
   rewardTextRo: z.string().trim().min(1).max(120),
@@ -123,6 +123,18 @@ export const programSchema = z.object({
     .transform((text) => text || null),
   welcomeBonus: z.number().int().min(0).max(LIMITS.welcomeBonusMax),
 });
+
+/**
+ * A welcome bonus may not fill a card on the first visit: a card is ready after N − 1 stamps
+ * (ruling 10), so the bonus and the first stamp must stay below that.
+ */
+const welcomeBonusFits = <T extends { stampsRequired: number; welcomeBonus: number }>(schema: z.ZodType<T>) =>
+  schema.refine((p) => p.welcomeBonus <= p.stampsRequired - 2, {
+    message: 'the welcome bonus must be at most stampsRequired − 2',
+    path: ['welcomeBonus'],
+  });
+
+export const programSchema = welcomeBonusFits(programFields);
 export type Program = z.infer<typeof programSchema>;
 
 export const progressSchema = z.object({
@@ -132,10 +144,12 @@ export const progressSchema = z.object({
 });
 export type Progress = z.infer<typeof progressSchema>;
 
-export const stampsProgramSchema = programSchema.extend({
-  enabled: z.boolean(),
-  stampPer: z.enum(['visit', 'item']).default('visit'),
-});
+export const stampsProgramSchema = welcomeBonusFits(
+  programFields.extend({
+    enabled: z.boolean(),
+    stampPer: z.enum(['visit', 'item']).default('visit'),
+  }),
+);
 export type StampsProgram = z.infer<typeof stampsProgramSchema>;
 
 export const discountLevelSchema = z.object({
@@ -220,12 +234,26 @@ export const lookupBody = z.union([
 ]);
 export type LookupBody = z.infer<typeof lookupBody>;
 
+/**
+ * The cooldown per kind (the server's seconds, counted from its own setting). Stamps wait while an
+ * event that gave stamps is inside the window; a bill waits while an event with a bill is.
+ * `cooldownSecondsLeft` is the stamps' (its name predates the bill's).
+ */
+const cooldownFields = {
+  cooldownSecondsLeft: z.number().int().min(0),
+  billCooldownSecondsLeft: z.number().int().min(0),
+};
+
+/** Which kind a 429 `cooldown` refused: `bill` when the bill is cooling, else `stamps`. */
+export const COOLDOWN_KINDS = ['stamps', 'bill'] as const;
+export type CooldownKind = (typeof COOLDOWN_KINDS)[number];
+
 export const lookupResponse = z.object({
   customer: z.object({ id: z.string(), firstName: z.string().nullable(), phoneTail: z.string() }),
   /** Null when the business has no stamp programme. */
   progress: progressSchema.nullable(),
   summary: customerSummarySchema,
-  cooldownSecondsLeft: z.number().int().min(0),
+  ...cooldownFields,
 });
 export type Lookup = z.infer<typeof lookupResponse>;
 
@@ -283,6 +311,8 @@ export const visitResult = z.object({
   summary: customerSummarySchema,
   receipt: receiptSchema.nullable(),
   rewardEarned: z.boolean(),
+  /** The customer's cooldowns once this visit is recorded (for a replay: as they stand now). */
+  ...cooldownFields,
 });
 export type VisitResult = z.infer<typeof visitResult>;
 

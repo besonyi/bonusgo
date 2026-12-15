@@ -11,7 +11,7 @@ import { scanReducer, type BillKey, type ScanAction, type ScanEvent, type ScanSt
 const REQUEST_TIMEOUT_MS = 20_000;
 /** After this long without an answer the screen says it is still trying. */
 const SLOW_AFTER_MS = 8_000;
-/** The result returns to the scanner by itself after this long, unless it is touched. */
+/** The result returns to the scanner by itself after this long, unless it is touched or shows a receipt. */
 const AUTO_NEXT_MS = 8_000;
 /** A code held in front of the camera is read many times a second; the same text counts once in this window. */
 const SAME_CODE_MS = 2_500;
@@ -159,7 +159,8 @@ export function useScanFlow(businessId: string | null, locationId: string | null
         success();
       } catch (error) {
         const code = codeOf(error);
-        const details = error instanceof ApiError ? { retryAfterSeconds: error.retryAfterSeconds, maxBillMinor: error.maxBillMinor } : {};
+        const details =
+          error instanceof ApiError ? { retryAfterSeconds: error.retryAfterSeconds, maxBillMinor: error.maxBillMinor, cooldownKind: error.cooldownKind } : {};
         dispatch({ type: 'actionFailed', code, ...details });
         failure();
         accessMayBeLost(code);
@@ -185,7 +186,8 @@ export function useScanFlow(businessId: string | null, locationId: string | null
     if (again) void send(again.action, again.idempotencyKey);
   }, [send]);
   const pick = useCallback((amount: number) => void dispatch({ type: 'pick', amount }), [dispatch]);
-  const keypad = useCallback((open: boolean) => void dispatch({ type: 'keypad', open }), [dispatch]);
+  /** `stampsCooling`: the stamps' countdown on screen is still running, so a bill opened now starts with 0 stamps. */
+  const keypad = useCallback((open: boolean, stampsCooling = false) => void dispatch({ type: 'keypad', open, stampsCooling }), [dispatch]);
   const billKey = useCallback((key: BillKey) => void dispatch({ type: 'billKey', key }), [dispatch]);
   const billClear = useCallback(() => void dispatch({ type: 'billClear' }), [dispatch]);
   const togglePoints = useCallback(() => void dispatch({ type: 'togglePoints' }), [dispatch]);
@@ -197,7 +199,9 @@ export function useScanFlow(businessId: string | null, locationId: string | null
   /** Any touch on a result keeps it on screen until the staff member moves on. */
   const touch = useCallback(() => setTouched(current.current), []);
 
-  const settled = state.step === 'done' && !state.error;
+  // A receipt holds the amount to collect and the only Undo: it stays until the cashier moves on (I2).
+  const hasReceipt = state.step === 'done' && state.outcome.kind === 'visit' && state.outcome.receipt !== null;
+  const settled = state.step === 'done' && !state.error && !hasReceipt;
   useEffect(() => {
     if (!settled || !active || touched === state) return;
     const timer = setTimeout(reset, AUTO_NEXT_MS);

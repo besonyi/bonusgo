@@ -278,17 +278,98 @@ describe('visits', () => {
     expect(res.summary.discount).toMatchObject({ enabled: false, percent: 3, spentMinor: 320_000 });
   });
 
-  test('cooldown applies after a purchase-only visit', async () => {
-    await setup();
-    expect((await visit({ billMinor: 10_000 })).statusCode).toBe(200);
-    t.clock.advance(30);
-    const res = await visit({ stamps: 1 });
-    expect(res.statusCode).toBe(429);
-    expect(res.json()).toEqual({ error: 'cooldown', retryAfterSeconds: 90 });
-    const stamped = await stampAs(t.app, staff.token, businessId, { customerId: customer.userId, locationId });
-    expect(stamped.json()).toEqual({ error: 'cooldown', retryAfterSeconds: 90 });
-    expect((await lookup()).cooldownSecondsLeft).toBe(90);
-    expect(await events()).toHaveLength(1);
+  describe('the cooldown is per kind: stamps and bills', () => {
+    test('a stamp, then a bill inside the window: the bill is recorded', async () => {
+      await setup();
+      const stamped = await visit({ stamps: 1 });
+      expect(stamped.statusCode).toBe(200);
+      expect(stamped.json()).toMatchObject({ cooldownSecondsLeft: 120, billCooldownSecondsLeft: 0 });
+      t.clock.advance(10);
+      expect(await lookup()).toMatchObject({ cooldownSecondsLeft: 110, billCooldownSecondsLeft: 0 });
+      const billed = await visit({ billMinor: 45_000 });
+      expect(billed.statusCode).toBe(200);
+      expect(billed.json().receipt).toMatchObject({ billMinor: 45_000, payMinor: 45_000 });
+      expect(billed.json()).toMatchObject({ cooldownSecondsLeft: 110, billCooldownSecondsLeft: 120 });
+      expect((await events()).map((e) => [e.amount, e.billMinor])).toEqual([
+        [1, null],
+        [0, 45_000],
+      ]);
+    });
+
+    test('a bill, then a bill inside the window: 429 for the bill; a stamp still goes through', async () => {
+      await setup();
+      expect((await visit({ billMinor: 10_000 })).statusCode).toBe(200);
+      t.clock.advance(30);
+      const res = await visit({ billMinor: 20_000 });
+      expect(res.statusCode).toBe(429);
+      expect(res.json()).toEqual({ error: 'cooldown', retryAfterSeconds: 90, kind: 'bill' });
+      expect(await lookup()).toMatchObject({ cooldownSecondsLeft: 0, billCooldownSecondsLeft: 90 });
+      const stamped = await stampAs(t.app, staff.token, businessId, { customerId: customer.userId, locationId });
+      expect(stamped.statusCode).toBe(200);
+      expect(await events()).toHaveLength(2);
+    });
+
+    test('a stamp, then a stamp inside the window: 429 for the stamps, by visit and by /stamps', async () => {
+      await setup();
+      expect((await visit({ stamps: 1 })).statusCode).toBe(200);
+      t.clock.advance(30);
+      const res = await visit({ stamps: 1 });
+      expect(res.statusCode).toBe(429);
+      expect(res.json()).toEqual({ error: 'cooldown', retryAfterSeconds: 90, kind: 'stamps' });
+      const stamped = await stampAs(t.app, staff.token, businessId, { customerId: customer.userId, locationId });
+      expect(stamped.json()).toEqual({ error: 'cooldown', retryAfterSeconds: 90, kind: 'stamps' });
+      expect(await events()).toHaveLength(1);
+    });
+
+    test('a bill with stamps while only the stamps cool is refused for the stamps, and nothing is recorded', async () => {
+      await setup();
+      expect((await visit({ stamps: 1 })).statusCode).toBe(200);
+      t.clock.advance(5);
+      const res = await visit({ stamps: 1, billMinor: 45_000 });
+      expect(res.statusCode).toBe(429);
+      expect(res.json()).toEqual({ error: 'cooldown', retryAfterSeconds: 115, kind: 'stamps' });
+      expect(await events()).toHaveLength(1);
+      expect(await wallet()).toBeUndefined();
+      // The same bill with no stamps goes through.
+      expect((await visit({ stamps: 0, billMinor: 45_000 })).statusCode).toBe(200);
+    });
+
+    test('when both cool, the refusal names the bill', async () => {
+      await setup();
+      expect((await visit({ stamps: 1, billMinor: 45_000 })).statusCode).toBe(200);
+      t.clock.advance(20);
+      expect((await visit({ stamps: 1, billMinor: 10_000 })).json()).toEqual({ error: 'cooldown', retryAfterSeconds: 100, kind: 'bill' });
+      expect(await lookup()).toMatchObject({ cooldownSecondsLeft: 100, billCooldownSecondsLeft: 100 });
+    });
+
+    test('undo clears the matching cooldown only', async () => {
+      await setup();
+      await visit({ billMinor: 10_000 }, staff2);
+      t.clock.advance(5);
+      const stamped = (await visit({ stamps: 1 })).json();
+      t.clock.advance(5);
+      expect((await undo(stamped.eventId)).statusCode).toBe(200);
+      expect(await lookup()).toMatchObject({ cooldownSecondsLeft: 0, billCooldownSecondsLeft: 110 });
+      expect((await visit({ stamps: 1 })).statusCode).toBe(200);
+      expect((await visit({ billMinor: 10_000 })).json()).toMatchObject({ error: 'cooldown', kind: 'bill' });
+    });
+
+    test('undo of a bill clears the bill cooldown', async () => {
+      await setup();
+      const billed = (await visit({ billMinor: 10_000 })).json();
+      t.clock.advance(5);
+      expect((await undo(billed.eventId)).statusCode).toBe(200);
+      expect(await lookup()).toMatchObject({ cooldownSecondsLeft: 0, billCooldownSecondsLeft: 0 });
+      expect((await visit({ billMinor: 12_000 })).statusCode).toBe(200);
+    });
+
+    test('a replayed visit reports the cooldowns as they stand now', async () => {
+      await setup();
+      const key = randomUUID();
+      await visit({ stamps: 1, idempotencyKey: key });
+      t.clock.advance(50);
+      expect((await visit({ stamps: 1, idempotencyKey: key })).json()).toMatchObject({ cooldownSecondsLeft: 70, billCooldownSecondsLeft: 0 });
+    });
   });
 
   test('same idempotency key twice records once and returns the same receipt', async () => {
@@ -298,7 +379,9 @@ describe('visits', () => {
     t.clock.advance(300);
     const b = await visit({ stamps: 1, billMinor: 45_000, idempotencyKey: key });
     expect(b.statusCode).toBe(200);
-    expect(b.json()).toEqual(a.json());
+    // The same visit; only the cooldowns are as they stand now.
+    expect(b.json()).toEqual({ ...a.json(), cooldownSecondsLeft: 0, billCooldownSecondsLeft: 0 });
+    expect(a.json()).toMatchObject({ cooldownSecondsLeft: 120, billCooldownSecondsLeft: 120 });
     expect(await events()).toHaveLength(1);
     expect((await wallet()).spentMinor).toBe(45_000);
     // The key belongs to a visit: a stamp under it is refused.
@@ -460,6 +543,7 @@ describe('visits', () => {
         points: { enabled: true, balance: 160, percent: 5 },
       },
       cooldownSecondsLeft: 0,
+      billCooldownSecondsLeft: 0,
     });
   });
 

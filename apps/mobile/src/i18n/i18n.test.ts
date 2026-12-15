@@ -64,3 +64,12 @@ test('errorMessage translates codes and falls back to generic', async () => {
   await setLanguage('ru');
   expect(errorMessage('code_invalid')).toBe(ru.errors.code_invalid);
 });
+
+test('a new QR code is said to change the 6-digit member code too, before and after (M3)', () => {
+  expect(ro.profile.newQrConfirmBody).toMatch(/codul din 6 cifre/i);
+  expect(ro.profile.newQrDone).toMatch(/6 cifre/);
+  expect(ru.profile.newQrConfirmBody).toMatch(/шестизначный код/i);
+  expect(ru.profile.newQrDone).toMatch(/6 цифр/);
+  expect(en.profile.newQrConfirmBody).toMatch(/6-digit code/);
+  expect(en.profile.newQrDone).toMatch(/6-digit code/);
+});

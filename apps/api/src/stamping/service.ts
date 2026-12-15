@@ -4,6 +4,7 @@ import {
   parseMemberCode,
   parseQr,
   type ActionResult,
+  type CooldownKind,
   type CustomerSummary,
   type Lookup,
   type LookupBody,
@@ -16,7 +17,7 @@ import {
   type VisitBody,
   type VisitResult,
 } from '@bonusgo/shared';
-import { and, asc, desc, eq, gt, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { AppDeps } from '../app';
 import { normalizePhone } from '../auth/phone';
 import { getProgram } from '../businesses/service';
@@ -52,8 +53,16 @@ export type Executor = Db | Tx;
 type EventRow = typeof stampEvents.$inferSelect;
 type ActionType = 'stamp' | 'redeem' | 'visit';
 const ACTION_TYPES: ActionType[] = ['stamp', 'redeem', 'visit'];
-/** Events that give stamps or record a purchase; the cooldown counts these. */
-const COOLDOWN_TYPES: ActionType[] = ['stamp', 'visit'];
+/**
+ * What each cooldown counts (I1): stamps wait while a non-undone event that gave stamps is inside
+ * the window; a bill waits while a non-undone event with a bill is. A stamp-only visit therefore
+ * never holds back the bill of the same purchase, and neither can be recorded twice by a double scan.
+ */
+const COOLDOWN_EVENTS: Record<CooldownKind, SQL | undefined> = {
+  stamps: and(inArray(stampEvents.type, ['stamp', 'visit']), gt(stampEvents.amount, 0)),
+  bill: and(eq(stampEvents.type, 'visit'), isNotNull(stampEvents.billMinor)),
+};
+type Cooldowns = Record<CooldownKind, number>;
 
 const UNDO_WINDOW_MS = LIMITS.undoWindowSeconds * 1000;
 
@@ -77,33 +86,41 @@ export async function loadCards(db: Executor, businessId: string, customerId: st
     .orderBy(asc(cards.createdAt), asc(cards.id));
 }
 
+/** Whole seconds, rounded up, until the customer may be given stamps again, and billed again; 0 when not cooling. */
+async function cooldownsLeft(db: Executor, businessId: string, customerId: string, now: Date, cooldownSeconds: number): Promise<Cooldowns> {
+  const left = async (kind: CooldownKind) => {
+    const [last] = await db
+      .select({ createdAt: stampEvents.createdAt })
+      .from(stampEvents)
+      .where(
+        and(
+          eq(stampEvents.businessId, businessId),
+          eq(stampEvents.customerId, customerId),
+          COOLDOWN_EVENTS[kind],
+          isNull(stampEvents.undoneAt),
+        ),
+      )
+      .orderBy(desc(stampEvents.createdAt))
+      .limit(1);
+    if (!last) return 0;
+    const leftMs = last.createdAt.getTime() + cooldownSeconds * 1000 - now.getTime();
+    return leftMs > 0 ? Math.ceil(leftMs / 1000) : 0;
+  };
+  // One after the other: inside a transaction both run on the one connection anyway.
+  return { stamps: await left('stamps'), bill: await left('bill') };
+}
+
+/** Lookup and visit answers carry both cooldowns; `cooldownSecondsLeft` is the stamps' (backward compatible). */
+const cooldownBody = (c: Cooldowns) => ({ cooldownSecondsLeft: c.stamps, billCooldownSecondsLeft: c.bill });
+
 /**
- * Whole seconds, rounded up, until the customer may be stamped or served again; 0 when not
- * cooling down. Any non-undone stamp or visit counts, a purchase-only visit included.
+ * Refuses what is cooling, with the kind refused. A visit with both a bill and stamps is refused
+ * when either cools, the bill named first: nothing is silently dropped, and the till then offers
+ * the bill with 0 stamps.
  */
-async function cooldownSecondsLeft(
-  db: Executor,
-  businessId: string,
-  customerId: string,
-  now: Date,
-  cooldownSeconds: number,
-): Promise<number> {
-  const [last] = await db
-    .select({ createdAt: stampEvents.createdAt })
-    .from(stampEvents)
-    .where(
-      and(
-        eq(stampEvents.businessId, businessId),
-        eq(stampEvents.customerId, customerId),
-        inArray(stampEvents.type, COOLDOWN_TYPES),
-        isNull(stampEvents.undoneAt),
-      ),
-    )
-    .orderBy(desc(stampEvents.createdAt))
-    .limit(1);
-  if (!last) return 0;
-  const leftMs = last.createdAt.getTime() + cooldownSeconds * 1000 - now.getTime();
-  return leftMs > 0 ? Math.ceil(leftMs / 1000) : 0;
+function refuseCooling(c: Cooldowns, wants: { stamps: boolean; bill: boolean }): void {
+  const kind: CooldownKind | null = wants.bill && c.bill > 0 ? 'bill' : wants.stamps && c.stamps > 0 ? 'stamps' : null;
+  if (kind) throw new AppError(429, 'cooldown', { retryAfterSeconds: c[kind], kind });
 }
 
 /**
@@ -187,7 +204,7 @@ export async function lookupCustomer(deps: Deps, staffId: string, businessId: st
     customer: { id: customer.id, firstName: customer.firstName, phoneTail: customer.phone.slice(-3) },
     progress: summary.stamps?.progress ?? null,
     summary,
-    cooldownSecondsLeft: await cooldownSecondsLeft(db, businessId, customer.id, now, config.stampCooldownSeconds),
+    ...cooldownBody(await cooldownsLeft(db, businessId, customer.id, now, config.stampCooldownSeconds)),
   };
 }
 
@@ -309,8 +326,7 @@ export async function stampCustomer(deps: Deps, staffId: string, businessId: str
     if (!program.enabled) throw new AppError(409, 'program_off');
 
     const now = clock.now();
-    const retryAfterSeconds = await cooldownSecondsLeft(tx, businessId, body.customerId, now, config.stampCooldownSeconds);
-    if (retryAfterSeconds > 0) throw new AppError(429, 'cooldown', { retryAfterSeconds });
+    refuseCooling(await cooldownsLeft(tx, businessId, body.customerId, now, config.stampCooldownSeconds), { stamps: true, bill: false });
 
     const before = await loadCards(tx, businessId, body.customerId);
     const bonus = before.length === 0 ? program.welcomeBonus : 0;
@@ -413,6 +429,7 @@ export async function recordVisit(deps: Deps, staffId: string, businessId: strin
     summary: await buildSummary(ex, businessId, event.customerId, clock.now()),
     receipt: recordedReceipt(event),
     rewardEarned: rewardEarned(event.deltas as CardDelta[]),
+    ...cooldownBody(await cooldownsLeft(ex, businessId, event.customerId, clock.now(), config.stampCooldownSeconds)),
   });
 
   return idempotentAction(db, 'visit', businessId, body, async (tx): Promise<VisitResult> => {
@@ -427,8 +444,10 @@ export async function recordVisit(deps: Deps, staffId: string, businessId: strin
     }
 
     const now = clock.now();
-    const retryAfterSeconds = await cooldownSecondsLeft(tx, businessId, body.customerId, now, config.stampCooldownSeconds);
-    if (retryAfterSeconds > 0) throw new AppError(429, 'cooldown', { retryAfterSeconds });
+    refuseCooling(await cooldownsLeft(tx, businessId, body.customerId, now, config.stampCooldownSeconds), {
+      stamps: body.stamps > 0,
+      bill: body.billMinor !== undefined,
+    });
     const owner = { businessId, customerId: body.customerId };
 
     let receipt: Receipt | null = null;
@@ -494,6 +513,7 @@ export async function recordVisit(deps: Deps, staffId: string, businessId: strin
       summary: await summaryFor(tx, programs, businessId, body.customerId, now),
       receipt,
       rewardEarned: rewardEarned(deltas),
+      ...cooldownBody(await cooldownsLeft(tx, businessId, body.customerId, now, config.stampCooldownSeconds)),
     };
   }, replay);
 }

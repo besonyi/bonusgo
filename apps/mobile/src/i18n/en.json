@@ -139,9 +139,9 @@
     "newQrHint": "If someone has photographed your code, make a new one. The old one will stop working.",
     "newQr": "Generate a new QR code",
     "newQrConfirmTitle": "Generate a new QR code?",
-    "newQrConfirmBody": "The old code will stop working. Your bonuses and rewards stay as they are.",
+    "newQrConfirmBody": "The 6-digit code under your QR changes too: the old one will stop working, like the old QR code. Your bonuses and rewards stay as they are.",
     "newQrConfirm": "Generate",
-    "newQrDone": "Done, you have a new QR code.",
+    "newQrDone": "Done, you have a new QR code and a new 6-digit code.",
     "newQrMaybeChanged": "We didn't get the answer, so you may already have a new QR code. Check your internet: “My cards” always shows the valid code.",
     "logout": "Sign out",
     "logoutConfirmTitle": "Sign out?",
@@ -199,7 +199,8 @@
       "discountNone": "not yet · {{spent}} of {{next}}",
       "discountNow": "{{percent}}%",
       "thisVisit": "This visit",
-      "cooldownAny": "This customer was just served. You can record again in {{time}}."
+      "cooldownAny": "This customer was just served. You can record again in {{time}}.",
+      "cooldownBill": "A bill was just recorded for this customer. The next one in {{time}}."
     },
     "done": {
       "stampedOne": "Stamp added",
@@ -228,7 +229,8 @@
       "undoUnsureBody": "The undo may already have worked. Scan the customer again to check.",
       "programOff": "The owner switched this programme off. What the customer earned stays valid.",
       "billTooHigh": "That's over the {{max}} limit per bill. Check the amount.",
-      "notEnoughPoints": "The customer no longer has enough points. Record it again: paying with points was switched off."
+      "notEnoughPoints": "The customer no longer has enough points. Record it again: paying with points was switched off.",
+      "cooldownStamps": "They already got a stamp. Stamps are now 0: record the bill again."
     },
     "accessLost": {
       "title": "Scanning is no longer available",
@@ -268,7 +270,8 @@
       "earnStamps_one": "+{{count}} stamp",
       "earnStamps_few": "+{{count}} stamps",
       "earnStamps_many": "+{{count}} stamps",
-      "earnStamps_other": "+{{count}} stamps"
+      "earnStamps_other": "+{{count}} stamps",
+      "stampCooling": "They already got a stamp: this bill is recorded without one. The next stamp in {{time}}."
     }
   },
   "errors": {

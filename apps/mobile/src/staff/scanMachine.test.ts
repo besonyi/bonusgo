@@ -1,5 +1,5 @@
 import { LIMITS, parseBillInput, type CustomerSummary, type Lookup, type Progress, type VisitResult } from '@bonusgo/shared';
-import { previewVisit, scanReducer, typeBill, type BillKey, type ScanEvent, type ScanState } from './scanMachine';
+import { previewVisit, scanReducer, takesBill, typeBill, type BillKey, type ScanEvent, type ScanState } from './scanMachine';
 
 const validQr = `bg1:${'a'.repeat(43)}`;
 const progress = (stamps: number, readyRewards = 0): Progress => ({
@@ -44,6 +44,7 @@ const lookup = (overrides: Partial<Lookup> = {}): Lookup => {
     progress: s.stamps?.progress ?? null,
     summary: s,
     cooldownSecondsLeft: 0,
+    billCooldownSecondsLeft: 0,
     ...overrides,
   };
 };
@@ -53,6 +54,8 @@ const visitResult = (s: CustomerSummary, extra: Partial<VisitResult> = {}): Visi
   summary: s,
   receipt: null,
   rewardEarned: false,
+  cooldownSecondsLeft: 120,
+  billCooldownSecondsLeft: 0,
   ...extra,
 });
 const redeemResult = (p: Progress, eventId = 'e2') => ({
@@ -152,6 +155,43 @@ describe('the bill keypad', () => {
       usePoints: false,
     });
     expect(run([{ type: 'billClear' }], typed)).toMatchObject({ bill: '' });
+  });
+
+  test('opening the keypad while the stamps cool starts the stamps at 0', () => {
+    const shown = customer(lookup({ cooldownSecondsLeft: 60 }));
+    const open = run([{ type: 'keypad', open: true, stampsCooling: true }, ...keys('450')], shown);
+    expect(open).toMatchObject({ keypad: true, picked: 0 });
+    expect(run([submit()], open)).toMatchObject({ visit: { stamps: 0, billMinor: 45_000 } });
+    expect(run([{ type: 'keypad', open: true, stampsCooling: false }], shown)).toMatchObject({ keypad: true, picked: null });
+  });
+
+  test('from the result of a stamp-only visit the keypad opens for the same customer, with 0 stamps', () => {
+    const result = stamped();
+    const open = run([{ type: 'keypad', open: true, stampsCooling: true }], result);
+    expect(open).toMatchObject({ step: 'customer', keypad: true, picked: 0, bill: '', lookup: { customer: { id: 'u1' }, cooldownSecondsLeft: 120 } });
+    expect(open).not.toHaveProperty('error');
+    expect(run([...keys('450'), submit('k2')], open)).toMatchObject({ step: 'submitting', visit: { stamps: 0, billMinor: 45_000 }, from: null });
+  });
+
+  test('the keypad does not open from a result with a receipt, a redemption or a failure', () => {
+    const receipt = { billMinor: 45_000, discountPercent: 3, discountMinor: 1_350, pointsUsed: 0, payMinor: 43_650, pointsEarned: 21 };
+    const billed = run([{ type: 'actionOk', kind: 'visit', result: visitResult(summary(), { receipt }) }], run([submit()], onKeypad('450')));
+    expect(run([{ type: 'keypad', open: true }], billed)).toBe(billed);
+    const stampsOnly = stamped(summary({ discount: null, points: null }), lookup({ summary: summary({ discount: null, points: null }) }));
+    expect(run([{ type: 'keypad', open: true }], stampsOnly)).toBe(stampsOnly);
+  });
+
+  test('a bill is offered when a discount or points programme is on, or the customer holds something (M2)', () => {
+    const off = { discount: { ...discountPart(0)!, enabled: false }, points: { ...pointsPart(0)!, enabled: false } };
+    const at = (parts: Partial<CustomerSummary>) => lookup({ summary: summary(parts) });
+    expect(takesBill(at(off))).toBe(false);
+    expect(takesBill(at({ discount: null, points: null }))).toBe(false);
+    expect(takesBill(at({ ...off, discount: { ...discountPart(3)!, enabled: false } }))).toBe(true);
+    expect(takesBill(at({ ...off, points: { ...pointsPart(12)!, enabled: false } }))).toBe(true);
+    expect(takesBill(at({ ...off, discount: discountPart(0) }))).toBe(true);
+    expect(takesBill(at({ ...off, points: { ...pointsPart(0)!, enabled: true } }))).toBe(true);
+    const shown = customer(at(off));
+    expect(run([{ type: 'keypad', open: true }], shown)).toBe(shown);
   });
 
   test('a shop without discount or points has no keypad step', () => {
@@ -310,7 +350,7 @@ describe('results', () => {
         {
           type: 'actionOk',
           kind: 'visit',
-          result: visitResult(after, { receipt }),
+          result: visitResult(after, { receipt, cooldownSecondsLeft: 75, billCooldownSecondsLeft: 75 }),
         },
       ],
       run([submit()], onKeypad('450')),
@@ -323,7 +363,9 @@ describe('results', () => {
       lookup: {
         summary: after,
         progress: progress(3),
-        cooldownSecondsLeft: LIMITS.cooldownSeconds,
+        // The server's seconds per kind (M7), not the shared default.
+        cooldownSecondsLeft: 75,
+        billCooldownSecondsLeft: 75,
       },
     });
   });
@@ -514,16 +556,58 @@ describe('failures', () => {
     expect(run([{ type: 'keypad', open: false }], zero)).toMatchObject({ picked: null, keypad: false });
   });
 
-  test('a cooldown refusal is a failure with the countdown, and keeps the draft', () => {
-    const cooling = run([{ type: 'actionFailed', code: 'cooldown', retryAfterSeconds: 90 }], run([submit()], onKeypad('450')));
+  test('a bill cooldown refusal is a failure with the bill countdown, and keeps the draft', () => {
+    const cooling = run([{ type: 'actionFailed', code: 'cooldown', retryAfterSeconds: 90, cooldownKind: 'bill' }], run([submit()], onKeypad('450')));
     expect(cooling).toMatchObject({
       step: 'customer',
       error: 'cooldown',
+      refused: 'bill',
       keypad: true,
       bill: '450',
-      lookup: { cooldownSecondsLeft: 90 },
+      picked: null,
+      lookup: { cooldownSecondsLeft: 0, billCooldownSecondsLeft: 90 },
     });
     expect(cooling).not.toHaveProperty('retry');
+  });
+
+  test('a stamps cooldown refusal on the keypad offers the bill with 0 stamps; nothing is sent by itself', () => {
+    const cooling = run([{ type: 'actionFailed', code: 'cooldown', retryAfterSeconds: 80, cooldownKind: 'stamps' }], run([submit()], onKeypad('450')));
+    expect(cooling).toMatchObject({
+      step: 'customer',
+      error: 'cooldown',
+      refused: 'stamps',
+      keypad: true,
+      bill: '450',
+      picked: 0,
+      lookup: { cooldownSecondsLeft: 80, billCooldownSecondsLeft: 0 },
+    });
+    expect(run([submit('k2')], cooling)).toMatchObject({ step: 'submitting', visit: { stamps: 0, billMinor: 45_000 } });
+  });
+
+  test('a stamps cooldown refusal of a stamp-only visit keeps the stepper as it was', () => {
+    const cooling = run([{ type: 'actionFailed', code: 'cooldown', retryAfterSeconds: 80, cooldownKind: 'stamps' }], submitting());
+    expect(cooling).toMatchObject({ step: 'customer', refused: 'stamps', keypad: false, picked: null, lookup: { cooldownSecondsLeft: 80 } });
+    // A key or a pick clears the refusal with the message.
+    expect(run([{ type: 'keypad', open: true }], cooling)).not.toHaveProperty('refused');
+  });
+
+  test('without a kind in the answer the refusal is the bill on the keypad, the stamps elsewhere', () => {
+    expect(run([{ type: 'actionFailed', code: 'cooldown', retryAfterSeconds: 9 }], run([submit()], onKeypad('450')))).toMatchObject({
+      refused: 'bill',
+      lookup: { billCooldownSecondsLeft: 9 },
+    });
+    expect(run([{ type: 'actionFailed', code: 'cooldown', retryAfterSeconds: 9 }], submitting())).toMatchObject({
+      refused: 'stamps',
+      lookup: { cooldownSecondsLeft: 9 },
+    });
+  });
+
+  test('not_enough_points also stops offering the old balance', () => {
+    const sent = run([{ type: 'togglePoints' }, submit()], onKeypad('450'));
+    const refused = run([{ type: 'actionFailed', code: 'not_enough_points' }], sent);
+    expect(refused).toMatchObject({ lookup: { summary: { points: { balance: 0 } } }, usePoints: false });
+    // Re-ticking is no longer possible, so the refusal cannot repeat.
+    expect(run([{ type: 'togglePoints' }], refused)).toBe(refused);
   });
 
   test('no_reward_ready removes the ready reward so Redeem is not offered again', () => {

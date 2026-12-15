@@ -80,6 +80,8 @@ test.each([
   { stampsRequired: 21 },
   { welcomeBonus: 3 },
   { welcomeBonus: -1 },
+  { stampsRequired: 3, welcomeBonus: 2 },
+  { stampsRequired: 2, welcomeBonus: 1 },
   { rewardTextRu: '' },
   { stampsRequired: 2.5 },
   { stampName: '' },

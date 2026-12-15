@@ -24,12 +24,12 @@ function headersOf(call: number): Record<string, string> {
 }
 
 test('maps an error body to ApiError', async () => {
-  fetchMock.mockResolvedValue(respond(429, { error: 'cooldown', retryAfterSeconds: 90 }));
+  fetchMock.mockResolvedValue(respond(429, { error: 'cooldown', retryAfterSeconds: 90, kind: 'bill' }));
 
   const error = await api('/stamp', { method: 'POST', body: {} }).catch((e: unknown) => e);
 
   expect(error).toBeInstanceOf(ApiError);
-  expect(error).toMatchObject({ code: 'cooldown', retryAfterSeconds: 90 });
+  expect(error).toMatchObject({ code: 'cooldown', retryAfterSeconds: 90, cooldownKind: 'bill' });
 });
 
 test('bill_too_high carries the ceiling the server named', async () => {

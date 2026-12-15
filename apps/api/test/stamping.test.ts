@@ -76,6 +76,7 @@ test('lookup by QR shows name and progress', async () =>
       points: null,
     },
     cooldownSecondsLeft: 0,
+    billCooldownSecondsLeft: 0,
   }));
 
 test('lookup by phone in local format', async () => {
@@ -156,9 +157,9 @@ test('second stamp inside 120 s is refused, then allowed', async () => {
   t.clock.advance(30);
   const res = await stamp({ amount: 1 });
   expect(res.statusCode).toBe(429);
-  expect(res.json()).toEqual({ error: 'cooldown', retryAfterSeconds: 90 });
+  expect(res.json()).toEqual({ error: 'cooldown', retryAfterSeconds: 90, kind: 'stamps' });
   t.clock.advance(89.5);
-  expect((await stamp({ amount: 1 })).json()).toEqual({ error: 'cooldown', retryAfterSeconds: 1 });
+  expect((await stamp({ amount: 1 })).json()).toEqual({ error: 'cooldown', retryAfterSeconds: 1, kind: 'stamps' });
   t.clock.advance(1.5);
   const after = await stamp({ amount: 1 });
   expect(after.statusCode).toBe(200);
@@ -202,12 +203,12 @@ test.each([
 });
 
 test('five stamps in one scan carry over into a new card', async () => {
-  await setProgram(t.app, owner.token, businessId, { stampsRequired: 3, welcomeBonus: 2 });
-  // 5 + bonus 2 = 7 stamps; a card of 3 is ready after 2 (ruling 10) → three ready, 1/3.
+  await setProgram(t.app, owner.token, businessId, { stampsRequired: 4, welcomeBonus: 2 });
+  // 5 + bonus 2 = 7 stamps; a card of 4 is ready after 3 (ruling 10) → two ready, 1/4.
   const res = await stamp({ amount: 5 });
-  expect(res.json().progress).toEqual({ stamps: 1, target: 3, readyRewards: 3 });
+  expect(res.json().progress).toEqual({ stamps: 1, target: 4, readyRewards: 2 });
   t.clock.advance(121);
-  expect((await lookup({ qr: customer.qr })).json().progress).toEqual({ stamps: 1, target: 3, readyRewards: 3 });
+  expect((await lookup({ qr: customer.qr })).json().progress).toEqual({ stamps: 1, target: 4, readyRewards: 2 });
 });
 
 test('retry with the same idempotency key stamps once', async () => {
@@ -271,7 +272,7 @@ test('simultaneous requests with one key for two customers: one stamps, one is r
 test('two staff stamping at the same moment: one succeeds, one gets cooldown', async () => {
   const results = await Promise.all([stamp({ amount: 1 }, staff), stamp({ amount: 1 }, staff2)]);
   expect(results.map((r) => r.statusCode).sort()).toEqual([200, 429]);
-  expect(results.find((r) => r.statusCode === 429)!.json()).toEqual({ error: 'cooldown', retryAfterSeconds: 120 });
+  expect(results.find((r) => r.statusCode === 429)!.json()).toEqual({ error: 'cooldown', retryAfterSeconds: 120, kind: 'stamps' });
   expect(await events()).toHaveLength(1);
   t.clock.advance(121);
   expect((await lookup({ qr: customer.qr })).json().progress).toEqual({ stamps: 2, target: 10, readyRewards: 0 });
@@ -356,7 +357,7 @@ test('a card in progress keeps its target after the owner changes the program', 
 test('a stamp exactly 120 s after the previous one succeeds; at 119 s it is refused', async () => {
   await stamp({ amount: 1 });
   t.clock.advance(119);
-  expect((await stamp({ amount: 1 })).json()).toEqual({ error: 'cooldown', retryAfterSeconds: 1 });
+  expect((await stamp({ amount: 1 })).json()).toEqual({ error: 'cooldown', retryAfterSeconds: 1, kind: 'stamps' });
   t.clock.advance(1);
   expect((await stamp({ amount: 1 })).statusCode).toBe(200);
 });

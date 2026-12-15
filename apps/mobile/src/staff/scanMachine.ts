@@ -3,6 +3,7 @@ import {
   parseBillInput,
   parseQr,
   type ActionResult,
+  type CooldownKind,
   type Lookup,
   type Progress,
   type Receipt,
@@ -45,6 +46,8 @@ export type ScanState =
       step: 'customer';
       lookup: Lookup;
       error?: ClientErrorCode;
+      /** With a `cooldown` error: which kind the server refused. */
+      refused?: CooldownKind;
       retry?: Retry;
     })
   | (Draft & {
@@ -77,7 +80,8 @@ export type ScanEvent =
   | { type: 'lookupOk'; lookup: Lookup }
   | { type: 'lookupFailed'; code: ClientErrorCode }
   | { type: 'pick'; amount: number }
-  | { type: 'keypad'; open: boolean }
+  /** `stampsCooling`: the stamps' countdown on this phone is still running, so the bill starts with 0 stamps. */
+  | { type: 'keypad'; open: boolean; stampsCooling?: boolean }
   | { type: 'billKey'; key: BillKey }
   | { type: 'billClear' }
   | { type: 'togglePoints' }
@@ -87,7 +91,7 @@ export type ScanEvent =
   | { type: 'actionOk'; kind: 'visit'; result: VisitResult }
   | { type: 'actionOk'; kind: 'redeem'; result: ActionResult }
   | { type: 'actionOk'; kind: 'undo'; result: UndoResult }
-  | { type: 'actionFailed'; code: ClientErrorCode; retryAfterSeconds?: number; maxBillMinor?: number }
+  | { type: 'actionFailed'; code: ClientErrorCode; retryAfterSeconds?: number; maxBillMinor?: number; cooldownKind?: CooldownKind }
   | { type: 'next' };
 
 /**
@@ -153,8 +157,15 @@ export function previewVisit(lookup: Lookup, bill: string, usePoints: boolean): 
 /** Stamps a visit gives: the picked amount, else 1; none when the stamp programme is off or absent. */
 export const stampsFor = (lookup: Lookup, picked: number | null): number => (lookup.summary.stamps?.enabled ? (picked ?? 1) : 0);
 
-/** A bill can be typed when the business runs a discount card or points (switched off, they still apply). */
-export const takesBill = (lookup: Lookup): boolean => lookup.summary.discount !== null || lookup.summary.points !== null;
+/**
+ * A bill can be typed when the business runs a discount card or points, or when the customer still
+ * holds a discount or points from one that was switched off (they still apply). A bill that could
+ * change nothing is not offered: it would start the bill cooldown and make an empty shop card (M2).
+ */
+export function takesBill(lookup: Lookup): boolean {
+  const { discount, points } = lookup.summary;
+  return discount?.enabled === true || points?.enabled === true || (discount?.percent ?? 0) > 0 || (points?.balance ?? 0) > 0;
+}
 
 type Customer = Extract<ScanState, { step: 'customer' }>;
 type Submitting = Extract<ScanState, { step: 'submitting' }>;
@@ -203,7 +214,9 @@ function succeeded(state: Submitting, event: Extract<ScanEvent, { type: 'actionO
   if (event.kind === 'visit') {
     const { result } = event;
     const progress = result.summary.stamps?.progress ?? null;
-    lookup = { ...before, progress, summary: result.summary, cooldownSecondsLeft: LIMITS.cooldownSeconds };
+    // The server's own seconds per kind (M7): a stamp-only visit leaves the bill free.
+    const { cooldownSecondsLeft, billCooldownSecondsLeft } = result;
+    lookup = { ...before, progress, summary: result.summary, cooldownSecondsLeft, billCooldownSecondsLeft };
     outcome = { kind: 'visit', stamps: state.visit?.stamps ?? 0, receipt: result.receipt, rewardEarned: result.rewardEarned };
     last = { kind: 'visit', eventId: result.eventId, undoUntil: result.undoUntil };
   } else if (event.kind === 'redeem') {
@@ -228,9 +241,14 @@ function failed(state: Submitting, event: Extract<ScanEvent, { type: 'actionFail
   }
   if (BACK_TO_SCANNER.includes(code)) return { step: 'scanning', notice: code };
   if (code === 'cooldown') {
-    const cooldownSecondsLeft = event.retryAfterSeconds ?? LIMITS.cooldownSeconds;
-    // Refused (every visit has the cooldown, a bill too, so it is never recorded twice): said as a failure, draft kept.
-    return { step: 'customer', lookup: { ...state.lookup, cooldownSecondsLeft }, ...draftOf(state), error: code };
+    // Refused, so nothing is recorded twice: said as a failure, draft kept. The answer names the kind
+    // (the bill when both cool); an older server did not, and then what was sent decides.
+    const refused: CooldownKind = event.cooldownKind ?? (state.visit?.billMinor !== undefined ? 'bill' : 'stamps');
+    const seconds = event.retryAfterSeconds ?? LIMITS.cooldownSeconds;
+    const lookup = { ...state.lookup, ...(refused === 'bill' ? { billCooldownSecondsLeft: seconds } : { cooldownSecondsLeft: seconds }) };
+    // Only the stamps cool while a bill was sent: the stepper goes to 0 for the cashier to confirm again.
+    const draft = refused === 'stamps' && state.keypad ? { ...draftOf(state), picked: 0 } : draftOf(state);
+    return { step: 'customer', lookup, ...draft, error: code, refused };
   }
   if (state.from && state.action === 'undo' && UNDO_REFUSED.includes(code)) {
     return { step: 'done', lookup: state.lookup, ...state.from, last: null, error: code, undoUnsure: state.isRetry };
@@ -243,8 +261,13 @@ function failed(state: Submitting, event: Extract<ScanEvent, { type: 'actionFail
   if (code === 'bill_too_high') {
     return backFrom(state, { error: code, draft: event.maxBillMinor === undefined ? {} : { ceilingMinor: event.maxBillMinor } });
   }
-  // The balance moved since the lookup: the customer stays, paying with points is switched off.
-  if (code === 'not_enough_points') return backFrom(state, { error: code, draft: { usePoints: false } });
+  // The balance moved since the lookup: the customer stays, paying with points is switched off, and
+  // the old balance is no longer offered, so ticking it again cannot repeat the refusal.
+  if (code === 'not_enough_points') {
+    const { points } = state.lookup.summary;
+    const lookup = points ? { ...state.lookup, summary: { ...state.lookup.summary, points: { ...points, balance: 0 } } } : state.lookup;
+    return backFrom(state, { error: code, lookup, draft: { usePoints: false } });
+  }
   return backFrom(state, { error: code });
 }
 
@@ -253,8 +276,18 @@ function editDraft(state: ScanState, change: (state: Customer) => Partial<Draft>
   if (state.step !== 'customer' || state.retry) return state;
   const patch = change(state);
   if (!patch) return state;
-  const { error: _error, ...rest } = state;
+  const { error: _error, refused: _refused, ...rest } = state;
   return { ...rest, ...patch };
+}
+
+/**
+ * The bill after a stamp-only visit, from its result screen: the same customer on the keypad step,
+ * no rescan. Only when that visit had no bill and a bill can be taken.
+ */
+function billAfterStamp(state: Extract<ScanState, { step: 'done' }>, stampsCooling: boolean): ScanState {
+  const { outcome } = state;
+  if (state.error || state.retry || outcome.kind !== 'visit' || outcome.receipt !== null || !takesBill(state.lookup)) return state;
+  return { step: 'customer', lookup: state.lookup, ...EMPTY_DRAFT, keypad: true, picked: stampsCooling ? 0 : null };
 }
 
 /** Every transition of the scan flow. Pure: requests, haptics and timers live in `useScanFlow`. */
@@ -278,10 +311,11 @@ export function scanReducer(state: ScanState, event: ScanEvent): ScanState {
           : null,
       );
     case 'keypad':
+      if (state.step === 'done') return event.open ? billAfterStamp(state, event.stampsCooling === true) : state;
       return editDraft(state, (s) =>
         event.open
           ? takesBill(s.lookup)
-            ? { keypad: true }
+            ? { keypad: true, ...(event.stampsCooling ? { picked: 0 } : {}) }
             : null
           : { keypad: false, bill: '', usePoints: false, ...(s.picked === 0 ? { picked: null } : {}) },
       );

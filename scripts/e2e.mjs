@@ -274,6 +274,7 @@ async function walk() {
   await staff.call('POST', stampUrl, { customerId, amount: 1, locationId, idempotencyKey: randomUUID() });
   expectError(staff, 429, 'cooldown', 'second stamp refused with cooldown');
   if (!(staff.last.json.retryAfterSeconds > 0)) fail(staff, 'cooldown should carry retryAfterSeconds');
+  expectEqual(staff, staff.last.json.kind, 'stamps', 'the refusal names the stamps');
   await staff.call('POST', stampUrl, firstBody);
   expectStatus(staff, 200, 'retry with the same idempotency key accepted');
   expectEqual(staff, staff.last.json.eventId, first.eventId, 'same event returned');
@@ -336,11 +337,26 @@ async function walk() {
   expectEqual(owner, owner.last.json.points, { enabled: true, percent: 5 }, 'points on at 5 %');
   expectEqual(owner, owner.last.json.stamps.stampsRequired, 4, 'the stamp programme is unchanged');
 
-  step('Staff records a 1 200 MDL bill: no discount yet, 60 points earned');
+  step('Staff gives a stamp, then records a 1 200 MDL bill right after, with no wait: both are recorded');
   const visitUrl = `/businesses/${businessId}/visits`;
   await sleep((COOLDOWN_SECONDS + 1) * 1000);
+  await staff.call('POST', visitUrl, { customerId, locationId, idempotencyKey: randomUUID(), stamps: 1 });
+  expectStatus(staff, 200, 'stamp-only visit');
+  expectEqual(staff, staff.last.json.summary.stamps.progress, { stamps: 2, target: 4, readyRewards: 0 }, 'stamp given, 2/4');
+  expectEqual(
+    staff,
+    [staff.last.json.cooldownSecondsLeft > 0, staff.last.json.billCooldownSecondsLeft],
+    [true, 0],
+    'the stamps cool, the bill does not',
+  );
+  await staff.call('POST', visitUrl, { customerId, locationId, idempotencyKey: randomUUID(), stamps: 1, billMinor: 120_000 });
+  expectError(staff, 429, 'cooldown', 'the bill with another stamp is refused');
+  expectEqual(staff, staff.last.json.kind, 'stamps', 'the refusal names the stamps, nothing is dropped silently');
   await staff.call('POST', visitUrl, { customerId, locationId, idempotencyKey: randomUUID(), stamps: 0, billMinor: 120_000 });
-  expectStatus(staff, 200, 'visit with a bill');
+  expectStatus(staff, 200, 'the bill with 0 stamps is recorded at once');
+  expectEqual(staff, staff.last.json.billCooldownSecondsLeft > 0, true, 'now the bill cools too');
+
+  step('The 1 200 MDL bill: no discount yet, 60 points earned');
   expectEqual(
     staff,
     staff.last.json.receipt,

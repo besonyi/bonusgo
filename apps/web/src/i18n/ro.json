@@ -144,6 +144,7 @@
       "paidLine": "Ștampile până la recompensă: {{paid}}.",
       "welcomeBonus": "Ștampile cadou la prima vizită",
       "welcomeBonusHint": "Între 0 și 2. Un client nou le primește odată cu prima ștampilă.",
+      "welcomeBonusTooHigh": "Pe un card de {{required}} ștampile pot fi cel mult {{max}} cadou: altfel prima vizită ar umple cardul.",
       "rewardTextRo": "Recompensa, în română",
       "rewardTextRoPlaceholder": "ex. O cafea gratuită",
       "rewardTextRu": "Recompensa, în rusă",

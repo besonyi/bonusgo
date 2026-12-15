@@ -1,4 +1,4 @@
-import { ERROR_CODES, type ErrorCode } from '@bonusgo/shared';
+import { COOLDOWN_KINDS, ERROR_CODES, type CooldownKind, type ErrorCode } from '@bonusgo/shared';
 import { getDeviceId, getToken } from './credentials';
 
 /** Server error codes plus the client-only ones: no connection, and an answer we can't read. */
@@ -10,6 +10,8 @@ export class ApiError extends Error {
     readonly retryAfterSeconds?: number,
     /** With `bill_too_high`: the business's ceiling, in bani. */
     readonly maxBillMinor?: number,
+    /** With `cooldown`: which kind the server refused. */
+    readonly cooldownKind?: CooldownKind,
   ) {
     super(code);
     this.name = 'ApiError';
@@ -68,11 +70,12 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   const body = parse(await response.text().catch(() => ''));
   if (response.ok) return body as T;
 
-  const { error, retryAfterSeconds, maxBillMinor } = (body ?? {}) as { error?: unknown; retryAfterSeconds?: unknown; maxBillMinor?: unknown };
+  const { error, retryAfterSeconds, maxBillMinor, kind } = (body ?? {}) as { error?: unknown; retryAfterSeconds?: unknown; maxBillMinor?: unknown; kind?: unknown };
   if (response.status === 401 && token) onUnauthorized?.();
   throw new ApiError(
     isErrorCode(error) ? error : 'generic',
     typeof retryAfterSeconds === 'number' ? retryAfterSeconds : undefined,
     typeof maxBillMinor === 'number' ? maxBillMinor : undefined,
+    (COOLDOWN_KINDS as readonly unknown[]).includes(kind) ? (kind as CooldownKind) : undefined,
   );
 }

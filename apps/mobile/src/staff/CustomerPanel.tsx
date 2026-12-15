@@ -68,34 +68,68 @@ function Split({ children }: { children: [ReactNode, ReactNode] }) {
   );
 }
 
-/** Seconds left of the customer's cooldown, counted down on this phone from the server's answer. */
-function useCooldown(lookup: Lookup): number {
-  const [timer, setTimer] = useState<{ lookup: Lookup; endsAt: number; left: number } | null>(null);
+/** Seconds left per kind: `stamps` before stamps may be given again, `bill` before a bill may be recorded again. */
+type Cooldowns = { stamps: number; bill: number };
+
+const cooldownsOf = (lookup: Lookup): Cooldowns => ({ stamps: lookup.cooldownSecondsLeft, bill: lookup.billCooldownSecondsLeft });
+
+/** The customer's cooldowns, counted down on this phone from the server's answer. */
+function useCooldowns(lookup: Lookup): Cooldowns {
+  const [timer, setTimer] = useState<{ lookup: Lookup; left: Cooldowns } | null>(null);
   useEffect(() => {
-    const endsAt = Date.now() + lookup.cooldownSecondsLeft * 1000;
-    setTimer({ lookup, endsAt, left: lookup.cooldownSecondsLeft });
-    if (lookup.cooldownSecondsLeft <= 0) return;
+    const start = Date.now();
+    const from = cooldownsOf(lookup);
+    setTimer({ lookup, left: from });
+    if (from.stamps <= 0 && from.bill <= 0) return;
+    const count = (seconds: number) => Math.max(0, Math.ceil((start + seconds * 1000 - Date.now()) / 1000));
     const interval = setInterval(() => {
-      const left = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
-      setTimer({ lookup, endsAt, left });
-      if (left === 0) clearInterval(interval);
+      const left = { stamps: count(from.stamps), bill: count(from.bill) };
+      setTimer({ lookup, left });
+      if (left.stamps === 0 && left.bill === 0) clearInterval(interval);
     }, 1000);
     return () => clearInterval(interval);
   }, [lookup]);
-  return timer?.lookup === lookup ? timer.left : lookup.cooldownSecondsLeft;
+  return timer?.lookup === lookup ? timer.left : cooldownsOf(lookup);
 }
 
 /** The customer's first letter, for the round avatar. */
 const initialOf = (name: string) => (Array.from(name.trim())[0] ?? '?').toLocaleUpperCase();
 
 /**
- * The wait before this customer can be served again. Every visit has it (a bill too), so the copy is
- * neutral; the stamp wording stays only where the one thing to do is give a stamp.
+ * The quiet note on what is cooling (I1): stamps and the bill each have their own wait. Stamps are
+ * said with the stamp wording; a bill neutrally. When everything on offer waits, one neutral note.
+ * On the keypad step the bill is what counts; cooling stamps only mean the bill goes without a stamp.
  */
-function cooldownText(t: TFunction, lookup: Lookup, keypad: boolean, seconds: number): string {
-  const stampOnly = lookup.summary.stamps?.enabled === true && !keypad && !takesBill(lookup);
-  return t(stampOnly ? 'scan.customer.cooldown' : 'scan.customer.cooldownAny', { time: clock(seconds) });
+function coolingText(t: TFunction, lookup: Lookup, keypad: boolean, left: Cooldowns): string | null {
+  const stampsOffered = lookup.summary.stamps?.enabled === true;
+  const billOffered = takesBill(lookup);
+  const stamps = stampsOffered && left.stamps > 0;
+  const bill = billOffered && left.bill > 0;
+  if (keypad) {
+    if (bill) return t('scan.customer.cooldownBill', { time: clock(left.bill) });
+    return stamps ? t('scan.bill.stampCooling', { time: clock(left.stamps) }) : null;
+  }
+  if (stamps && bill) return t('scan.customer.cooldownAny', { time: clock(Math.max(left.stamps, left.bill)) });
+  if (stamps) return t('scan.customer.cooldown', { time: clock(left.stamps) });
+  if (bill) return t(stampsOffered ? 'scan.customer.cooldownBill' : 'scan.customer.cooldownAny', { time: clock(left.bill) });
+  return null;
 }
+
+/**
+ * The red notice for a server cooldown refusal, or null once its countdown has reached 0 (T8): it
+ * never reads "0:00" above an enabled confirm. A stamps refusal on the keypad has no countdown to
+ * wait for: the stamps were set to 0 and the bill can be confirmed again.
+ */
+function refusalText(t: TFunction, state: Shown, left: Cooldowns): string | null {
+  if (state.step !== 'customer') return null;
+  if (state.refused === 'bill') return left.bill > 0 ? t('scan.customer.cooldownBill', { time: clock(left.bill) }) : null;
+  if (state.keypad) return t('scan.problem.cooldownStamps');
+  return left.stamps > 0 ? t('scan.customer.cooldown', { time: clock(left.stamps) }) : null;
+}
+
+/** A cooldown refusal still on screen: the quiet note on the same wait is then left out. */
+const refusalShown = (t: TFunction, state: Shown, left: Cooldowns) =>
+  state.step === 'customer' && state.error === 'cooldown' && refusalText(t, state, left) !== null;
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
@@ -114,15 +148,18 @@ function problemCopy(
   state: Shown,
   error: ClientErrorCode,
   maxBillMinor: number,
-  cooldown: number,
-): { title: string; body: string } {
+  left: Cooldowns,
+): { title: string; body: string } | null {
   if (error === 'undo_not_allowed' || error === 'undo_conflict') {
     const unsure = state.step === 'done' && state.undoUnsure === true;
     return { title: t('scan.problem.undoRefusedTitle'), body: t(unsure ? 'scan.problem.undoUnsureBody' : 'scan.problem.undoRefusedBody') };
   }
   if (isUnsure(error)) return { title: t('scan.problem.unsureTitle'), body: t('scan.problem.unsureBody') };
   const nothing = t('scan.problem.nothingTitle');
-  if (error === 'cooldown') return { title: nothing, body: cooldownText(t, state.lookup, state.step !== 'done' && state.keypad, cooldown) };
+  if (error === 'cooldown') {
+    const body = refusalText(t, state, left);
+    return body ? { title: nothing, body } : null;
+  }
   if (error === 'program_off') return { title: nothing, body: t('scan.problem.programOff') };
   if (error === 'not_enough_points') return { title: nothing, body: t('scan.problem.notEnoughPoints') };
   if (error === 'bill_too_high') {
@@ -277,16 +314,18 @@ function Holdings({ lookup, onInk, children }: { lookup: Lookup; onInk?: boolean
 function CustomerStep({ state, pick, keypad, visit, redeem, retry, next, stampPer }: Props & { state: Editing }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const cooldown = useCooldown(state.lookup);
+  const left = useCooldowns(state.lookup);
   const busy = state.step === 'submitting' ? state.action : null;
   const again = state.step === 'submitting' ? (state.isRetry ? state : undefined) : state.retry;
   const stampsOn = state.lookup.summary.stamps?.enabled === true;
   const bill = takesBill(state.lookup);
   const stamps = stampsFor(state.lookup, state.picked);
   const readyRewards = state.lookup.progress?.readyRewards ?? 0;
-  const cooling = cooldown > 0;
+  // Each kind waits on its own (I1): right after a stamp the bill can still be typed.
+  const stampCooling = left.stamps > 0;
+  const billCooling = left.bill > 0;
   // A server cooldown refusal is already the red notice on top, with the same countdown.
-  const refusedForCooldown = state.step === 'customer' && state.error === 'cooldown';
+  const note = refusalShown(t, state, left) ? null : coolingText(t, state.lookup, false, left);
 
   return (
     <Split>
@@ -298,20 +337,20 @@ function CustomerStep({ state, pick, keypad, visit, redeem, retry, next, stampPe
               value={stamps}
               onChange={pick}
               label={t(stampPer === 'item' ? 'scan.customer.itemsLabel' : 'scan.customer.thisVisit')}
-              disabled={cooling || busy !== null}
+              disabled={stampCooling || busy !== null}
             />
           ) : null}
         </Holdings>
       </View>
       <View style={{ gap: theme.spacing.md }}>
-        {cooling && !again && !refusedForCooldown ? <Notice tone="neutral" title={cooldownText(t, state.lookup, false, cooldown)} /> : null}
+        {note && !again ? <Notice tone="neutral" title={note} /> : null}
         {again ? (
           <Button size="hero" label={t('common.retry')} loading={busy !== null} onPress={retry} />
         ) : (
           <>
             {readyRewards > 0 ? (
               <Button
-                variant={cooling || !stampsOn ? 'primary' : 'secondary'}
+                variant={stampCooling || !stampsOn ? 'primary' : 'secondary'}
                 label={t('scan.customer.redeem')}
                 loading={busy === 'redeem'}
                 disabled={busy !== null && busy !== 'redeem'}
@@ -324,18 +363,18 @@ function CustomerStep({ state, pick, keypad, visit, redeem, retry, next, stampPe
                 testID="stamp-button"
                 label={stamps === 1 ? t('scan.customer.stamp') : t('scan.customer.stampMany', { count: stamps })}
                 loading={busy === 'visit'}
-                disabled={cooling || (busy !== null && busy !== 'visit')}
+                disabled={stampCooling || (busy !== null && busy !== 'visit')}
                 onPress={visit}
               />
             ) : null}
             {bill ? (
               <Button
-                variant={stampsOn ? 'secondary' : 'primary'}
+                variant={stampsOn && !stampCooling ? 'secondary' : 'primary'}
                 size={stampsOn ? 'default' : 'hero'}
                 testID="bill-button"
                 label={t('scan.customer.bill')}
-                disabled={cooling || busy !== null}
-                onPress={() => keypad(true)}
+                disabled={billCooling || busy !== null}
+                onPress={() => keypad(true, stampCooling)}
               />
             ) : null}
           </>
@@ -352,10 +391,13 @@ function AmountStep({ state, keypad, pick, billKey, billClear, togglePoints, vis
   const locale = i18n.language as Locale;
   const theme = useTheme();
   const { colors } = theme;
-  const cooldown = useCooldown(state.lookup);
+  const left = useCooldowns(state.lookup);
   const busy = state.step === 'submitting' ? state.action : null;
   const again = state.step === 'submitting' ? (state.isRetry ? state : undefined) : state.retry;
   const frozen = busy !== null || again !== undefined;
+  const stampCooling = left.stamps > 0;
+  const billCooling = left.bill > 0;
+  const note = refusalShown(t, state, left) ? null : coolingText(t, state.lookup, true, left);
   const preview = previewVisit(state.lookup, state.bill, state.usePoints);
   const balance = state.lookup.summary.points?.balance ?? 0;
   const stamps = stampsFor(state.lookup, state.picked);
@@ -401,7 +443,7 @@ function AmountStep({ state, keypad, pick, billKey, billClear, togglePoints, vis
               onChange={pick}
               min={0}
               label={t(stampPer === 'item' ? 'scan.customer.itemsLabel' : 'scan.customer.thisVisit')}
-              disabled={frozen}
+              disabled={frozen || stampCooling}
             />
           </View>
         ) : null}
@@ -495,9 +537,7 @@ function AmountStep({ state, keypad, pick, billKey, billClear, togglePoints, vis
           </View>
         </View>
         <BillKeypad onKey={billKey} onClear={billClear} disabled={frozen} compact={short} />
-        {cooldown > 0 && !(state.step === 'customer' && state.error === 'cooldown') ? (
-          <Notice tone="neutral" title={cooldownText(t, state.lookup, true, cooldown)} />
-        ) : null}
+        {note ? <Notice tone="neutral" title={note} /> : null}
         {again ? (
           <Button size={short ? 'default' : 'hero'} label={t('common.retry')} loading={busy !== null} onPress={retry} />
         ) : (
@@ -506,7 +546,8 @@ function AmountStep({ state, keypad, pick, billKey, billClear, togglePoints, vis
             testID="bill-confirm"
             label={preview.billMinor === null || over ? t('scan.bill.confirmEmpty') : t('scan.bill.confirm', { amount: mdl(preview.payMinor) })}
             loading={busy === 'visit'}
-            disabled={preview.billMinor === null || over || cooldown > 0 || (busy !== null && busy !== 'visit')}
+            // Stamps still cooling with stamps picked would be refused: the stepper is held at 0 then.
+            disabled={preview.billMinor === null || over || billCooling || (stampCooling && stamps > 0) || (busy !== null && busy !== 'visit')}
             onPress={visit}
           />
         )}
@@ -538,7 +579,7 @@ function ReceiptCard({ outcome, lookup }: { outcome: Extract<Outcome, { kind: 'v
 }
 
 /** After an action: what was recorded (a solid green card), the receipt, and the next step in thumb reach. */
-function ResultStep({ state, redeem, undo, retry, next, canUndo, willReturn }: Props & { state: Shown }) {
+function ResultStep({ state, redeem, undo, retry, next, keypad, canUndo, willReturn }: Props & { state: Shown }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language as Locale;
   const theme = useTheme();
@@ -567,6 +608,9 @@ function ResultStep({ state, redeem, undo, retry, next, canUndo, willReturn }: P
           : stampedText;
   const ink = recorded ? 'onPrimary' : 'text';
   const readyText = readyRewards > 1 ? t('cards.rewardsReady', { count: readyRewards }) : readyRewards === 1 ? t('cards.rewardReady') : null;
+  const left = useCooldowns(state.lookup);
+  // After a stamp-only visit the bill of the same purchase is typed from here, no rescan (I1).
+  const billNext = state.step === 'done' && recorded && visit !== null && visit.receipt === null && takesBill(state.lookup) && left.bill === 0;
 
   return (
     <Split>
@@ -632,6 +676,9 @@ function ResultStep({ state, redeem, undo, retry, next, canUndo, willReturn }: P
 
       <View style={{ gap: theme.spacing.md }}>
         {again ? <Button size="hero" label={t('common.retry')} loading={busy !== null} onPress={retry} /> : null}
+        {billNext && !again ? (
+          <Button testID="bill-button" label={t('scan.customer.bill')} disabled={busy !== null} onPress={() => keypad(true, left.stamps > 0)} />
+        ) : null}
         {again || readyRewards === 0 ? null : (
           <Button
             variant={rewardEarned ? 'primary' : 'secondary'}
@@ -670,10 +717,10 @@ export function CustomerPanel(props: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { state, maxBillMinor, touch } = props;
-  const cooldown = useCooldown(state.lookup);
+  const left = useCooldowns(state.lookup);
   const result = state.step === 'done' || (state.step === 'submitting' && state.from !== null);
   const error = state.step === 'submitting' ? undefined : state.error;
-  const problem = error ? problemCopy(t, i18n.language as Locale, state, error, maxBillMinor, cooldown) : null;
+  const problem = error ? problemCopy(t, i18n.language as Locale, state, error, maxBillMinor, left) : null;
   const editing = state.step === 'done' ? null : state;
   const slow =
     state.step === 'submitting' && state.slow ? (

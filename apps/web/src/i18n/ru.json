@@ -144,6 +144,7 @@
       "paidLine": "Штампов до награды: {{paid}}.",
       "welcomeBonus": "Штампы в подарок при первом визите",
       "welcomeBonusHint": "От 0 до 2. Новый клиент получает их вместе с первым штампом.",
+      "welcomeBonusTooHigh": "На карте из {{required}} штампов в подарок можно дать не больше {{max}}: иначе первый визит заполнит карту.",
       "rewardTextRo": "Награда, на румынском",
       "rewardTextRoPlaceholder": "напр. O cafea gratuită",
       "rewardTextRu": "Награда, на русском",

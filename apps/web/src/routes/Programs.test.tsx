@@ -172,3 +172,22 @@ test('staff see the page without save', async () => {
   expect(screen.queryByRole('link', { name: ro.business.navStaff })).not.toBeInTheDocument();
   expect(server.callsTo('PUT', '/businesses/b1/programs')).toHaveLength(0);
 });
+
+test('a welcome bonus that would fill the card on the first visit is refused on its field (M1)', async () => {
+  const server = fakeApi(routes(programs));
+  const { user } = renderApp('/b/b1/program');
+
+  const required = await screen.findByLabelText(p.stamps.stampsRequired);
+  await user.clear(required);
+  await user.type(required, '3');
+  const bonus = screen.getByLabelText(p.stamps.welcomeBonus);
+  await user.clear(bonus);
+  await user.type(bonus, '2');
+  await user.click(save());
+
+  expect(bonus).toHaveAttribute('aria-invalid', 'true');
+  expect(bonus).toHaveAccessibleDescription(
+    expect.stringContaining(p.stamps.welcomeBonusTooHigh.replace('{{required}}', '3').replace('{{max}}', '1')),
+  );
+  expect(server.callsTo('PUT', '/businesses/b1/programs')).toHaveLength(0);
+});

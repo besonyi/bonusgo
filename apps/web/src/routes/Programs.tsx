@@ -35,6 +35,7 @@ function useMessages(): Messages {
   const locale = currentLocale();
   return {
     stamps: t('programs.stamps.errors', { returnObjects: true }) as Messages['stamps'],
+    welcomeBonusTooHigh: (required) => t('programs.stamps.welcomeBonusTooHigh', { required, max: required - 2 }),
     spend: t('programs.discount.errors.spend'),
     percent: t('programs.discount.errors.percent'),
     spendOrder: (previous) => t('programs.discount.errors.spendOrder', { previous: formatMdl(previous, locale) }),
