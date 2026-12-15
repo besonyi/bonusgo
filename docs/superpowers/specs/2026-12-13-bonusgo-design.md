@@ -189,11 +189,13 @@ The amount is whatever staff type; there is no link to the cash register (§3). 
 
 ### 6.5 Platform admin
 
-For the product owner only:
-- approve or reject businesses
-- suspend a business or customer
-- see platform-wide counts (businesses, customers, stamps and purchases per day)
-- edit categories and cities
+For the product owner's team only, in a web **admin panel** *(owner decided, 2026-12-15)*:
+- **Overview:** platform-wide counts (businesses, customers, stamps and purchases per day, SMS spend against the daily cap) and what needs attention: businesses waiting for approval, moderation items, open support chats.
+- **Users:** find a customer by name or phone, see their cards and recent events, suspend the account, export their data, delete the account.
+- **Businesses:** pending, approved and suspended; approve or reject a sign-up with a reason; suspend an approved business.
+- **Moderation:** one queue for business sign-ups, hot offers, logo and cover photos, description changes and customer reports about a business. Sign-ups wait for approval; offers and photos go live at once and are reviewed afterwards, and can be taken down with a reason sent to the owner; reports always land in the queue.
+- **Support:** one inbox for chats from customers (app: Profile › *Scrie-ne*) and from business owners (dashboard: *Ajutor*). Each chat has a status (open, waiting, resolved), can be assigned to a teammate, and shows who is writing: the customer's cards and last visits, or the business and its status. Saved replies for common questions.
+- **Settings:** edit the Discover categories and the cities.
 
 There's a `plan` field on each business (`free` for everyone now) so billing can be added later without changing the data model.
 

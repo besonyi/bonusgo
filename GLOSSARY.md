@@ -68,3 +68,9 @@ What a business shows about itself: its logo, cover photo, description, address,
 
 **Card design**
 The look a customer chooses for their member card. It shows in the app and on the wallet passes.
+
+**Admin panel**
+The web tool the product owner's team uses to run the platform: approve businesses, moderate, look up users and answer support chats. Not the owner's dashboard. _Avoid_: back office.
+
+**Support chat**
+A conversation between a customer or business owner and the BonusGo team, started from the app or the dashboard and answered in the admin panel.
