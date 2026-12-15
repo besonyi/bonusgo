@@ -157,7 +157,6 @@ export function CustomerLookup({ onLookup, onBack }: Props) {
             inputMode="numeric"
             autoComplete="off"
             autoFocus
-            maxLength={CODE_LENGTH + 1}
             returnKeyType="search"
             onSubmitEditing={submitCode}
             caretHidden

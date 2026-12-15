@@ -529,9 +529,20 @@ describe('the customer panel', () => {
 
     await fireEvent.press(await screen.findByText(STAMP));
 
+    // A stamp-only visit at a stamp shop: the stamp wording, as a failure that says nothing was recorded.
     expect(await screen.findByText(ro.scan.customer.cooldown.replace('{{time}}', '1:35'))).toBeOnTheScreen();
+    expect(screen.getByText(ro.scan.problem.nothingTitle)).toBeOnTheScreen();
     expect(stampButton()).toBeDisabled();
-    expect(screen.queryByText(ro.scan.problem.nothingTitle)).toBeNull();
+  });
+
+  test('at a shop without stamps the cooldown after a visit is said neutrally', async () => {
+    mockApi({ '/businesses/b1/lookup': found({ progress: null, cooldownSecondsLeft: 90 }, { points: pointsPart(84) }) });
+    await renderApp();
+    await fireScan(validQr);
+
+    expect(await screen.findByText(ro.scan.customer.cooldownAny.replace('{{time}}', '1:30'))).toBeOnTheScreen();
+    expect(screen.queryByText(/ștampil/)).toBeNull();
+    expect(screen.getByTestId('bill-button')).toBeDisabled();
   });
 });
 
@@ -1246,6 +1257,71 @@ describe('a bill amount', () => {
     expect(screen.queryByTestId('scanner-camera')).toBeNull();
   });
 
+  test('with a bill the stamps may be set to 0 for a second purchase the same day', async () => {
+    await openKeypad({ '/businesses/b1/visits': () => visited(progress(2), { receipt: RECEIPT }) });
+    expect(button(ro.scan.customer.fewer)).toBeEnabled();
+    await fireEvent.press(button(ro.scan.customer.fewer));
+    expect(screen.getByTestId('stamp-count')).toHaveTextContent('0');
+    expect(button(ro.scan.customer.fewer)).toBeDisabled();
+    await typeBill('450');
+    expect(screen.queryByText(/\+1 ștampilă/)).toBeNull();
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+
+    expect(await screen.findByText(ro.scan.done.visit)).toBeOnTheScreen();
+    expect(apiCalls('/visits')[0].body).toMatchObject({ stamps: 0, billMinor: 45_000 });
+  });
+
+  test('a server cooldown on the keypad step says nothing was recorded and keeps the amount', async () => {
+    await openKeypad({
+      '/businesses/b1/visits': () => {
+        throw new ApiError('cooldown', 95);
+      },
+    });
+    await typeBill('450');
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+
+    expect(await screen.findByText(ro.scan.problem.nothingTitle)).toBeOnTheScreen();
+    expect(screen.getByText(ro.scan.customer.cooldownAny.replace('{{time}}', '1:35'))).toBeOnTheScreen();
+    expect(screen.queryByText(ro.scan.customer.cooldown.replace('{{time}}', '1:35'))).toBeNull();
+    expect(screen.getByTestId('bill-amount')).toHaveTextContent('450 MDL');
+    expect(screen.getByTestId('bill-confirm')).toBeDisabled();
+  });
+
+  test('until the programmes are read, the default ceiling applies', async () => {
+    await openKeypad(
+      {},
+      everything(),
+      (() => {
+        throw new ApiError('network');
+      }) as unknown as Programs,
+    );
+    expect(screen.getByText(ro.scan.bill.ceiling.replace('{{max}}', mdl(LIMITS.maxBillMinorDefault)))).toBeOnTheScreen();
+    await typeBill('10000,01');
+    expect(screen.getByText(ro.scan.bill.overCeiling.replace('{{max}}', mdl(LIMITS.maxBillMinorDefault)))).toBeOnTheScreen();
+    expect(screen.getByTestId('bill-confirm')).toBeDisabled();
+  });
+
+  test('after a server bill_too_high its ceiling is the one checked and shown', async () => {
+    await openKeypad({
+      '/businesses/b1/visits': () => {
+        throw new ApiError('bill_too_high', undefined, 300_000);
+      },
+    });
+    await typeBill('4500');
+    await fireEvent.press(screen.getByTestId('bill-confirm'));
+    expect(await screen.findByText(ro.scan.problem.nothingTitle)).toBeOnTheScreen();
+
+    await typeBill('<');
+    expect(screen.queryByText(ro.scan.bill.overCeiling.replace('{{max}}', mdl(300_000)))).toBeNull();
+    await typeBill('<<<3000,01');
+    expect(screen.getByText(ro.scan.bill.overCeiling.replace('{{max}}', mdl(300_000)))).toBeOnTheScreen();
+    expect(screen.getByTestId('bill-confirm')).toBeDisabled();
+    await typeBill('<<<');
+    expect(screen.getByText(ro.scan.bill.ceiling.replace('{{max}}', mdl(300_000)))).toBeOnTheScreen();
+    expect(screen.getByTestId('bill-confirm')).toBeEnabled();
+    expect(apiCalls('/visits')).toHaveLength(1);
+  });
+
   test('bill_too_high from the server says the ceiling it named', async () => {
     await openKeypad({
       '/businesses/b1/visits': () => {
@@ -1296,6 +1372,8 @@ describe('member code lookup', () => {
     // Typing a code takes a while: the camera is let go meanwhile.
     expect(screen.queryByTestId('scanner-camera', { includeHiddenElements: true })).toBeNull();
     expect(field.props.keyboardType).toBe('number-pad');
+    // No length cap on the field: a pasted ' 482 177 ' must arrive whole; the digits are cut to six.
+    expect(field.props.maxLength).toBeUndefined();
     expect(button(ro.scan.code.submit)).toBeDisabled();
 
     await fireEvent.changeText(field, typed);

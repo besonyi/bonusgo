@@ -173,7 +173,8 @@
       "discount": "Скидка",
       "discountNone": "пока нет · {{spent}} из {{next}}",
       "discountNow": "{{percent}}%",
-      "thisVisit": "За этот визит"
+      "thisVisit": "За этот визит",
+      "cooldownAny": "Клиента только что обслужили. Записать снова можно через {{time}}."
     },
     "done": {
       "stampedOne": "Штамп поставлен",

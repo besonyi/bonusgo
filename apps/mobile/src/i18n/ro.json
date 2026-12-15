@@ -173,7 +173,8 @@
       "discount": "Reducere",
       "discountNone": "încă nu · {{spent}} din {{next}}",
       "discountNow": "{{percent}}%",
-      "thisVisit": "La vizita asta"
+      "thisVisit": "La vizita asta",
+      "cooldownAny": "Clientul tocmai a fost servit. Poți înregistra din nou peste {{time}}."
     },
     "done": {
       "stampedOne": "Ștampilă pusă",

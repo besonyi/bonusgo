@@ -31,9 +31,10 @@ export type Retry = { action: ScanAction; idempotencyKey: string; visit: VisitRe
 /**
  * What the staff member is putting together for this customer before the one confirmation.
  * `picked`: stamps chosen on the stepper (null = the default, 1). `bill`: the keypad text, as typed.
- * `keypad`: the bill amount step is open.
+ * `keypad`: the bill amount step is open. `ceilingMinor`: the ceiling a server `bill_too_high` named;
+ * it outranks the cached programmes for this customer, so the keypad step checks against it.
  */
-export type Draft = { picked: number | null; bill: string; usePoints: boolean; keypad: boolean };
+export type Draft = { picked: number | null; bill: string; usePoints: boolean; keypad: boolean; ceilingMinor?: number };
 
 type Result = { last: LastAction | null; progress: Progress | null; outcome: Outcome };
 
@@ -44,8 +45,6 @@ export type ScanState =
       step: 'customer';
       lookup: Lookup;
       error?: ClientErrorCode;
-      /** With `bill_too_high`: the ceiling the server named. */
-      ceilingMinor?: number;
       retry?: Retry;
     })
   | (Draft & {
@@ -177,18 +176,23 @@ function canRedeem(state: ScanState): boolean {
   return false;
 }
 
-const draftOf = ({ picked, bill, usePoints, keypad }: Draft): Draft => ({ picked, bill, usePoints, keypad });
+const draftOf = ({ picked, bill, usePoints, keypad, ceilingMinor }: Draft): Draft => ({
+  picked,
+  bill,
+  usePoints,
+  keypad,
+  ...(ceilingMinor === undefined ? {} : { ceilingMinor }),
+});
 
 /** Back to where the action was started, optionally with what went wrong. */
 function backFrom(
   state: Submitting,
-  patch: { error?: ClientErrorCode; retry?: Retry; lookup?: Lookup; ceilingMinor?: number; draft?: Partial<Draft> } = {},
+  patch: { error?: ClientErrorCode; retry?: Retry; lookup?: Lookup; draft?: Partial<Draft> } = {},
 ): ScanState {
   const lookup = patch.lookup ?? state.lookup;
   const problem = { ...(patch.error ? { error: patch.error } : {}), ...(patch.retry ? { retry: patch.retry } : {}) };
   if (state.from) return { step: 'done', lookup, ...state.from, progress: lookup.progress, ...problem };
-  const ceiling = patch.ceilingMinor === undefined ? {} : { ceilingMinor: patch.ceilingMinor };
-  return { step: 'customer', lookup, ...draftOf(state), ...patch.draft, ...problem, ...ceiling };
+  return { step: 'customer', lookup, ...draftOf(state), ...patch.draft, ...problem };
 }
 
 function succeeded(state: Submitting, event: Extract<ScanEvent, { type: 'actionOk' }>): ScanState {
@@ -225,7 +229,8 @@ function failed(state: Submitting, event: Extract<ScanEvent, { type: 'actionFail
   if (BACK_TO_SCANNER.includes(code)) return { step: 'scanning', notice: code };
   if (code === 'cooldown') {
     const cooldownSecondsLeft = event.retryAfterSeconds ?? LIMITS.cooldownSeconds;
-    return { step: 'customer', lookup: { ...state.lookup, cooldownSecondsLeft }, ...draftOf(state) };
+    // Refused (every visit has the cooldown, a bill too, so it is never recorded twice): said as a failure, draft kept.
+    return { step: 'customer', lookup: { ...state.lookup, cooldownSecondsLeft }, ...draftOf(state), error: code };
   }
   if (state.from && state.action === 'undo' && UNDO_REFUSED.includes(code)) {
     return { step: 'done', lookup: state.lookup, ...state.from, last: null, error: code, undoUnsure: state.isRetry };
@@ -235,7 +240,9 @@ function failed(state: Submitting, event: Extract<ScanEvent, { type: 'actionFail
     const lookup = { ...state.lookup, progress: progress && { ...progress, readyRewards: 0 } };
     return backFrom(state, { error: code, lookup });
   }
-  if (code === 'bill_too_high') return backFrom(state, { error: code, ceilingMinor: event.maxBillMinor });
+  if (code === 'bill_too_high') {
+    return backFrom(state, { error: code, draft: event.maxBillMinor === undefined ? {} : { ceilingMinor: event.maxBillMinor } });
+  }
   // The balance moved since the lookup: the customer stays, paying with points is switched off.
   if (code === 'not_enough_points') return backFrom(state, { error: code, draft: { usePoints: false } });
   return backFrom(state, { error: code });
@@ -246,7 +253,7 @@ function editDraft(state: ScanState, change: (state: Customer) => Partial<Draft>
   if (state.step !== 'customer' || state.retry) return state;
   const patch = change(state);
   if (!patch) return state;
-  const { error: _error, ceilingMinor: _ceiling, ...rest } = state;
+  const { error: _error, ...rest } = state;
   return { ...rest, ...patch };
 }
 
@@ -265,13 +272,18 @@ export function scanReducer(state: ScanState, event: ScanEvent): ScanState {
       return { step: 'scanning', notice: event.code };
     case 'pick':
       return editDraft(state, (s) =>
-        s.lookup.summary.stamps?.enabled && Number.isInteger(event.amount) && event.amount >= 1 && event.amount <= LIMITS.maxStampsPerScan
+        // With a bill the stamps may go to 0 (a second purchase the same day); a stamp-only visit needs at least 1.
+        s.lookup.summary.stamps?.enabled && Number.isInteger(event.amount) && event.amount >= (s.keypad ? 0 : 1) && event.amount <= LIMITS.maxStampsPerScan
           ? { picked: event.amount }
           : null,
       );
     case 'keypad':
       return editDraft(state, (s) =>
-        event.open ? (takesBill(s.lookup) ? { keypad: true } : null) : { keypad: false, bill: '', usePoints: false },
+        event.open
+          ? takesBill(s.lookup)
+            ? { keypad: true }
+            : null
+          : { keypad: false, bill: '', usePoints: false, ...(s.picked === 0 ? { picked: null } : {}) },
       );
     case 'billKey':
       return editDraft(state, (s) => (s.keypad ? { bill: typeBill(s.bill, event.key) } : null));
@@ -286,7 +298,7 @@ export function scanReducer(state: ScanState, event: ScanEvent): ScanState {
       if (event.action === 'visit') {
         if (state.step !== 'customer') return state;
         // A retry resends exactly what was sent, under the same key.
-        visit = isRetry && state.retry ? state.retry.visit : visitFrom(state, event.maxBillMinor ?? LIMITS.maxBillMinorMax);
+        visit = isRetry && state.retry ? state.retry.visit : visitFrom(state, Math.min(event.maxBillMinor ?? LIMITS.maxBillMinorDefault, state.ceilingMinor ?? Infinity));
         if (!visit) return state;
       } else if (event.action === 'redeem') {
         if (!canRedeem(state)) return state;

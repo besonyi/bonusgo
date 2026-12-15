@@ -88,6 +88,15 @@ function useCooldown(lookup: Lookup): number {
 /** The customer's first letter, for the round avatar. */
 const initialOf = (name: string) => (Array.from(name.trim())[0] ?? '?').toLocaleUpperCase();
 
+/**
+ * The wait before this customer can be served again. Every visit has it (a bill too), so the copy is
+ * neutral; the stamp wording stays only where the one thing to do is give a stamp.
+ */
+function cooldownText(t: TFunction, lookup: Lookup, keypad: boolean, seconds: number): string {
+  const stampOnly = lookup.summary.stamps?.enabled === true && !keypad && !takesBill(lookup);
+  return t(stampOnly ? 'scan.customer.cooldown' : 'scan.customer.cooldownAny', { time: clock(seconds) });
+}
+
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 /** The keypad text as it reads on the till: lei grouped by thousands ("4 500,5"), "0" when empty. */
@@ -99,17 +108,25 @@ function shownBill(text: string): string {
 }
 
 /** What to say about a failed action: first whether anything was recorded, then why or what to do. */
-function problemCopy(t: TFunction, locale: Locale, state: Shown, error: ClientErrorCode, maxBillMinor: number): { title: string; body: string } {
+function problemCopy(
+  t: TFunction,
+  locale: Locale,
+  state: Shown,
+  error: ClientErrorCode,
+  maxBillMinor: number,
+  cooldown: number,
+): { title: string; body: string } {
   if (error === 'undo_not_allowed' || error === 'undo_conflict') {
     const unsure = state.step === 'done' && state.undoUnsure === true;
     return { title: t('scan.problem.undoRefusedTitle'), body: t(unsure ? 'scan.problem.undoUnsureBody' : 'scan.problem.undoRefusedBody') };
   }
   if (isUnsure(error)) return { title: t('scan.problem.unsureTitle'), body: t('scan.problem.unsureBody') };
   const nothing = t('scan.problem.nothingTitle');
+  if (error === 'cooldown') return { title: nothing, body: cooldownText(t, state.lookup, state.step !== 'done' && state.keypad, cooldown) };
   if (error === 'program_off') return { title: nothing, body: t('scan.problem.programOff') };
   if (error === 'not_enough_points') return { title: nothing, body: t('scan.problem.notEnoughPoints') };
   if (error === 'bill_too_high') {
-    const ceiling = (state.step === 'customer' ? state.ceilingMinor : undefined) ?? maxBillMinor;
+    const ceiling = (state.step === 'done' ? undefined : state.ceilingMinor) ?? maxBillMinor;
     return { title: nothing, body: t('scan.problem.billTooHigh', { max: formatMdl(ceiling, locale) }) };
   }
   return { title: nothing, body: errorMessage(error) };
@@ -154,14 +171,17 @@ function Who({ lookup, compact }: { lookup: Lookup; compact?: boolean }) {
   );
 }
 
-/** −1+ for the stamps of this visit. "Per visit" starts at 1 as a correction; "per item" counts what was bought. */
-function Stepper({ value, onChange, label, disabled }: { value: number; onChange: (n: number) => void; label: string; disabled: boolean }) {
+/**
+ * −1+ for the stamps of this visit. "Per visit" starts at 1 as a correction; "per item" counts what was bought.
+ * `min` is 0 on the bill step (a second purchase the same day earns no stamp), 1 for a stamp-only visit.
+ */
+function Stepper({ value, onChange, label, disabled, min = 1 }: { value: number; onChange: (n: number) => void; label: string; disabled: boolean; min?: number }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { colors } = theme;
   const step = (delta: number, name: string, icon: 'minus' | 'plus') => {
     const next = value + delta;
-    const off = disabled || next < 1 || next > LIMITS.maxStampsPerScan;
+    const off = disabled || next < min || next > LIMITS.maxStampsPerScan;
     return (
       <Pressable
         accessibilityRole="button"
@@ -265,6 +285,8 @@ function CustomerStep({ state, pick, keypad, visit, redeem, retry, next, stampPe
   const stamps = stampsFor(state.lookup, state.picked);
   const readyRewards = state.lookup.progress?.readyRewards ?? 0;
   const cooling = cooldown > 0;
+  // A server cooldown refusal is already the red notice on top, with the same countdown.
+  const refusedForCooldown = state.step === 'customer' && state.error === 'cooldown';
 
   return (
     <Split>
@@ -282,7 +304,7 @@ function CustomerStep({ state, pick, keypad, visit, redeem, retry, next, stampPe
         </Holdings>
       </View>
       <View style={{ gap: theme.spacing.md }}>
-        {cooling && !again ? <Notice tone="neutral" title={t('scan.customer.cooldown', { time: clock(cooldown) })} /> : null}
+        {cooling && !again && !refusedForCooldown ? <Notice tone="neutral" title={cooldownText(t, state.lookup, false, cooldown)} /> : null}
         {again ? (
           <Button size="hero" label={t('common.retry')} loading={busy !== null} onPress={retry} />
         ) : (
@@ -325,7 +347,7 @@ function CustomerStep({ state, pick, keypad, visit, redeem, retry, next, stampPe
 }
 
 /** The bill amount: typed on the keypad, with the discount, points and amount to collect worked out live. One tap records it. */
-function AmountStep({ state, keypad, billKey, billClear, togglePoints, visit, retry, maxBillMinor }: Props & { state: Editing }) {
+function AmountStep({ state, keypad, pick, billKey, billClear, togglePoints, visit, retry, maxBillMinor, stampPer }: Props & { state: Editing }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language as Locale;
   const theme = useTheme();
@@ -337,7 +359,10 @@ function AmountStep({ state, keypad, billKey, billClear, togglePoints, visit, re
   const preview = previewVisit(state.lookup, state.bill, state.usePoints);
   const balance = state.lookup.summary.points?.balance ?? 0;
   const stamps = stampsFor(state.lookup, state.picked);
-  const over = preview.billMinor !== null && preview.billMinor > maxBillMinor;
+  // After a server `bill_too_high` its ceiling counts, not the cached programmes'.
+  const ceiling = state.ceilingMinor ?? maxBillMinor;
+  const over = preview.billMinor !== null && preview.billMinor > ceiling;
+  const stampsOn = state.lookup.summary.stamps?.enabled === true;
   const mdl = (minor: number) => formatMdl(minor, locale);
   const name = state.lookup.customer.firstName?.trim() || t('scan.customer.noName');
   const pointsOffered = preview.billMinor === null ? balance : preview.pointsCap;
@@ -369,6 +394,18 @@ function AmountStep({ state, keypad, billKey, billClear, togglePoints, visit, re
           </Text>
         </View>
 
+        {stampsOn ? (
+          <View style={{ paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.sm, borderRadius: theme.radius.lg, backgroundColor: colors.surface }}>
+            <Stepper
+              value={stamps}
+              onChange={pick}
+              min={0}
+              label={t(stampPer === 'item' ? 'scan.customer.itemsLabel' : 'scan.customer.thisVisit')}
+              disabled={frozen}
+            />
+          </View>
+        ) : null}
+
         {preview.billMinor !== null && !over ? (
           <View style={{ gap: theme.spacing.xs, padding: theme.spacing.lg, borderRadius: theme.radius.lg, backgroundColor: colors.surface }}>
             {preview.discountMinor > 0 ? (
@@ -384,10 +421,10 @@ function AmountStep({ state, keypad, billKey, billClear, togglePoints, visit, re
           </Text>
         ) : null}
         {over ? (
-          <Notice title={t('scan.bill.overCeiling', { max: mdl(maxBillMinor) })} />
+          <Notice title={t('scan.bill.overCeiling', { max: mdl(ceiling) })} />
         ) : (
           <Text variant="caption" color="textMuted">
-            {t('scan.bill.ceiling', { max: mdl(maxBillMinor) })}
+            {t('scan.bill.ceiling', { max: mdl(ceiling) })}
           </Text>
         )}
 
@@ -458,7 +495,9 @@ function AmountStep({ state, keypad, billKey, billClear, togglePoints, visit, re
           </View>
         </View>
         <BillKeypad onKey={billKey} onClear={billClear} disabled={frozen} compact={short} />
-        {cooldown > 0 ? <Notice tone="neutral" title={t('scan.customer.cooldown', { time: clock(cooldown) })} /> : null}
+        {cooldown > 0 && !(state.step === 'customer' && state.error === 'cooldown') ? (
+          <Notice tone="neutral" title={cooldownText(t, state.lookup, true, cooldown)} />
+        ) : null}
         {again ? (
           <Button size={short ? 'default' : 'hero'} label={t('common.retry')} loading={busy !== null} onPress={retry} />
         ) : (
@@ -631,9 +670,10 @@ export function CustomerPanel(props: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { state, maxBillMinor, touch } = props;
+  const cooldown = useCooldown(state.lookup);
   const result = state.step === 'done' || (state.step === 'submitting' && state.from !== null);
   const error = state.step === 'submitting' ? undefined : state.error;
-  const problem = error ? problemCopy(t, i18n.language as Locale, state, error, maxBillMinor) : null;
+  const problem = error ? problemCopy(t, i18n.language as Locale, state, error, maxBillMinor, cooldown) : null;
   const editing = state.step === 'done' ? null : state;
   const slow =
     state.step === 'submitting' && state.slow ? (

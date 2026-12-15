@@ -173,7 +173,8 @@
       "discount": "Discount",
       "discountNone": "not yet · {{spent}} of {{next}}",
       "discountNow": "{{percent}}%",
-      "thisVisit": "This visit"
+      "thisVisit": "This visit",
+      "cooldownAny": "This customer was just served. You can record again in {{time}}."
     },
     "done": {
       "stampedOne": "Stamp added",

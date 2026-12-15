@@ -47,8 +47,8 @@ export function usePrograms(businessId: string | null) {
 export function useScanFlow(businessId: string | null, locationId: string | null, active: boolean) {
   const { refresh } = useSession();
   const programs = usePrograms(businessId).data ?? null;
-  // Until the programmes arrive the server's ceiling is the only check; it refuses with `bill_too_high`.
-  const maxBillMinor = programs?.maxBillMinor ?? LIMITS.maxBillMinorMax;
+  // Until the programmes arrive (or if they cannot be read) the default ceiling applies; the server has the last word.
+  const maxBillMinor = programs?.maxBillMinor ?? LIMITS.maxBillMinorDefault;
   const [state, setState] = useState<ScanState>({ step: 'scanning' });
   // The reducer's latest answer, readable at once inside handlers (two taps can land before a render).
   const current = useRef<ScanState>(state);

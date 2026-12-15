@@ -486,20 +486,44 @@ describe('failures', () => {
     });
   });
 
-  test('a key typed after a refusal clears the message', () => {
+  test('a key typed after a refusal clears the message; the server ceiling stays and outranks the cached one', () => {
     const refused = run([{ type: 'actionFailed', code: 'bill_too_high', maxBillMinor: 300_000 }], run([submit()], onKeypad('4500')));
     const typed = run([{ type: 'billKey', key: 'back' }], refused);
     expect(typed).not.toHaveProperty('error');
-    expect(typed).not.toHaveProperty('ceilingMinor');
+    expect(typed).toMatchObject({ bill: '450', ceilingMinor: 300_000 });
+    // 3 000,01 MDL is under the cached 10 000 MDL but over the server's 3 000 MDL: not sent.
+    const over = run([{ type: 'billClear' }, ...keys('3000,01')], typed);
+    expect(scanReducer(over, submit('k', 1_000_000))).toBe(over);
+    expect(run([{ type: 'billKey', key: 'back' }, { type: 'billKey', key: 'back' }, { type: 'billKey', key: 'back' }, submit('k2', 1_000_000)], over)).toMatchObject({
+      step: 'submitting',
+      visit: { billMinor: 300_000 },
+    });
   });
 
-  test('cooldown from the visit becomes the cooldown state, not an error', () => {
-    const cooling = run([{ type: 'actionFailed', code: 'cooldown', retryAfterSeconds: 90 }], submitting());
+  test('with no ceiling given, the default ceiling applies, not the largest allowed', () => {
+    const typed = onKeypad('10000,01');
+    expect(scanReducer(typed, { type: 'submit', action: 'visit', idempotencyKey: 'k' })).toBe(typed);
+  });
+
+  test('with a bill the stamps may go to 0; without one the stepper stops at 1', () => {
+    expect(run([{ type: 'pick', amount: 0 }], customer())).toMatchObject({ picked: null });
+    const zero = run([{ type: 'pick', amount: 0 }], onKeypad('450'));
+    expect(zero).toMatchObject({ picked: 0 });
+    expect(run([submit()], zero)).toMatchObject({ visit: { stamps: 0, billMinor: 45_000 } });
+    // Back on the customer screen a stamp-only visit is 1 again.
+    expect(run([{ type: 'keypad', open: false }], zero)).toMatchObject({ picked: null, keypad: false });
+  });
+
+  test('a cooldown refusal is a failure with the countdown, and keeps the draft', () => {
+    const cooling = run([{ type: 'actionFailed', code: 'cooldown', retryAfterSeconds: 90 }], run([submit()], onKeypad('450')));
     expect(cooling).toMatchObject({
       step: 'customer',
+      error: 'cooldown',
+      keypad: true,
+      bill: '450',
       lookup: { cooldownSecondsLeft: 90 },
     });
-    expect(cooling).not.toHaveProperty('error');
+    expect(cooling).not.toHaveProperty('retry');
   });
 
   test('no_reward_ready removes the ready reward so Redeem is not offered again', () => {
