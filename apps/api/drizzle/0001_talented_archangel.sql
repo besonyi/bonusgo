@@ -1,0 +1,1 @@
+ALTER TABLE "sms_daily" ADD COLUMN "alerted_at" timestamp with time zone;

@@ -1,0 +1,173 @@
+{
+  "common": {
+    "retry": "Încearcă din nou",
+    "loading": "Se încarcă",
+    "cancel": "Anulează",
+    "ok": "Am înțeles"
+  },
+  "language": {
+    "label": "Limba",
+    "roShort": "RO",
+    "ruShort": "RU",
+    "roName": "Română",
+    "ruName": "Русский"
+  },
+  "phone": {
+    "title": "Intră cu numărul de telefon",
+    "subtitle": "Îți trimitem un cod prin SMS. Fără parole.",
+    "label": "Număr de telefon",
+    "placeholder": "ex. 069 123 456",
+    "continue": "Continuă",
+    "empty": "Scrie numărul de telefon.",
+    "retryAfter": "Poți încerca din nou peste {{seconds}} s."
+  },
+  "code": {
+    "title": "Introdu codul din SMS",
+    "subtitle": "L-am trimis la {{phone}}.",
+    "label": "Codul din 6 cifre",
+    "resend": "Trimite codul din nou",
+    "resendIn": "Poți cere un cod nou peste {{seconds}} s",
+    "resent": "Ți-am trimis un cod nou.",
+    "changeNumber": "Schimbă numărul"
+  },
+  "name": {
+    "title": "Cum te numești?",
+    "subtitle": "Prenumele îl vede personalul când îți pune ștampila.",
+    "firstName": "Prenume",
+    "firstNameRequired": "Scrie-ți prenumele.",
+    "birthday": "Data nașterii (opțional)",
+    "day": "Zi",
+    "month": "Lună",
+    "year": "An",
+    "birthdayInvalid": "Data nu este completă sau corectă.",
+    "save": "Gata"
+  },
+  "tabs": {
+    "cards": "Carduri",
+    "scan": "Scanare",
+    "profile": "Profil"
+  },
+  "cards": {
+    "title": "Cardurile mele",
+    "qrLabel": "Codul tău QR",
+    "qrHint": "Arată codul la casă ca să primești ștampila.",
+    "showQr": "Arată codul mare",
+    "rewardReady": "Recompensa e gata",
+    "rewardsReady": "Recompense gata: {{count}}",
+    "rowLabel": "{{business}}, {{stamps}} din {{target}}, {{reward}}",
+    "empty": "Încă nu ai niciun card cu ștampile.",
+    "emptyHint": "Arată codul de mai sus la casă, într-un local care lucrează cu BonusGo, și primești primul card.",
+    "staleNotice": "Nu am putut actualiza cardurile. Vezi datele de la ultima încărcare."
+  },
+  "qr": {
+    "close": "Închide",
+    "hint": "Arată acest cod persoanei de la casă."
+  },
+  "profile": {
+    "title": "Profil",
+    "language": "Limba aplicației",
+    "qrTitle": "Codul QR",
+    "newQrHint": "Dacă cineva ți-a fotografiat codul, fă-ți unul nou. Cel vechi nu va mai funcționa.",
+    "newQr": "Generează un cod QR nou",
+    "newQrConfirmTitle": "Generezi un cod QR nou?",
+    "newQrConfirmBody": "Codul vechi nu va mai funcționa. Ștampilele și recompensele tale rămân neschimbate.",
+    "newQrConfirm": "Generează",
+    "newQrDone": "Gata, ai un cod QR nou.",
+    "newQrMaybeChanged": "Nu am primit răspunsul, așa că e posibil să ai deja un cod QR nou. Verifică internetul: pe „Cardurile mele” vezi mereu codul valabil.",
+    "logout": "Ieși din cont",
+    "logoutConfirmTitle": "Ieși din cont?",
+    "logoutConfirmBody": "Ca să intri din nou, îți trimitem un cod prin SMS.",
+    "logoutConfirm": "Ieși"
+  },
+  "scan": {
+    "place": {
+      "label": "Lucrezi la {{business}}, {{address}}",
+      "change": "Schimbă",
+      "title": "Unde lucrezi acum?",
+      "hint": "Ștampilele se înregistrează pe locația aleasă."
+    },
+    "camera": {
+      "label": "Camera de scanare",
+      "hint": "Îndreaptă camera spre codul QR al clientului.",
+      "looking": "Se caută clientul…",
+      "torchOn": "Aprinde lanterna",
+      "torchOff": "Stinge lanterna",
+      "unknownTitle": "Cod necunoscut",
+      "unknownBody": "Nu e un cod BonusGo valabil. Roagă clientul să deschidă aplicația și să arate codul."
+    },
+    "permission": {
+      "why": "BonusGo are nevoie de cameră ca să scaneze codul QR al clientului.",
+      "allow": "Permite camera",
+      "deniedTitle": "Camera e oprită pentru BonusGo",
+      "deniedBody": "Deschide setările telefonului și permite camera pentru BonusGo. Până atunci poți căuta clientul după telefon.",
+      "openSettings": "Deschide setările"
+    },
+    "phone": {
+      "open": "Caută după telefon",
+      "title": "Caută clientul după telefon",
+      "label": "Numărul clientului",
+      "submit": "Caută",
+      "back": "Înapoi la scanare",
+      "notFound": "Nu am găsit niciun client cu acest număr.",
+      "rateLimited": "Prea multe căutări după telefon. Poți căuta din nou peste {{minutes}} min. Scanarea codului QR merge în continuare."
+    },
+    "customer": {
+      "noName": "Client",
+      "progressLabel": "{{name}}, {{stamps}} din {{target}} ștampile",
+      "stampHint": "Pune ștampile pe cardul clientului",
+      "more": "Mai multe ștampile",
+      "confirm": "Confirmă +{{amount}}",
+      "redeem": "Dă recompensa",
+      "cooldown": "A primit deja o ștampilă. Următoarea peste {{time}}.",
+      "another": "Scanează alt client",
+      "slow": "Încă se încearcă. Nu închide aplicația."
+    },
+    "done": {
+      "stampedOne": "Ștampilă pusă",
+      "stampedMany": "Ștampile puse: {{amount}}",
+      "rewardEarned": "Card complet. Recompensa e gata.",
+      "redeemed": "Recompensă dată",
+      "undone": "Anulat",
+      "next": "Scanează următorul",
+      "undoStamp": "Anulează ștampila",
+      "undoRedeem": "Anulează recompensa",
+      "autoNext": "Scanerul revine singur în câteva secunde."
+    },
+    "problem": {
+      "nothingTitle": "Nu s-a înregistrat nimic",
+      "unsureTitle": "Nu știm dacă s-a înregistrat",
+      "unsureBody": "Răspunsul nu a ajuns. Apasă „Încearcă din nou”: acțiunea nu se înregistrează de două ori.",
+      "undoRefusedTitle": "Nu se mai poate anula de aici",
+      "undoRefusedBody": "Acțiunea rămâne înregistrată. Proprietarul o poate corecta.",
+      "undoUnsureBody": "E posibil ca anularea să fi reușit deja. Scanează din nou clientul ca să verifici."
+    },
+    "accessLost": {
+      "title": "Scanarea nu mai e disponibilă",
+      "body": "Nu mai faci parte din personal sau afacerea nu mai e activă. Întreabă proprietarul."
+    }
+  },
+  "errors": {
+    "invalid_phone": "Numărul de telefon nu pare corect.",
+    "country_not_allowed": "Deocamdată nu putem trimite SMS la acest număr.",
+    "rate_limited": "Prea multe încercări. Așteaptă puțin.",
+    "sms_cap_reached": "Acum nu putem trimite SMS-uri. Încearcă mai târziu.",
+    "code_invalid": "Codul nu este corect.",
+    "code_expired": "Codul a expirat. Cere unul nou.",
+    "too_many_attempts": "Prea multe coduri greșite. Cere un cod nou.",
+    "unauthenticated": "Sesiunea a expirat. Intră din nou în cont.",
+    "forbidden": "Nu ai acces la această acțiune.",
+    "not_found": "Nu am găsit ce căutai.",
+    "validation": "Verifică datele introduse.",
+    "business_not_approved": "Afacerea nu a fost încă aprobată.",
+    "unknown_card": "Card necunoscut.",
+    "cooldown": "Clientul tocmai a primit o ștampilă. Încearcă puțin mai târziu.",
+    "self_stamp_forbidden": "Nu îți poți pune ștampile pe propriul card.",
+    "no_reward_ready": "Clientul nu are încă o recompensă.",
+    "undo_not_allowed": "Nu se mai poate anula de aici. Proprietarul poate corecta.",
+    "undo_conflict": "Nu se mai poate anula de aici: clientul are deja o acțiune mai nouă. Proprietarul poate corecta.",
+    "no_program": "Afacerea nu are încă un card cu ștampile.",
+    "internal": "Ceva n-a mers bine la noi. Încearcă din nou.",
+    "network": "Nu există conexiune. Verifică internetul și încearcă din nou.",
+    "generic": "Ceva n-a mers bine. Încearcă din nou."
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "BonusGo",
+    "slug": "bonusgo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "bonusgo",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-localization",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "BonusGo folosește camera ca să scaneze codul QR al clientului, când lucrezi la casă.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F4F2ED",
+          "dark": {
+            "backgroundColor": "#15131A"
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "locales": {
+      "ro": "./locales/ro.json",
+      "ru": "./locales/ru.json"
+    }
+  }
+}
