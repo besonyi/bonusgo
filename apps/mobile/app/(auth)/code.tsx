@@ -43,7 +43,7 @@ export default function CodeScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const { signIn } = useSession();
-  const { phone = '' } = useLocalSearchParams<{ phone: string }>();
+  const { phone = '', mode } = useLocalSearchParams<{ phone: string; mode?: string }>();
 
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +77,7 @@ export default function CodeScreen() {
       // The app client always gets a token; without one there is no session to sign in with.
       if (!token) throw new ApiError('generic');
       // The session now loads the profile and the navigator moves on from this screen.
-      await signIn(token);
+      await signIn(token, mode === 'staff' ? 'staff' : 'customer');
     } catch (e) {
       setError(messageFor(e));
       // A dropped connection says nothing about the code: keep it so it can be sent again.

@@ -41,7 +41,7 @@ type Props = {
 };
 
 /**
- * The camera area of the Scan tab. Asks for the camera in context, with the reason, the first time;
+ * The camera area of staff mode. Asks for the camera in context, with the reason, the first time;
  * if the answer is no, says how to turn it on. Phone lookup below it works either way.
  */
 export function Scanner({ live, reading, looking, onScanned }: Props) {

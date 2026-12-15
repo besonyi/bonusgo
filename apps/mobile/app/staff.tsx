@@ -1,8 +1,9 @@
 import { useIsFocused } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, AppState, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSession } from '@/auth/session';
 import { errorMessage } from '@/i18n';
 import { useStaffContext } from '@/staff/context';
 import { CustomerPanel } from '@/staff/CustomerPanel';
@@ -25,9 +26,62 @@ function useAppActive(): boolean {
   return active;
 }
 
+
+/**
+ * The phone number has no staff role at an approved business: never had one (signed in as "Casier"
+ * by mistake, or not added yet), or lost it while the app was open. Say which, and offer the way out.
+ */
+function NoAccess({ lost }: { lost: boolean }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const { me, setMode, signOut } = useSession();
+  return (
+    <View style={[styles.grow, { padding: theme.spacing.xl, gap: theme.spacing.lg, justifyContent: 'center' }]}>
+      <Text variant="title" accessibilityRole="header">
+        {lost ? t('scan.accessLost.title') : t('staff.notAdded.title', { phone: me?.user.phone ?? '' })}
+      </Text>
+      <Text color="textMuted">{lost ? t('scan.accessLost.body') : t('staff.notAdded.body')}</Text>
+      <Button label={t('staff.notAdded.asCustomer')} onPress={() => void setMode('customer')} />
+      <Button variant="quiet" label={t('staff.notAdded.changeNumber')} onPress={() => void signOut()} />
+    </View>
+  );
+}
+
+/** "Mod casier" and the way out. Ieși signs out to the sign-in page, so it asks first. */
+function StaffHeader() {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const { colors } = theme;
+  const { signOut } = useSession();
+  const ask = () =>
+    Alert.alert(t('profile.logoutConfirmTitle'), t('profile.logoutConfirmBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('profile.logoutConfirm'), style: 'destructive', onPress: () => void signOut() },
+    ]);
+  return (
+    <View style={[styles.header, { paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.sm, gap: theme.spacing.md }]}>
+      <Text variant="label" color="textMuted" accessibilityRole="header">
+        {t('staff.mode')}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('staff.signOut')}
+        onPress={ask}
+        style={({ pressed }) => [
+          styles.signOut,
+          { paddingHorizontal: theme.spacing.md, borderRadius: theme.radius.md, borderColor: colors.border, backgroundColor: pressed ? colors.hairline : 'transparent' },
+        ]}
+      >
+        <Text variant="label">{t('staff.signOut')}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /**
  * Staff mode: scan the customer's code, one tap to stamp. The scanner stays mounted under the
- * customer panel so "Scan next" is instant; it is released when the tab or the app is not in front.
+ * customer panel so "Scan next" is instant; it is released when the screen or the app is not in front.
+ * Staff reach it by choosing "Casier" on the sign-in page; it is the whole app for them.
  */
 export default function ScanScreen() {
   const { t } = useTranslation();
@@ -43,8 +97,18 @@ export default function ScanScreen() {
   const { state } = flow;
   const [choosing, setChoosing] = useState(false);
   const [byPhone, setByPhone] = useState(false);
+  const hadAccess = useRef(false);
+  if (staff.businesses.length > 0) hadAccess.current = true;
 
-  if (staff.loading || staff.businesses.length === 0) return <View style={[styles.fill, { backgroundColor: colors.background }]} />;
+  const frame = (children: React.ReactNode) => (
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.fill, { backgroundColor: colors.background }]}>
+      <StaffHeader />
+      {children}
+    </SafeAreaView>
+  );
+
+  if (staff.loading) return frame(null);
+  if (staff.businesses.length === 0) return frame(<NoAccess lost={hadAccess.current} />);
 
   const page = { padding: theme.spacing.xl, gap: theme.spacing.lg };
   const scroll = (children: React.ReactNode) => (
@@ -175,11 +239,7 @@ export default function ScanScreen() {
     );
   }
 
-  return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.fill, { backgroundColor: colors.background }]}>
-      {body}
-    </SafeAreaView>
-  );
+  return frame(body);
 }
 
 const styles = StyleSheet.create({
@@ -187,4 +247,6 @@ const styles = StyleSheet.create({
   grow: { flexGrow: 1 },
   shrink: { flexShrink: 1 },
   place: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: touchTarget },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  signOut: { minHeight: touchTarget, minWidth: touchTarget, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

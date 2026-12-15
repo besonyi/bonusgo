@@ -83,7 +83,7 @@
   },
   "home": {
     "staffTitle": "Faci parte din echipa unei afaceri",
-    "staffBody": "Ștampilele se pun din aplicația BonusGo de pe telefon. Intră în aplicație cu același număr și deschide fila Scanare.",
+    "staffBody": "Ștampilele se pun din aplicația BonusGo de pe telefon. Pe pagina de intrare din aplicație alege „Casier” și intră cu același număr.",
     "staffSignup": "Ai propria afacere? Înregistreaz-o"
   },
   "business": {
@@ -115,7 +115,7 @@
     "startTitle": "Cum începi să pui ștampile",
     "startInstall": "Instalează aplicația BonusGo pe telefonul de la casă.",
     "startLogin": "Intră în aplicație cu același număr de telefon: {{phone}}.",
-    "startScan": "Deschide fila Scanare și scanează codul QR din aplicația clientului."
+    "startScan": "Intră în aplicație ca „Casier” și scanează codul QR din aplicația clientului."
   },
   "program": {
     "title": "Cardul cu ștampile",

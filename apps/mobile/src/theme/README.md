@@ -47,14 +47,14 @@ dark "show code" button, one gold banner per business with a reward waiting, the
 initial, name, category, count, dots, "N more → reward". The tab bar is white with a raised round
 green button that opens the full-screen QR; it is a button, not a tab, and sits between the first two tabs.
 
-**The till** (staff Scan tab): a recorded stamp or reward turns the customer's card solid green with
+**The till** (staff mode): a recorded stamp or reward turns the customer's card solid green with
 white text and a check in a white circle; a failure is a `danger` `Notice` whose title says whether
 anything was recorded. Actions sit at the bottom in thumb reach, the harmless one ("scan next", dark)
 where the +1 was. No authored motion: it is used a hundred times a day.
 
 **Rules for later screens**
 - Never use `numberOfLines` on user-facing copy; let rows wrap. Russian runs about 20% longer.
-  (One exception: the Scan tab's place header, whose full text is shown where it is chosen.)
+  (One exception: staff mode's place header, whose full text is shown where it is chosen.)
 - Touch targets at least 44 pt (`touchTarget`). Every control has a role and a label.
 - Press feedback is instant: darker fill and scale 0.97. Add other motion only through the `animate-expo` skill.
 - No gradients, glass, emoji icons or coin/trophy imagery. Copy is plain and short.

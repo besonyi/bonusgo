@@ -26,7 +26,7 @@ const MANROPE = {
 export const unstable_settings = { anchor: '(tabs)' };
 
 function RootNavigator({ onSignedOut }: { onSignedOut: () => void }) {
-  const { status, startupError, refresh } = useSession();
+  const { status, mode, startupError, refresh } = useSession();
   const theme = useTheme();
   useEffect(() => {
     if (status === 'signedOut') onSignedOut();
@@ -34,14 +34,21 @@ function RootNavigator({ onSignedOut }: { onSignedOut: () => void }) {
 
   if (status === 'loading') return <Splash error={startupError} onRetry={refresh} />;
 
+  // Staff choose "Casier" on the sign-in page and get the scanner, not the customer tabs.
+  const signedIn = status === 'signedIn';
+  const staffMode = signedIn && mode === 'staff';
+  const home = staffMode ? 'staff' : '(tabs)';
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }}>
-      <Stack.Protected guard={status === 'signedIn'} redirectTo="(auth)">
+      <Stack.Protected guard={signedIn && !staffMode} redirectTo={signedIn ? 'staff' : '(auth)'}>
         <Stack.Screen name="(tabs)" />
         {/* A quick fade: the code must be readable at once, not after a slide. */}
         <Stack.Screen name="qr" options={{ presentation: 'fullScreenModal', animation: 'fade', animationDuration: 150 }} />
       </Stack.Protected>
-      <Stack.Protected guard={status !== 'signedIn'} redirectTo="(tabs)">
+      <Stack.Protected guard={staffMode} redirectTo={signedIn ? '(tabs)' : '(auth)'}>
+        <Stack.Screen name="staff" />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn} redirectTo={home}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
     </Stack>

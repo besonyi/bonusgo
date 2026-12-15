@@ -19,7 +19,18 @@
     "placeholder": "ex. 069 123 456",
     "continue": "Continuă",
     "empty": "Scrie numărul de telefon.",
-    "retryAfter": "Poți încerca din nou peste {{seconds}} s."
+    "retryAfter": "Poți încerca din nou peste {{seconds}} s.",
+    "role": {
+      "label": "Intru ca",
+      "customer": "Client",
+      "staff": "Casier"
+    },
+    "staff": {
+      "title": "Dai bonusuri la casă",
+      "subtitle": "Intră cu numărul pe care l-a adăugat proprietarul. Aplicația se deschide direct pe cameră.",
+      "continue": "Intră ca casier",
+      "hint": "Nu ești în listă? Roagă proprietarul să te adauge la Angajați."
+    }
   },
   "code": {
     "title": "Introdu codul din SMS",
@@ -44,7 +55,6 @@
   },
   "tabs": {
     "cards": "Carduri",
-    "scan": "Scanare",
     "profile": "Profil"
   },
   "cards": {
@@ -177,5 +187,15 @@
     "internal": "Ceva n-a mers bine la noi. Încearcă din nou.",
     "network": "Nu există conexiune. Verifică internetul și încearcă din nou.",
     "generic": "Ceva n-a mers bine. Încearcă din nou."
+  },
+  "staff": {
+    "mode": "Mod casier",
+    "signOut": "Ieși",
+    "notAdded": {
+      "title": "Numărul {{phone}} nu e adăugat ca angajat",
+      "body": "Proprietarul te adaugă din pagina Angajați, pe site. Apoi intri din nou ca „Casier”.",
+      "asCustomer": "Intră ca client",
+      "changeNumber": "Schimbă numărul"
+    }
   }
 }
