@@ -237,6 +237,28 @@ describe('visits', () => {
     expect(ok.json().summary.stamps).toMatchObject({ enabled: false });
   });
 
+  test('POST /stamps is refused when the stamp programme is off, and nothing is recorded', async () => {
+    await setup({ ...ALL, stamps: { ...STAMPS, enabled: false } });
+    const res = await stampAs(t.app, staff.token, businessId, { customerId: customer.userId, locationId });
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toEqual({ error: 'program_off' });
+    expect(await events()).toHaveLength(0);
+    expect(await t.db.select().from(cards).where(eq(cards.userId, customer.userId))).toHaveLength(0);
+  });
+
+  test('with the stamp programme switched off a ready reward can still be redeemed and the redemption undone', async () => {
+    await setup();
+    for (let i = 0; i < 9; i++) await visitOk({ stamps: 1 });
+    await setPrograms({ ...ALL, stamps: { ...STAMPS, enabled: false } });
+    t.clock.advance(5); // a distinct instant, so the undo is not refused as ambiguous
+    const redeemed = await redeemAs(t.app, staff.token, businessId, { customerId: customer.userId, locationId });
+    expect(redeemed.statusCode).toBe(200);
+    expect(redeemed.json().progress).toEqual({ stamps: 0, target: 10, readyRewards: 0 });
+    const undone = await undo(redeemed.json().eventId);
+    expect(undone.statusCode).toBe(200);
+    expect(undone.json()).toEqual({ progress: { stamps: 0, target: 10, readyRewards: 1 } });
+  });
+
   test('a bill at a shop with neither discount nor points is program_off; stamps alone still work', async () => {
     await setup({ ...ALL, discount: null, points: null });
     const res = await visit({ stamps: 1, billMinor: 10_000 });

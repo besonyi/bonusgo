@@ -301,8 +301,10 @@ export async function stampCustomer(deps: Deps, staffId: string, businessId: str
   const { db, clock, config } = deps;
   return idempotentAction(db, 'stamp', businessId, body, async (tx): Promise<ActionResult> => {
     await requireActionTarget(tx, staffId, businessId, body);
-    const program = await getProgram(tx, businessId);
+    const program = (await getPrograms(tx, businessId)).stamps;
     if (!program) throw new AppError(404, 'no_program');
+    // Ruling 6: a switched-off programme keeps what was earned (redeem and undo still work) but gives no new stamps.
+    if (!program.enabled) throw new AppError(409, 'program_off');
 
     const now = clock.now();
     const retryAfterSeconds = await cooldownSecondsLeft(tx, businessId, body.customerId, now, config.stampCooldownSeconds);
