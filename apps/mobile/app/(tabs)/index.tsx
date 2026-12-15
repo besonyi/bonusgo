@@ -2,7 +2,7 @@ import type { MyCard } from '@bonusgo/shared';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ApiError } from '@/api/client';
 import { useSession } from '@/auth/session';
@@ -10,54 +10,70 @@ import { CardRow } from '@/cards/CardRow';
 import { useMyCards } from '@/cards/useMyCards';
 import { errorMessage } from '@/i18n';
 import { Button } from '@/theme/components/Button';
+import { Icon } from '@/theme/components/Icon';
 import { QrCode } from '@/theme/components/QrCode';
 import { Text } from '@/theme/components/Text';
+import { Wordmark } from '@/theme/components/Wordmark';
 import { useTheme } from '@/theme/useTheme';
 
-const QR_MAX = 200;
+/** Small enough to sit beside the name; the full-screen code is the one staff scan. */
+const QR_TILE = 92;
 
-/** The pass at the top: the code staff scan, whose it is, and the way to show it large. */
-function QrPass() {
+/** The member card: the wordmark and the code (a tap opens it full screen), then whose card it is. */
+function MemberCard() {
   const { t } = useTranslation();
   const theme = useTheme();
   const { me } = useSession();
-  const { width } = useWindowDimensions();
-  const size = Math.min(QR_MAX, width - 2 * theme.spacing.xl - 2 * theme.spacing.lg);
   if (!me) return null;
 
   return (
-    <View
-      style={[
-        styles.pass,
-        {
-          gap: theme.spacing.lg,
-          padding: theme.spacing.lg,
-          borderRadius: theme.radius.lg,
-          backgroundColor: theme.colors.surface,
-          borderColor: theme.colors.hairline,
-        },
-      ]}
-    >
-      {/* Tapping the code is what people try first; the button below is the labelled control. */}
-      <Pressable
-        accessible={false}
-        onPress={() => router.push('/qr')}
-        style={({ pressed }) => pressed && styles.pressed}
-      >
-        <QrCode testID="my-qr" value={me.user.qr} size={size} accessibilityLabel={t('cards.qrLabel')} />
-      </Pressable>
-      <View style={[styles.center, { gap: theme.spacing.xs }]}>
+    <View style={{ gap: theme.spacing.lg, padding: theme.spacing.xl, borderRadius: theme.radius.xl, backgroundColor: theme.colors.primary }}>
+      {/* The code sits beside the wordmark so a long name gets the card's full width below. */}
+      <View style={styles.memberTop}>
+        <Wordmark onPrimary />
+        {/* Tapping the code is what people try first; the button below is the labelled control. */}
+        <Pressable accessible={false} onPress={() => router.navigate('/qr')} style={({ pressed }) => pressed && styles.pressed}>
+          <QrCode testID="my-qr" value={me.user.qr} size={QR_TILE} accessibilityLabel={t('cards.qrLabel')} />
+        </Pressable>
+      </View>
+      <View style={{ gap: theme.spacing.xs }}>
         {me.user.firstName ? (
-          <Text variant="bodyStrong" style={styles.centerText}>
+          <Text variant="heading" color="onPrimary" style={styles.memberName}>
             {me.user.firstName}
           </Text>
         ) : null}
-        <Text variant="caption" color="textMuted" style={styles.centerText}>
+        <Text variant="caption" color="onPrimaryMuted">
           {t('cards.qrHint')}
         </Text>
       </View>
-      <View style={styles.stretch}>
-        <Button label={t('cards.showQr')} onPress={() => router.push('/qr')} />
+    </View>
+  );
+}
+
+/** A reward waiting at one business, in gold: the one place the accent is used. */
+function ReadyBanner({ card }: { card: MyCard }) {
+  const { t, i18n } = useTranslation();
+  const theme = useTheme();
+  const { readyRewards } = card.progress;
+  const readyText = readyRewards > 1 ? t('cards.rewardsReady', { count: readyRewards }) : t('cards.rewardReady');
+  const reward = i18n.language === 'ru' ? card.rewardTextRu : card.rewardTextRo;
+  return (
+    <View
+      accessible
+      accessibilityLabel={`${readyText}, ${card.businessName}, ${reward}`}
+      style={[
+        styles.banner,
+        { gap: theme.spacing.md, padding: theme.spacing.md + 2, borderRadius: theme.radius.lg, backgroundColor: theme.colors.accentSoft },
+      ]}
+    >
+      <View style={[styles.bannerMark, { backgroundColor: theme.colors.accent }]}>
+        <Icon name="gift" color={theme.colors.onAccent} size={22} />
+      </View>
+      <View style={[styles.grow, { gap: 2 }]}>
+        <Text variant="label" color="onAccentSoft" style={styles.bannerTitle}>
+          {readyText}
+        </Text>
+        <Text variant="caption" color="onAccentSoftMuted">{`${card.businessName} · ${reward}`}</Text>
       </View>
     </View>
   );
@@ -75,18 +91,11 @@ function Skeleton() {
       {[0, 1, 2].map((i) => (
         <View
           key={i}
-          style={{
-            gap: theme.spacing.md,
-            padding: theme.spacing.lg,
-            borderRadius: theme.radius.md,
-            borderWidth: 1,
-            borderColor: theme.colors.hairline,
-            backgroundColor: theme.colors.surface,
-          }}
+          style={{ gap: theme.spacing.md, padding: theme.spacing.lg, borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface }}
         >
           {bar('60%', 18)}
-          {bar('85%', 14)}
-          {bar('100%', 18)}
+          {bar('100%', 22)}
+          {bar('45%', 14)}
         </View>
       ))}
     </View>
@@ -101,7 +110,7 @@ function Gap() {
 export default function MyCards() {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { refresh: refreshProfile } = useSession();
+  const { me, refresh: refreshProfile } = useSession();
   const cards = useMyCards();
   const { refetch } = cards;
   const [pulling, setPulling] = useState(false);
@@ -153,19 +162,25 @@ export default function MyCards() {
     );
   }
 
+  const ready = cards.data?.filter((card) => card.progress.readyRewards > 0) ?? [];
   const header = (
-    <View style={{ gap: theme.spacing.xl }}>
-      <QrPass />
-      <View style={{ gap: theme.spacing.sm }}>
+    <View style={{ gap: theme.spacing.lg }}>
+      <View style={{ gap: 2 }}>
+        {me?.user.firstName ? <Text color="textMuted">{t('cards.greeting', { name: me.user.firstName })}</Text> : null}
         <Text variant="title" accessibilityRole="header">
           {t('cards.title')}
         </Text>
-        {cards.isRefetchError ? (
-          <Text variant="caption" color="textMuted" accessibilityRole="alert" accessibilityLiveRegion="polite">
-            {t('cards.staleNotice')}
-          </Text>
-        ) : null}
       </View>
+      <MemberCard />
+      <Button variant="inverse" icon="qr" label={t('cards.showQr')} onPress={() => router.navigate('/qr')} />
+      {ready.map((card) => (
+        <ReadyBanner key={card.businessId} card={card} />
+      ))}
+      {cards.isRefetchError ? (
+        <Text variant="caption" color="textMuted" accessibilityRole="alert" accessibilityLiveRegion="polite">
+          {t('cards.staleNotice')}
+        </Text>
+      ) : null}
       {body}
     </View>
   );
@@ -178,14 +193,14 @@ export default function MyCards() {
         keyExtractor={(card) => card.businessId}
         renderItem={({ item }) => <CardRow card={item} />}
         ListHeaderComponent={header}
-        ListHeaderComponentStyle={{ marginBottom: cards.data?.length ? theme.spacing.lg : 0 }}
+        ListHeaderComponentStyle={{ marginBottom: cards.data?.length ? theme.spacing.md : 0 }}
         ItemSeparatorComponent={Gap}
-        contentContainerStyle={{ padding: theme.spacing.xl }}
+        contentContainerStyle={{ padding: theme.spacing.xl, paddingTop: theme.spacing.lg }}
         refreshControl={
           <RefreshControl
             refreshing={pulling}
             onRefresh={() => void onPull()}
-            tintColor={theme.colors.primary}
+            tintColor={theme.colors.primaryInk}
             colors={[theme.colors.primary]}
             progressBackgroundColor={theme.colors.surface}
           />
@@ -197,9 +212,11 @@ export default function MyCards() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  pass: { alignItems: 'center', borderWidth: 1 },
-  center: { alignItems: 'center', alignSelf: 'stretch' },
-  centerText: { textAlign: 'center' },
-  stretch: { alignSelf: 'stretch' },
+  grow: { flex: 1 },
+  memberTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
+  memberName: { fontSize: 20, lineHeight: 26 },
+  banner: { flexDirection: 'row', alignItems: 'center' },
+  bannerMark: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  bannerTitle: { fontSize: 15 },
   pressed: { transform: [{ scale: 0.97 }] },
 });

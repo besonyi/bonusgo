@@ -21,7 +21,7 @@ export type StaffContext = {
   loading: boolean;
 };
 
-/** Memberships the user can stamp for. The Scan tab is shown only when there is at least one. */
+/** Memberships the user can stamp for. Staff mode shows the scanner only when there is at least one. */
 export function staffBusinesses(me: MeResponse | null): StaffBusiness[] {
   return me ? me.memberships.filter((membership) => membership.businessStatus === 'approved') : [];
 }

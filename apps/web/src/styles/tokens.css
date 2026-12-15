@@ -1,26 +1,41 @@
 /*
- * BonusGo "Compostor" tokens, the same as apps/mobile/src/theme/tokens.ts: ticket paper, one
- * stamp-pad violet ink, punched holes. Contrast ratios (WCAG) are noted where a pair carries text
- * or a field edge. Never hard-code a colour elsewhere; use these properties.
+ * BonusGo tokens, the same as apps/mobile/src/theme/tokens.ts: a warm off-white ground, white cards,
+ * one green for the brand and every action, gold only for "reward ready". The top bar is the dark
+ * "chrome" of the owner dashboard. Contrast ratios (WCAG) are noted where a pair carries text or a
+ * field edge. Never hard-code a colour elsewhere; use these properties.
  */
 :root {
   color-scheme: light dark;
 
-  --background: #f4f2ed; /* ticket paper */
+  --background: #f5f4ef; /* warm off-white ground */
   --surface: #ffffff;
-  --text: #1c1a22; /* 15.4:1 on background */
-  --text-muted: #5e5a68; /* 6.0:1 on background, 6.6:1 on surface */
-  --border: #857f91; /* field edge, 3.5:1 on background, 3.9:1 on surface */
-  --hairline: #e3dfd8; /* decorative only */
-  --primary: #4e2a9a; /* stamp ink, 9.0:1 on background */
-  --on-primary: #ffffff; /* 9.9:1 */
-  --primary-pressed: #3e1f80;
-  --primary-soft: #ece6f7; /* primary on it 8.1:1 */
-  --danger: #b42318; /* 5.9:1 on background */
+  --text: #16181d; /* 16.1:1 on background, 17.8:1 on surface */
+  --text-muted: #5e636e; /* 5.5:1 on background, 6.0:1 on surface */
+  --border: #80858f; /* field edge, 3.4:1 on background, 3.7:1 on surface */
+  --hairline: #e4e2da; /* decorative only */
+  --primary: #0b6e4f; /* the one green: fills, with --on-primary */
+  --on-primary: #ffffff; /* 6.3:1 */
+  --on-primary-muted: #cfe6dd; /* 4.8:1 on primary */
+  --primary-pressed: #084c37; /* on-primary 10.0:1 */
+  --primary-soft: #e3ece5; /* primary-ink on it 5.2:1 */
+  --primary-ink: #0b6e4f; /* green as text or a line: 5.7:1 on background, 6.3:1 on surface */
+  --accent: #f2b544; /* gold: "reward ready" only */
+  --on-accent: #16181d; /* 9.7:1 */
+  --accent-soft: #fff1d6;
+  --on-accent-soft: #5b4a22; /* 7.7:1 */
+  --danger: #b42318; /* 6.0:1 on background */
   --danger-soft: #fbe9e7; /* danger on it 5.6:1 */
-  --disabled: #e4e1ea;
-  --on-disabled: #625e6b; /* 4.9:1 */
-  --focus: #4e2a9a;
+  --disabled: #e8e6df;
+  --on-disabled: #5e636e; /* 4.8:1 */
+  --focus: #0b6e4f;
+
+  /* The dark top bar. */
+  --chrome: #16181d;
+  --chrome-raised: #24272d;
+  --on-chrome: #ffffff; /* 17.8:1 */
+  --on-chrome-muted: #c9cbd2; /* 11.0:1, 9.3:1 on chrome-raised */
+  --chrome-accent: #9ee0c3; /* "for business": 11.8:1 */
+  --wordmark-go: #f2b544; /* 9.7:1 on chrome */
 
   --space-xs: 0.25rem;
   --space-sm: 0.5rem;
@@ -30,21 +45,23 @@
   --space-xxl: 2rem;
   --space-xxxl: 3rem;
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
   --radius-lg: 20px;
+  --radius-xl: 24px;
   --radius-pill: 999px;
 
   --touch: 2.75rem; /* 44 px */
   --measure: 40rem; /* readable column */
 
-  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', system-ui, sans-serif;
-  --text-title: 700 1.75rem/2.125rem var(--font); /* 28/34 */
-  --text-heading: 700 1.375rem/1.75rem var(--font); /* 22/28 */
-  --text-body: 400 1.0625rem/1.5rem var(--font); /* 17/24 */
-  --text-body-strong: 600 1.0625rem/1.5rem var(--font);
-  --text-label: 600 0.9375rem/1.25rem var(--font); /* 15/20 */
-  --text-caption: 400 0.875rem/1.25rem var(--font); /* 14/20 */
+  /* Manrope from Google Fonts (index.html), with the system face while it loads or if it can't. */
+  --font: Manrope, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Liberation Sans', system-ui, sans-serif;
+  --text-title: 800 1.75rem/2.125rem var(--font); /* 28/34 */
+  --text-heading: 800 1.25rem/1.625rem var(--font); /* 20/26 */
+  --text-body: 500 1rem/1.5rem var(--font); /* 16/24 */
+  --text-body-strong: 700 1rem/1.5rem var(--font);
+  --text-label: 700 0.875rem/1.25rem var(--font); /* 14/20 */
+  --text-caption: 500 0.8125rem/1.1875rem var(--font); /* 13/19 */
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --duration: 160ms;
@@ -52,21 +69,29 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #15131a;
-    --surface: #1f1c26;
-    --text: #f2eff7; /* 16.2:1 */
-    --text-muted: #aba5b7; /* 7.7:1 */
-    --border: #7a748c; /* 4.1:1 on background */
-    --hairline: #2e2a36;
-    --primary: #b9a3f5;
-    --on-primary: #1a1030; /* 8.3:1 */
-    --primary-pressed: #a58bef;
-    --primary-soft: #2d2543; /* primary on it 6.6:1 */
-    --danger: #ff8a80; /* 8.1:1 */
+    --background: #111216;
+    --surface: #1b1d22;
+    --text: #f2f1ec; /* 16.6:1 on background, 14.9:1 on surface */
+    --text-muted: #a7abb3; /* 8.1:1, 7.3:1 on surface */
+    --border: #7a7f8a; /* 4.7:1 on background, 4.2:1 on surface */
+    --hairline: #2a2d33;
+    --primary: #0b6e4f; /* the same green: white on it 6.3:1 */
+    --on-primary: #ffffff;
+    --on-primary-muted: #cfe6dd;
+    --primary-pressed: #0a5c42;
+    --primary-soft: #173a2d; /* primary-ink on it 6.5:1 */
+    --primary-ink: #4fd1a0; /* 9.8:1 on background, 8.8:1 on surface */
+    --accent-soft: #3a2f14;
+    --on-accent-soft: #e8cf96; /* 8.6:1 */
+    --danger: #ff8a80; /* 8.2:1 */
     --danger-soft: #3a1f22; /* danger on it 6.6:1 */
-    --disabled: #2a2731;
-    --on-disabled: #9590a1; /* 4.7:1 */
-    --focus: #b9a3f5;
+    --disabled: #26292f;
+    --on-disabled: #9095a0; /* 4.9:1 */
+    --focus: #4fd1a0;
+
+    --chrome: #0b0c0f;
+    --chrome-raised: #1b1d22;
+    --on-chrome-muted: #c9cbd2; /* 12.2:1, 10.5:1 on chrome-raised */
   }
 }
 

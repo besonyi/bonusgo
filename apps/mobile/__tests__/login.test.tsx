@@ -13,6 +13,7 @@ import TabsLayout from '../app/(tabs)/_layout';
 import MyCards from '../app/(tabs)/index';
 import ProfileScreen from '../app/(tabs)/profile';
 import QrScreen from '../app/qr';
+import StaffScreen from '../app/staff';
 
 jest.mock('@/api/client', () => ({ ...jest.requireActual('@/api/client'), api: jest.fn() }));
 const apiMock = jest.mocked(api);
@@ -62,6 +63,7 @@ function renderApp() {
       '(tabs)/index': MyCards,
       '(tabs)/profile': ProfileScreen,
       qr: QrScreen,
+      staff: StaffScreen,
     },
     { initialUrl: '/' },
   );
@@ -253,4 +255,23 @@ test('a verify answer without a token is an error, not a sign-in', async () => {
   expect(await screen.findByText(ro.errors.generic)).toBeOnTheScreen();
   expect(screen).toHavePathname('/code');
   expect(calls.map((c) => c.path)).toEqual(['/auth/request-code', '/auth/verify']);
+});
+
+test('choosing Casier signs in the same way and opens staff mode, not the cards', async () => {
+  const calls = fakeApi();
+  await renderApp();
+
+  await fireEvent.press(await screen.findByRole('radio', { name: ro.phone.role.staff }));
+  expect(await screen.findByRole('header', { name: ro.phone.staff.title })).toBeOnTheScreen();
+  await fireEvent.changeText(screen.getByLabelText(ro.phone.label), '069123456');
+  await fireEvent.press(screen.getByRole('button', { name: ro.phone.staff.continue }));
+  await fireEvent.changeText(await screen.findByLabelText(ro.code.label), '123456');
+  await fireEvent.changeText(await screen.findByLabelText(ro.name.firstName), 'Ion');
+  await fireEvent.press(screen.getByRole('button', { name: ro.name.save }));
+
+  // This number is not staff anywhere yet: staff mode says so instead of showing the cards.
+  expect(await screen.findByText(ro.staff.mode)).toBeOnTheScreen();
+  expect(screen.getByText(ro.staff.notAdded.title.replace('{{phone}}', '+37369123456'))).toBeOnTheScreen();
+  expect(screen).toHavePathname('/staff');
+  expect(calls.some((c) => c.path === '/me/cards')).toBe(false);
 });

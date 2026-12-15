@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { Alert, AppState, Linking, type AppStateStatus } from 'react-native';
 import { api, ApiError } from '@/api/client';
-import { setToken } from '@/api/credentials';
+import { setMode, setToken, type AppMode } from '@/api/credentials';
 import { i18n, setLanguage } from '@/i18n';
 import ro from '@/i18n/ro.json';
 import ru from '@/i18n/ru.json';
@@ -15,8 +15,8 @@ import PhoneScreen from '../app/(auth)/phone';
 import TabsLayout from '../app/(tabs)/_layout';
 import MyCards from '../app/(tabs)/index';
 import ProfileScreen from '../app/(tabs)/profile';
-import ScanScreen from '../app/(tabs)/scan';
 import QrScreen from '../app/qr';
+import StaffScreen from '../app/staff';
 
 jest.mock('@/api/client', () => ({ ...jest.requireActual('@/api/client'), api: jest.fn() }));
 const apiMock = jest.mocked(api);
@@ -72,8 +72,10 @@ function mockApi(routes: Routes) {
   return answers;
 }
 
-async function renderApp(initialUrl = '/scan') {
+/** Signed in on this phone; staff mode unless the customer side is asked for. */
+async function renderApp(initialUrl = '/staff', mode: AppMode = 'staff') {
   await setToken('tok');
+  await setMode(mode);
   const result = await renderRouter(
     {
       _layout: RootLayout,
@@ -81,13 +83,14 @@ async function renderApp(initialUrl = '/scan') {
       '(auth)/phone': PhoneScreen,
       '(tabs)/_layout': TabsLayout,
       '(tabs)/index': MyCards,
-      '(tabs)/scan': ScanScreen,
       '(tabs)/profile': ProfileScreen,
       qr: QrScreen,
+      staff: StaffScreen,
     },
     { initialUrl },
   );
-  await screen.findByRole('button', { name: tabName(ro.tabs.profile) });
+  if (mode === 'staff') await screen.findByText(ro.staff.mode);
+  else await screen.findByRole('button', { name: tabName(ro.tabs.profile) });
   return result;
 }
 
@@ -124,33 +127,62 @@ afterEach(async () => {
   await i18n.changeLanguage('ro');
 });
 
-describe('the Scan tab', () => {
-  test('is shown between My cards and Profile only to staff of an approved business', async () => {
+describe('staff mode', () => {
+  test('the customer side has no Scan tab, even for staff of an approved business', async () => {
     mockApi({});
-    const staff = await renderApp('/');
-    const titles = [ro.tabs.cards, ro.tabs.scan, ro.tabs.profile];
+    await renderApp('/', 'customer');
+    const titles = [ro.tabs.cards, ro.tabs.profile];
     const tabs = screen
       .getAllByRole('button')
       .map((button) => titles.find((title) => String(button.props.accessibilityLabel ?? button.props['aria-label']).startsWith(title)))
       .filter(Boolean);
     expect(tabs).toEqual(titles);
-    await staff.unmount();
-
-    mockApi({ '/me': me([{ ...business(1), businessStatus: 'pending' }]) });
-    await renderApp('/');
-    expect(tab(ro.tabs.scan)).toBeNull();
+    expect(screen.queryByTestId('scanner-camera')).toBeNull();
   });
 
-  test('appears when the profile is reloaded on returning to the app with a new membership', async () => {
+  test('opens on the scanner, with no customer tabs', async () => {
+    mockApi({});
+    await renderApp();
+
+    expect(await screen.findByTestId('scanner-camera')).toBeOnTheScreen();
+    expect(tab(ro.tabs.cards)).toBeNull();
+    expect(tab(ro.tabs.profile)).toBeNull();
+  });
+
+  test('a number that is not staff anywhere is told so and can go on as a customer', async () => {
+    mockApi({ '/me': me([{ ...business(1), businessStatus: 'pending' }]) });
+    await renderApp();
+
+    expect(await screen.findByText(ro.staff.notAdded.title.replace('{{phone}}', '+37369000001'))).toBeOnTheScreen();
+    expect(screen.queryByTestId('scanner-camera')).toBeNull();
+    await press(ro.staff.notAdded.asCustomer);
+
+    expect(await screen.findByRole('header', { name: ro.cards.title })).toBeOnTheScreen();
+  });
+
+  test('the scanner appears when the profile is reloaded on returning to the app with a new membership', async () => {
     const answers = mockApi({ '/me': me([]) });
-    await renderApp('/');
-    expect(tab(ro.tabs.scan)).toBeNull();
+    await renderApp();
+    expect(await screen.findByText(ro.staff.notAdded.asCustomer)).toBeOnTheScreen();
 
     answers['/me'] = me();
     await act(async () => emitAppState('active'));
 
-    expect(await screen.findByRole('button', { name: tabName(ro.tabs.scan) })).toBeOnTheScreen();
+    expect(await screen.findByTestId('scanner-camera')).toBeOnTheScreen();
     expect(Alert.alert).not.toHaveBeenCalled();
+  });
+
+  test('Ieși asks first, then signs out to the sign-in page', async () => {
+    mockApi({ '/auth/logout': undefined });
+    await renderApp();
+    await fireEvent.press(await screen.findByRole('button', { name: ro.staff.signOut }));
+
+    expect(Alert.alert).toHaveBeenCalledTimes(1);
+    const [, , buttons] = jest.mocked(Alert.alert).mock.calls[0];
+    await act(async () => buttons?.find((b) => b.style === 'destructive')?.onPress?.());
+
+    expect(await screen.findByLabelText(ro.phone.label)).toBeOnTheScreen();
+    expect(apiCalls('/auth/logout')).toHaveLength(1);
   });
 });
 
@@ -318,7 +350,7 @@ describe('scanning', () => {
     expect(await screen.findByText('2/10')).toBeOnTheScreen();
   });
 
-  test('the camera is released in the background and on another tab, and the torch goes off with it', async () => {
+  test('the camera is released in the background, and the torch goes off with it', async () => {
     mockApi({});
     await renderApp();
     await fireEvent.press(await screen.findByLabelText(ro.scan.camera.torchOn));
@@ -329,10 +361,6 @@ describe('scanning', () => {
     await act(async () => emitAppState('active'));
     expect(await screen.findByTestId('scanner-camera')).toBeOnTheScreen();
     expect(camera().props.barcodeScannerSettings).toEqual({ barcodeTypes: ['qr'] });
-
-    await fireEvent.press(tab(ro.tabs.profile)!);
-    expect(await screen.findByText(ro.profile.logout)).toBeOnTheScreen();
-    expect(screen.queryByTestId('scanner-camera', { includeHiddenElements: true })).toBeNull();
   });
 });
 
@@ -684,14 +712,14 @@ describe('losing access while the app is open', () => {
 
     await fireEvent.press(await screen.findByText('+1'));
 
-    // Still staff somewhere: the tab stays, the message shows on the scanner and nothing was stamped.
+    // Still staff somewhere: the scanner stays, the message shows on the scanner and nothing was stamped.
     expect(await screen.findByText(ro.errors[code])).toBeOnTheScreen();
     expect(apiCalls('/me')).toHaveLength(before + 1);
     expect(screen.queryByText('2/10')).toBeNull();
     expect(Alert.alert).not.toHaveBeenCalled();
   });
 
-  test('when the membership is gone the Scan tab disappears and the user is told why', async () => {
+  test('when the membership is gone the scanner goes and the user is told why', async () => {
     const answers = mockApi({
       '/businesses/b1/stamps': () => {
         throw new ApiError('forbidden');
@@ -703,13 +731,13 @@ describe('losing access while the app is open', () => {
 
     await fireEvent.press(await screen.findByText('+1'));
 
-    expect(await screen.findByRole('header', { name: ro.cards.title })).toBeOnTheScreen();
-    expect(tab(ro.tabs.scan)).toBeNull();
-    expect(Alert.alert).toHaveBeenCalledTimes(1);
-    expect(Alert.alert).toHaveBeenCalledWith(ro.scan.accessLost.title, ro.scan.accessLost.body, [{ text: ro.common.ok }]);
+    expect(await screen.findByRole('header', { name: ro.scan.accessLost.title })).toBeOnTheScreen();
+    expect(screen.getByText(ro.scan.accessLost.body)).toBeOnTheScreen();
+    expect(screen.queryByTestId('scanner-camera', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByText(ro.staff.notAdded.asCustomer)).toBeOnTheScreen();
   });
 
-  test('a lookup refused because the business was suspended also removes the tab', async () => {
+  test('a lookup refused because the business was suspended also removes the scanner', async () => {
     const answers = mockApi({
       '/businesses/b1/lookup': () => {
         throw new ApiError('business_not_approved');
@@ -720,9 +748,8 @@ describe('losing access while the app is open', () => {
 
     await fireScan(validQr);
 
-    expect(await screen.findByRole('header', { name: ro.cards.title })).toBeOnTheScreen();
-    expect(tab(ro.tabs.scan)).toBeNull();
-    expect(Alert.alert).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('header', { name: ro.scan.accessLost.title })).toBeOnTheScreen();
+    expect(screen.queryByTestId('scanner-camera', { includeHiddenElements: true })).toBeNull();
   });
 });
 
@@ -834,11 +861,13 @@ test('the whole flow reads in Russian', async () => {
   await setLanguage('ru'); // before sign-in, so it is only stored on the device
   mockApi({ '/me': { ...me(), user: { ...me().user, locale: 'ru' } }, '/businesses/b1/stamps': () => done(progress(0, 1)) });
   await setToken('tok');
+  await setMode('staff');
   await renderRouter(
-    { _layout: RootLayout, qr: QrScreen, '(auth)/_layout': AuthLayout, '(auth)/phone': PhoneScreen, '(tabs)/_layout': TabsLayout, '(tabs)/index': MyCards, '(tabs)/scan': ScanScreen, '(tabs)/profile': ProfileScreen },
-    { initialUrl: '/scan' },
+    { _layout: RootLayout, qr: QrScreen, '(auth)/_layout': AuthLayout, '(auth)/phone': PhoneScreen, '(tabs)/_layout': TabsLayout, '(tabs)/index': MyCards, '(tabs)/profile': ProfileScreen, staff: StaffScreen },
+    { initialUrl: '/staff' },
   );
 
+  expect(await screen.findByText(ru.staff.mode)).toBeOnTheScreen();
   expect(await screen.findByText(ru.scan.phone.open)).toBeOnTheScreen();
   await fireScan(validQr);
   expect(await screen.findByText(ru.scan.customer.another)).toBeOnTheScreen();
@@ -846,4 +875,22 @@ test('the whole flow reads in Russian', async () => {
   expect(await screen.findByText(ru.scan.done.stampedOne)).toBeOnTheScreen();
   expect(screen.getByText(ru.scan.done.rewardEarned)).toBeOnTheScreen();
   expect(screen.getByText(ru.scan.customer.redeem)).toBeOnTheScreen();
+});
+
+test('on the customer side the round QR button sits between the two tabs and opens the code, for staff too', async () => {
+  mockApi({});
+  await renderApp('/', 'customer');
+
+  // A button beside the tabs, not a tab: the bar has exactly the two tabs.
+  const tabTitles = screen
+    .getAllByRole('button')
+    .filter((b) => typeof b.props.accessibilityState?.selected === 'boolean')
+    .map((b) => (b.props.accessibilityLabel as string).split(',')[0]);
+  expect(tabTitles).toEqual([ro.tabs.cards, ro.tabs.profile]);
+
+  await fireEvent.press(screen.getByTestId('tab-qr'));
+
+  expect(await screen.findByTestId('full-qr')).toBeOnTheScreen();
+  expect(screen.getByTestId('full-qr').props.value).toBe(me().user.qr);
+  expect(screen).toHavePathname('/qr');
 });

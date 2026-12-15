@@ -43,7 +43,7 @@ async function mount(me: MeResponse) {
 
 beforeEach(() => apiMock.mockReset());
 
-test('pending businesses give no Scan tab', () => expect(staffBusinesses(meWith(['pending']))).toEqual([]));
+test('pending businesses give no scanner', () => expect(staffBusinesses(meWith(['pending']))).toEqual([]));
 
 test('only approved businesses count, in the order given', () => {
   const me = meWith(['approved', 'suspended', 'rejected', 'approved']);

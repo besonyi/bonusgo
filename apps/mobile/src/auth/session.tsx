@@ -2,7 +2,7 @@ import type { MeResponse } from '@bonusgo/shared';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { api, ApiError, setUnauthorizedHandler, type ClientErrorCode } from '@/api/client';
-import { clearToken, getToken, setToken } from '@/api/credentials';
+import { clearMode, clearToken, getMode, getToken, setMode as storeMode, setToken, type AppMode } from '@/api/credentials';
 import { hasChosenLanguage, i18n, type Locale } from '@/i18n';
 
 export type SessionStatus = 'loading' | 'signedOut' | 'needsName' | 'signedIn';
@@ -10,9 +10,13 @@ export type SessionStatus = 'loading' | 'signedOut' | 'needsName' | 'signedIn';
 export type Session = {
   status: SessionStatus;
   me: MeResponse | null;
+  /** Customer side (tabs) or staff mode (the scanner), as chosen on the sign-in page. Kept on the phone. */
+  mode: AppMode;
   /** Set while signed in but the profile could not be loaded yet (e.g. offline at start); `refresh` retries. */
   startupError: ClientErrorCode | null;
-  signIn(token: string): Promise<void>;
+  signIn(token: string, mode?: AppMode): Promise<void>;
+  /** Moves between the customer side and staff mode without signing in again. */
+  setMode(mode: AppMode): Promise<void>;
   signOut(): Promise<void>;
   refresh(): Promise<void>;
   /** Shows a just-issued QR code at once (the regenerate answer), without waiting for /me. */
@@ -37,6 +41,7 @@ async function syncLanguage(me: MeResponse): Promise<MeResponse> {
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setStateRaw] = useState<State>({ status: 'loading', me: null, startupError: null });
+  const [mode, setModeState] = useState<AppMode>('customer');
   const meRef = useRef<MeResponse | null>(null);
   const setState = useCallback((next: State) => {
     meRef.current = next.me;
@@ -45,6 +50,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const clearLocal = useCallback(async () => {
     await clearToken();
+    await clearMode().catch(() => undefined);
+    setModeState('customer');
     setState({ status: 'signedOut', me: null, startupError: null });
   }, [setState]);
 
@@ -65,7 +72,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setUnauthorizedHandler(() => void clearLocal());
     void (async () => {
-      if (await getToken()) await load({ syncLanguage: false });
+      if (await getToken()) {
+        setModeState(await getMode().catch((): AppMode => 'customer'));
+        await load({ syncLanguage: false });
+      }
       else setState({ status: 'signedOut', me: null, startupError: null });
     })();
     return () => setUnauthorizedHandler(null);
@@ -80,12 +90,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [load]);
 
   const signIn = useCallback(
-    async (token: string) => {
+    async (token: string, next: AppMode = 'customer') => {
       await setToken(token);
+      await storeMode(next).catch(() => undefined);
+      setModeState(next);
       await load({ syncLanguage: true });
     },
     [load],
   );
+
+  const setMode = useCallback(async (next: AppMode) => {
+    await storeMode(next).catch(() => undefined);
+    setModeState(next);
+  }, []);
 
   const signOut = useCallback(async () => {
     await api('/auth/logout', { method: 'POST' }).catch(() => undefined);
@@ -103,8 +120,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<Session>(
-    () => ({ ...state, signIn, signOut, refresh, setQr }),
-    [state, signIn, signOut, refresh, setQr],
+    () => ({ ...state, mode, signIn, setMode, signOut, refresh, setQr }),
+    [state, mode, signIn, setMode, signOut, refresh, setQr],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

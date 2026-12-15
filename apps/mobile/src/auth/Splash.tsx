@@ -35,7 +35,7 @@ export function Splash({ error, onRetry }: { error?: ClientErrorCode | null; onR
           />
         </View>
       ) : (
-        <ActivityIndicator color={theme.colors.primary} accessibilityLabel={t('common.loading')} />
+        <ActivityIndicator color={theme.colors.primaryInk} accessibilityLabel={t('common.loading')} />
       )}
     </View>
   );

@@ -20,7 +20,7 @@ export function SegmentedSwitch<T extends string>({ options, value, onChange, ac
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
-      style={[styles.group, { borderColor: colors.border, borderRadius: theme.radius.pill, padding: 2 }]}
+      style={[styles.group, { backgroundColor: colors.surface, borderColor: colors.hairline, borderRadius: theme.radius.md, padding: 3 }]}
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -36,14 +36,14 @@ export function SegmentedSwitch<T extends string>({ options, value, onChange, ac
             style={({ pressed }) => [
               styles.option,
               {
-                borderRadius: theme.radius.pill,
+                borderRadius: theme.radius.sm,
                 paddingHorizontal: theme.spacing.md,
-                backgroundColor: selected ? colors.primary : pressed ? colors.primarySoft : 'transparent',
+                backgroundColor: selected ? colors.inverse : pressed ? colors.hairline : 'transparent',
               },
               pressed && !selected && styles.pressed,
             ]}
           >
-            <Text variant="label" color={selected ? 'onPrimary' : 'text'}>
+            <Text variant="label" color={selected ? 'onInverse' : 'text'}>
               {option.label}
             </Text>
           </Pressable>
@@ -54,7 +54,7 @@ export function SegmentedSwitch<T extends string>({ options, value, onChange, ac
 }
 
 const styles = StyleSheet.create({
-  group: { flexDirection: 'row', borderWidth: 1.5, alignSelf: 'flex-start' },
+  group: { flexDirection: 'row', borderWidth: 1, alignSelf: 'flex-start' },
   option: { minHeight: touchTarget, minWidth: touchTarget, alignItems: 'center', justifyContent: 'center' },
   pressed: { transform: [{ scale: 0.96 }] },
 });

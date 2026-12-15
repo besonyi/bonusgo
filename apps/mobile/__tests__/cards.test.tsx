@@ -77,6 +77,13 @@ async function renderApp(initialUrl = '/') {
   );
 }
 
+/** The tab bar's tabs (they carry a selected state; the QR button does not), by title. */
+const tabTitles = () =>
+  screen
+    .getAllByRole('button')
+    .filter((b) => typeof b.props.accessibilityState?.selected === 'boolean')
+    .map((b) => (b.props.accessibilityLabel as string).split(',')[0]);
+
 /** Answers the confirm dialog with the button whose style is `destructive`. */
 async function confirmLastAlert() {
   const buttons = jest.mocked(Alert.alert).mock.lastCall?.[2] as AlertButton[];
@@ -105,10 +112,9 @@ test('shows the QR and the cards, ready first', async () => {
   expect(screen.getByTestId('my-qr').props.value).toBe(me().user.qr);
   expect(screen.getByText('Ion')).toBeOnTheScreen();
   const rows = screen.getAllByTestId('card-row').map((row) => row.props.accessibilityLabel as string);
-  expect(rows).toEqual([
-    `Barber Y, 0 din 5, Recompensă la Barber Y, ${ro.cards.rewardReady}`,
-    'Cafeneaua X, 6 din 10, Recompensă la Cafeneaua X',
-  ]);
+  // "Reward ready" is said once, by the banner; the row does not repeat it.
+  expect(rows).toEqual(['Barber Y, 0 din 5, Recompensă la Barber Y', 'Cafeneaua X, 6 din 10, Recompensă la Cafeneaua X']);
+  expect(screen.getByLabelText(`${ro.cards.rewardReady}, Barber Y, Recompensă la Barber Y`)).toBeOnTheScreen();
 });
 
 test('reward text follows the language', async () => {
@@ -316,6 +322,40 @@ describe('full-screen QR', () => {
     await act(async () => {});
     expect(Brightness.setBrightnessAsync).toHaveBeenLastCalledWith(1);
     expect(useKeepAwake).toHaveBeenCalled();
+  });
+
+  test('the round QR button in the tab bar opens the code from any tab', async () => {
+    mockApi({ '/me/cards': [] });
+    await renderApp('/profile');
+
+    expect(await screen.findByRole('button', { name: ro.cards.qrLabel })).toBeOnTheScreen();
+    // A button beside the tabs, not a tab: the bar still has two tabs.
+    expect(tabTitles()).toEqual([ro.tabs.cards, ro.tabs.profile]);
+
+    await fireEvent.press(screen.getByRole('button', { name: ro.cards.qrLabel }));
+
+    expect(await screen.findByTestId('full-qr')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/qr');
+  });
+
+  test.each([
+    ['the tab bar button', () => screen.getByTestId('tab-qr')],
+    ['the show-code button', () => screen.getByRole('button', { name: ro.cards.showQr })],
+    ['the QR tile', () => screen.getByTestId('my-qr')],
+  ])('two quick presses on %s open one code screen', async (_name, trigger) => {
+    mockApi({ '/me/cards': [] });
+    await renderApp();
+    await screen.findByRole('button', { name: ro.cards.showQr });
+
+    const target = trigger();
+    await fireEvent.press(target);
+    await fireEvent.press(target);
+    expect(await screen.findByTestId('full-qr')).toBeOnTheScreen();
+    expect(screen.getAllByTestId('full-qr')).toHaveLength(1);
+
+    // One close goes back to My cards: there is no second code screen underneath.
+    await fireEvent.press(screen.getByRole('button', { name: ro.qr.close }));
+    expect(screen).toHavePathname('/');
   });
 
   test('restores the brightness in the background and on close', async () => {

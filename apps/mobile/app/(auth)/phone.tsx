@@ -3,10 +3,12 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { api, ApiError } from '@/api/client';
+import type { AppMode } from '@/api/credentials';
 import { errorMessage } from '@/i18n';
 import { LanguageSwitch } from '@/i18n/LanguageSwitch';
 import { Button } from '@/theme/components/Button';
 import { Screen } from '@/theme/components/Screen';
+import { SegmentedSwitch } from '@/theme/components/SegmentedSwitch';
 import { Text } from '@/theme/components/Text';
 import { TextField } from '@/theme/components/TextField';
 import { Wordmark } from '@/theme/components/Wordmark';
@@ -18,6 +20,9 @@ export default function PhoneScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const [phone, setPhone] = useState('');
+  // Customers and staff sign in here the same way; "Casier" opens the scanner instead of the cards.
+  const [mode, setMode] = useState<AppMode>('customer');
+  const staff = mode === 'staff';
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState<Failure>(null);
   const inFlight = useRef(false);
@@ -35,7 +40,7 @@ export default function PhoneScreen() {
     setFailure(null);
     try {
       await api('/auth/request-code', { method: 'POST', body: { phone: typed } });
-      router.push({ pathname: '/code', params: { phone: typed } });
+      router.push({ pathname: '/code', params: { phone: typed, mode } });
     } catch (error) {
       const e = error instanceof ApiError ? error : new ApiError('generic');
       setFailure({ message: errorMessage(e.code), retryAfterSeconds: e.retryAfterSeconds });
@@ -55,10 +60,20 @@ export default function PhoneScreen() {
       <View style={[styles.body, { gap: theme.spacing.xl }]}>
         <View style={{ gap: theme.spacing.sm }}>
           <Text variant="title" accessibilityRole="header">
-            {t('phone.title')}
+            {staff ? t('phone.staff.title') : t('phone.title')}
           </Text>
-          <Text color="textMuted">{t('phone.subtitle')}</Text>
+          <Text color="textMuted">{staff ? t('phone.staff.subtitle') : t('phone.subtitle')}</Text>
         </View>
+
+        <SegmentedSwitch<AppMode>
+          accessibilityLabel={t('phone.role.label')}
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'customer', label: t('phone.role.customer'), accessibilityLabel: t('phone.role.customer') },
+            { value: 'staff', label: t('phone.role.staff'), accessibilityLabel: t('phone.role.staff') },
+          ]}
+        />
 
         <TextField
           label={t('phone.label')}
@@ -81,7 +96,8 @@ export default function PhoneScreen() {
           }
         />
 
-        <Button label={t('phone.continue')} loading={sending} onPress={() => void submit()} />
+        <Button label={staff ? t('phone.staff.continue') : t('phone.continue')} loading={sending} onPress={() => void submit()} />
+        {staff ? <Text variant="caption" color="textMuted">{t('phone.staff.hint')}</Text> : null}
       </View>
     </Screen>
   );

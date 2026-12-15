@@ -2,46 +2,67 @@ import { router } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSession } from '@/auth/session';
+import { fullQrSize, QR_SIDE } from '@/qr/fullQrSize';
 import { useFullBrightness } from '@/qr/useFullBrightness';
-import { Button } from '@/theme/components/Button';
 import { QrCode } from '@/theme/components/QrCode';
 import { Text } from '@/theme/components/Text';
 import { SchemeOverride, useTheme } from '@/theme/useTheme';
 
-const QR_MAX = 360;
+/** Screen padding and card padding share the room the old screen left beside the code. */
+const SCREEN_PADDING = 12;
+const CARD_PADDING = QR_SIDE - SCREEN_PADDING;
 
-/** The code large, on white, at full brightness and with the screen kept on, for the person at the till. */
+/**
+ * The code large, on a white card on the green, at full brightness and with the screen kept on,
+ * for the person at the till. Pinned to the light scheme: the code is near-black on white in dark mode too.
+ */
 function FullQr() {
   const { t } = useTranslation();
   const theme = useTheme();
+  const { colors } = theme;
   const { me } = useSession();
   const { width, height } = useWindowDimensions();
   useKeepAwake();
   useFullBrightness();
-  const size = Math.min(QR_MAX, width - 2 * theme.spacing.xl, height * 0.6);
+  const size = fullQrSize(width, height);
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   return (
-    <SafeAreaView style={[styles.fill, { backgroundColor: theme.colors.surface }]}>
-      <StatusBar style="dark" />
+    <SafeAreaView style={[styles.fill, { backgroundColor: colors.primary }]}>
+      <StatusBar style="light" />
       <View style={[styles.top, { paddingHorizontal: theme.spacing.xl, paddingTop: theme.spacing.sm }]}>
-        <Button variant="quiet" label={t('qr.close')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('qr.close')}
+          onPress={close}
+          hitSlop={4}
+          style={({ pressed }) => [
+            styles.close,
+            { paddingHorizontal: theme.spacing.lg, borderRadius: theme.radius.pill, backgroundColor: pressed ? colors.inverse : colors.primaryPressed },
+            pressed && styles.pressed,
+          ]}
+        >
+          <Text variant="label" color="onPrimary">
+            {t('qr.close')}
+          </Text>
+        </Pressable>
       </View>
-      <View style={[styles.body, { gap: theme.spacing.xl, padding: theme.spacing.xl }]}>
-        {me ? <QrCode testID="full-qr" value={me.user.qr} size={size} accessibilityLabel={t('cards.qrLabel')} /> : null}
-        <View style={[styles.caption, { gap: theme.spacing.xs }]}>
+      <ScrollView contentContainerStyle={[styles.body, { gap: theme.spacing.xl, paddingVertical: theme.spacing.xl, paddingHorizontal: SCREEN_PADDING }]}>
+        <View style={[styles.card, { gap: theme.spacing.md, padding: CARD_PADDING, borderRadius: theme.radius.xl + 4, backgroundColor: colors.surface }]}>
+          {me ? <QrCode testID="full-qr" value={me.user.qr} size={size} accessibilityLabel={t('cards.qrLabel')} /> : null}
           {me?.user.firstName ? (
-            <Text variant="title" style={styles.centerText}>
+            <Text variant="heading" style={styles.centerText}>
               {me.user.firstName}
             </Text>
           ) : null}
-          <Text color="textMuted" style={styles.centerText}>
-            {t('qr.hint')}
-          </Text>
         </View>
-      </View>
+        <Text color="onPrimaryMuted" style={styles.centerText}>
+          {t('qr.hint')}
+        </Text>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -57,7 +78,9 @@ export default function QrScreen() {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   top: { flexDirection: 'row', justifyContent: 'flex-end' },
-  body: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  caption: { alignItems: 'center', alignSelf: 'stretch' },
+  close: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
+  body: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
+  card: { alignItems: 'center', alignSelf: 'stretch' },
   centerText: { textAlign: 'center' },
+  pressed: { transform: [{ scale: 0.97 }] },
 });

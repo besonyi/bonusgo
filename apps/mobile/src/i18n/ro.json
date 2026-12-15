@@ -19,7 +19,18 @@
     "placeholder": "ex. 069 123 456",
     "continue": "Continuă",
     "empty": "Scrie numărul de telefon.",
-    "retryAfter": "Poți încerca din nou peste {{seconds}} s."
+    "retryAfter": "Poți încerca din nou peste {{seconds}} s.",
+    "role": {
+      "label": "Intru ca",
+      "customer": "Client",
+      "staff": "Casier"
+    },
+    "staff": {
+      "title": "Dai bonusuri la casă",
+      "subtitle": "Intră cu numărul pe care l-a adăugat proprietarul. Aplicația se deschide direct pe cameră.",
+      "continue": "Intră ca casier",
+      "hint": "Nu ești în listă? Roagă proprietarul să te adauge la Angajați."
+    }
   },
   "code": {
     "title": "Introdu codul din SMS",
@@ -32,7 +43,7 @@
   },
   "name": {
     "title": "Cum te numești?",
-    "subtitle": "Prenumele îl vede personalul când îți pune ștampila.",
+    "subtitle": "Prenumele îl vede personalul când îți dă bonusul.",
     "firstName": "Prenume",
     "firstNameRequired": "Scrie-ți prenumele.",
     "birthday": "Data nașterii (opțional)",
@@ -44,20 +55,27 @@
   },
   "tabs": {
     "cards": "Carduri",
-    "scan": "Scanare",
     "profile": "Profil"
   },
   "cards": {
+    "greeting": "Bună, {{name}}",
     "title": "Cardurile mele",
     "qrLabel": "Codul tău QR",
-    "qrHint": "Arată codul la casă ca să primești ștampila.",
+    "qrHint": "Arată codul la casă ca să primești bonusul.",
     "showQr": "Arată codul mare",
     "rewardReady": "Recompensa e gata",
     "rewardsReady": "Recompense gata: {{count}}",
     "rowLabel": "{{business}}, {{stamps}} din {{target}}, {{reward}}",
-    "empty": "Încă nu ai niciun card cu ștampile.",
+    "left": "Încă {{count}} →",
+    "empty": "Prima recompensă te așteaptă. Arată codul la orice loc partener.",
     "emptyHint": "Arată codul de mai sus la casă, într-un local care lucrează cu BonusGo, și primești primul card.",
     "staleNotice": "Nu am putut actualiza cardurile. Vezi datele de la ultima încărcare."
+  },
+  "categories": {
+    "coffee": "Cafenea",
+    "barber": "Frizerie",
+    "beauty": "Salon de frumusețe",
+    "car_wash": "Spălătorie auto"
   },
   "qr": {
     "close": "Închide",
@@ -70,7 +88,7 @@
     "newQrHint": "Dacă cineva ți-a fotografiat codul, fă-ți unul nou. Cel vechi nu va mai funcționa.",
     "newQr": "Generează un cod QR nou",
     "newQrConfirmTitle": "Generezi un cod QR nou?",
-    "newQrConfirmBody": "Codul vechi nu va mai funcționa. Ștampilele și recompensele tale rămân neschimbate.",
+    "newQrConfirmBody": "Codul vechi nu va mai funcționa. Bonusurile și recompensele tale rămân neschimbate.",
     "newQrConfirm": "Generează",
     "newQrDone": "Gata, ai un cod QR nou.",
     "newQrMaybeChanged": "Nu am primit răspunsul, așa că e posibil să ai deja un cod QR nou. Verifică internetul: pe „Cardurile mele” vezi mereu codul valabil.",
@@ -169,5 +187,15 @@
     "internal": "Ceva n-a mers bine la noi. Încearcă din nou.",
     "network": "Nu există conexiune. Verifică internetul și încearcă din nou.",
     "generic": "Ceva n-a mers bine. Încearcă din nou."
+  },
+  "staff": {
+    "mode": "Mod casier",
+    "signOut": "Ieși",
+    "notAdded": {
+      "title": "Numărul {{phone}} nu e adăugat ca angajat",
+      "body": "Proprietarul te adaugă din pagina Angajați, pe site. Apoi intri din nou ca „Casier”.",
+      "asCustomer": "Intră ca client",
+      "changeNumber": "Schimbă numărul"
+    }
   }
 }

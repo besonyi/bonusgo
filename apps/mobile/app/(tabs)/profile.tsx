@@ -13,10 +13,11 @@ import { useTheme } from '@/theme/useTheme';
 
 type QrStatus = { tone: 'textMuted' | 'danger'; message: string } | null;
 
+/** A white card with a small heading. */
 function Section({ title, children }: { title: string; children: ReactNode }) {
   const theme = useTheme();
   return (
-    <View style={{ gap: theme.spacing.sm }}>
+    <View style={{ gap: theme.spacing.sm, padding: theme.spacing.lg, borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface }}>
       <Text variant="label" accessibilityRole="header">
         {title}
       </Text>
@@ -97,7 +98,7 @@ export default function ProfileScreen() {
         ) : null}
       </Section>
 
-      <View style={{ marginTop: theme.spacing.lg }}>
+      <View>
         <Button
           variant="quiet"
           label={t('profile.logout')}

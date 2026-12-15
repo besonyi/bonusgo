@@ -2,7 +2,7 @@ import type { MeResponse } from '@bonusgo/shared';
 import { act, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 import { api, ApiError, setUnauthorizedHandler } from '@/api/client';
-import { getToken, setToken } from '@/api/credentials';
+import { getMode, getToken, setToken } from '@/api/credentials';
 import { i18n, initLanguage, setLanguage } from '@/i18n';
 import { SessionProvider, useSession, type Session } from './session';
 
@@ -130,4 +130,34 @@ test('setQr shows a new code at once without reloading the profile', async () =>
   expect(session.me?.user.qr).toBe('bg1:new');
   expect(session.me?.user.firstName).toBe('Ion');
   expect(apiMock).not.toHaveBeenCalled();
+});
+
+test('the sign-in mode is kept on the phone and forgotten on sign-out', async () => {
+  apiMock.mockResolvedValue(me('Ion'));
+  await renderSession();
+  await screen.findByText('signedOut|-|-');
+  expect(session.mode).toBe('customer');
+
+  await act(() => session.signIn('tok', 'staff'));
+  expect(session.mode).toBe('staff');
+  expect(await getMode()).toBe('staff');
+
+  await act(() => session.setMode('customer'));
+  expect(await getMode()).toBe('customer');
+  await act(() => session.setMode('staff'));
+
+  await act(() => session.signOut());
+  expect(session.mode).toBe('customer');
+  expect(await getMode()).toBe('customer');
+});
+
+test('a stored staff mode is used when the app starts again', async () => {
+  await setToken('tok');
+  const { setMode } = jest.requireActual<typeof import('@/api/credentials')>('@/api/credentials');
+  await setMode('staff');
+  apiMock.mockResolvedValue(me('Ion'));
+  await renderSession();
+
+  expect(await screen.findByText('signedIn|Ion|-')).toBeOnTheScreen();
+  expect(session.mode).toBe('staff');
 });

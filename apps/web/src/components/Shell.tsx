@@ -53,7 +53,9 @@ export function Shell() {
       <header className="topbar">
         <div className="topbar-inner">
           <Link to="/" className="wordmark" aria-label={t('header.home')}>
-            <span className="wordmark-name">BonusGo</span>
+            <span className="wordmark-name">
+              Bonus<span className="wordmark-go">Go</span>
+            </span>
             <span className="wordmark-sub">{t('header.forBusiness')}</span>
           </Link>
           <div className="topbar-actions">

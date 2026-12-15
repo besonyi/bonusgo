@@ -102,7 +102,7 @@ pnpm e2e                        # HTTP-level walk-through of the whole loop
 - [ ] 1. Web: log in, sign up a business, see "pending".
 - [ ] 2. Web `/admin`: approve it. Set the program to 3 stamps, welcome bonus 1. Invite the second phone's number as staff.
 - [ ] 3. Phone A (customer): log in, see the QR and an empty list.
-- [ ] 4. Phone B (staff): log in, see the Scan tab, scan phone A, tap +1. Expected: 2/3 on both phones after refresh.
+- [ ] 4. Phone B (staff): choose Casier on the sign-in page, log in, scan phone A, tap +1. Expected: 2/3 on both phones after refresh.
 - [ ] 5. Phone B: scan again at once. Expected: countdown, +1 disabled.
 - [ ] 6. After 2 minutes: +2. Expected: reward ready, 1/3. Redeem, then Undo, then Redeem again.
 - [ ] 7. Phone B: scan any non-BonusGo QR. Expected: "unknown card", scanner still live.

@@ -10,6 +10,25 @@ import { palettes, touchTarget } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 const BARCODES = { barcodeTypes: ['qr' as const] };
+const GUIDE = 180;
+const CORNER = 40;
+
+/** Four corners that show where to hold the code. Decorative and static. */
+function Guides() {
+  const edge = { borderColor: palettes.dark.scanGuide, width: CORNER, height: CORNER, position: 'absolute' } as const;
+  const w = 5;
+  const r = 16;
+  return (
+    <View style={styles.guides} pointerEvents="none" importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <View style={{ width: GUIDE, height: GUIDE }}>
+        <View style={[edge, { top: 0, left: 0, borderTopWidth: w, borderLeftWidth: w, borderTopLeftRadius: r }]} />
+        <View style={[edge, { top: 0, right: 0, borderTopWidth: w, borderRightWidth: w, borderTopRightRadius: r }]} />
+        <View style={[edge, { bottom: 0, left: 0, borderBottomWidth: w, borderLeftWidth: w, borderBottomLeftRadius: r }]} />
+        <View style={[edge, { bottom: 0, right: 0, borderBottomWidth: w, borderRightWidth: w, borderBottomRightRadius: r }]} />
+      </View>
+    </View>
+  );
+}
 
 type Props = {
   /** The screen is in front and the app is in the foreground; otherwise the camera is released. */
@@ -22,7 +41,7 @@ type Props = {
 };
 
 /**
- * The camera area of the Scan tab. Asks for the camera in context, with the reason, the first time;
+ * The camera area of staff mode. Asks for the camera in context, with the reason, the first time;
  * if the answer is no, says how to turn it on. Phone lookup below it works either way.
  */
 export function Scanner({ live, reading, looking, onScanned }: Props) {
@@ -41,7 +60,7 @@ export function Scanner({ live, reading, looking, onScanned }: Props) {
     return () => subscription.remove();
   }, [recheck]);
 
-  const frame = [styles.frame, { borderRadius: theme.radius.lg }];
+  const frame = [styles.frame, { borderRadius: theme.radius.xl + 4 }];
 
   if (!permission) return <View style={[frame, { backgroundColor: colors.hairline }]} />;
 
@@ -89,15 +108,16 @@ export function Scanner({ live, reading, looking, onScanned }: Props) {
           accessibilityLabel={t('scan.camera.label')}
         />
       ) : null}
+      {live && !looking ? <Guides /> : null}
       {looking ? (
-        <View style={[styles.looking, { gap: theme.spacing.md, backgroundColor: 'rgba(21, 19, 26, 0.72)' }]} accessibilityLiveRegion="polite">
+        <View style={[styles.looking, { gap: theme.spacing.md, backgroundColor: palettes.dark.scrim }]} accessibilityLiveRegion="polite">
           <ActivityIndicator color={palettes.dark.text} size="large" />
           <Text variant="bodyStrong" style={{ color: palettes.dark.text }}>
             {t('scan.camera.looking')}
           </Text>
         </View>
       ) : live ? (
-        <View style={[styles.hint, { padding: theme.spacing.md, backgroundColor: 'rgba(21, 19, 26, 0.72)' }]}>
+        <View style={[styles.hint, { padding: theme.spacing.md, backgroundColor: palettes.dark.scrim }]}>
           <Text variant="caption" style={[styles.center, { color: palettes.dark.text }]}>
             {t('scan.camera.hint')}
           </Text>
@@ -113,8 +133,7 @@ export function Scanner({ live, reading, looking, onScanned }: Props) {
           styles.torch,
           {
             margin: theme.spacing.md,
-            backgroundColor: lit ? palettes.dark.text : 'rgba(21, 19, 26, 0.72)',
-            borderColor: palettes.dark.text,
+            backgroundColor: lit ? palettes.dark.text : palettes.dark.scrim,
           },
           pressed && styles.pressed,
         ]}
@@ -130,6 +149,7 @@ const styles = StyleSheet.create({
   explain: { flex: 1, justifyContent: 'center' },
   looking: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   hint: { position: 'absolute', right: 0, bottom: 0, left: 0 },
+  guides: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
   torch: {
     position: 'absolute',
@@ -138,7 +158,6 @@ const styles = StyleSheet.create({
     width: touchTarget + 4,
     height: touchTarget + 4,
     borderRadius: (touchTarget + 4) / 2,
-    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },

@@ -1,4 +1,4 @@
-/** Stamp progress as punched holes: up to 10 per row, 11 to 20 in two even rows. Decoration only. */
+/** Stamp progress as round dots: up to 10 per row, 11 to 20 in two even rows. Decoration only. */
 export function StampHoles({ count, filled }: { count: number; filled: number }) {
   const perRow = count <= 10 ? count : Math.ceil(count / 2);
   return (

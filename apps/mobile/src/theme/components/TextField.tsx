@@ -21,7 +21,7 @@ export function TextField({ label, error, note, large = false, onFocus, onBlur, 
   const theme = useTheme();
   const { colors } = theme;
   const [focused, setFocused] = useState(false);
-  const edge = error ? colors.danger : focused ? colors.primary : colors.border;
+  const edge = error ? colors.danger : focused ? colors.primaryInk : colors.border;
 
   return (
     <View style={{ gap: theme.spacing.sm }}>
@@ -32,8 +32,8 @@ export function TextField({ label, error, note, large = false, onFocus, onBlur, 
         {...input}
         accessibilityLabel={label}
         placeholderTextColor={colors.textMuted}
-        selectionColor={colors.primary}
-        cursorColor={colors.primary}
+        selectionColor={colors.primaryInk}
+        cursorColor={colors.primaryInk}
         maxFontSizeMultiplier={large ? CODE_MAX_FONT_SCALE : input.maxFontSizeMultiplier}
         onFocus={(e) => {
           setFocused(true);
@@ -44,7 +44,7 @@ export function TextField({ label, error, note, large = false, onFocus, onBlur, 
           onBlur?.(e);
         }}
         style={[
-          large ? theme.typography.code : theme.typography.body,
+          large ? theme.typography.code : theme.typography.bodyStrong,
           styles.input,
           {
             color: colors.text,
@@ -52,8 +52,8 @@ export function TextField({ label, error, note, large = false, onFocus, onBlur, 
             borderColor: edge,
             borderWidth: focused || error ? 2 : 1.5,
             borderRadius: theme.radius.md,
-            paddingHorizontal: theme.spacing.lg,
-            minHeight: large ? 64 : 52,
+            paddingHorizontal: theme.spacing.lg - 2,
+            minHeight: large ? 64 : 54,
           },
         ]}
       />
