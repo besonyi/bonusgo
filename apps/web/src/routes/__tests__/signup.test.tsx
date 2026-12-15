@@ -18,7 +18,7 @@ test('submits the form and shows the pending banner', async () => {
       current = me({ memberships: [ownerOf('b1', 'Cafeneaua Albastră', 'pending')] });
       return { status: 201, body: { id: 'b1', name: 'Cafeneaua Albastră', category: 'coffee', city: 'chisinau', status: 'pending', plan: 'free' } };
     },
-    'GET /businesses/b1/program': { status: 404, body: { error: 'no_program' } },
+    'GET /businesses/b1/programs': { status: 200, body: { stamps: null, discount: null, points: null, maxBillMinor: 1_000_000, inkColor: null } },
   });
   const { user, location } = renderApp('/');
 

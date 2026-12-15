@@ -2,20 +2,25 @@ import { useId, type ComponentProps, type ReactNode } from 'react';
 
 interface FieldProps {
   label: string;
+  /** A unit shown inside the control's end ("MDL", "%"); screen readers hear it with the label. */
+  unit?: string;
   hint?: string;
   error?: string | null;
   children: (control: { id: string; 'aria-invalid': boolean | undefined; 'aria-describedby': string | undefined }) => ReactNode;
 }
 
 /** Label above, hint below it, the control, then the error; the control is described by both. */
-export function Field({ label, hint, error, children }: FieldProps) {
+export function Field({ label, unit, hint, error, children }: FieldProps) {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
   const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(' ') || undefined;
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
+      <label htmlFor={id}>
+        {label}
+        {unit ? <span className="visually-hidden"> ({unit})</span> : null}
+      </label>
       {hint ? (
         <p id={hintId} className="field-hint">
           {hint}
@@ -30,12 +35,23 @@ export function Field({ label, hint, error, children }: FieldProps) {
   );
 }
 
-type InputProps = Omit<ComponentProps<'input'>, 'id'> & { label: string; hint?: string; error?: string | null };
+type InputProps = Omit<ComponentProps<'input'>, 'id'> & { label: string; unit?: string; hint?: string; error?: string | null };
 
-export function TextField({ label, hint, error, className, ...input }: InputProps) {
+export function TextField({ label, unit, hint, error, className, ...input }: InputProps) {
   return (
-    <Field label={label} hint={hint} error={error}>
-      {(control) => <input className={`input ${className ?? ''}`.trim()} {...control} {...input} />}
+    <Field label={label} unit={unit} hint={hint} error={error}>
+      {(control) =>
+        unit ? (
+          <div className={unit.length <= 1 ? 'affix affix-short' : 'affix'}>
+            <input className={`input ${className ?? ''}`.trim()} {...control} {...input} />
+            <span className="affix-unit" aria-hidden="true">
+              {unit}
+            </span>
+          </div>
+        ) : (
+          <input className={`input ${className ?? ''}`.trim()} {...control} {...input} />
+        )
+      }
     </Field>
   );
 }

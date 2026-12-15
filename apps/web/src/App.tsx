@@ -10,7 +10,7 @@ import { BusinessSignup } from './routes/BusinessSignup';
 import { Dashboard, StaffOnly } from './routes/Dashboard';
 import { Login } from './routes/Login';
 import { AskName } from './routes/Name';
-import { Program } from './routes/Program';
+import { Programs } from './routes/Programs';
 import { Staff } from './routes/Staff';
 import { ownerMemberships, useMe } from './session';
 
@@ -85,7 +85,7 @@ export function App({ queryClient }: { queryClient: QueryClient }) {
             <Route path="/signup" element={<BusinessSignup />} />
             <Route path="/b/:businessId" element={<BusinessLayout />}>
               <Route index element={<Dashboard />} />
-              <Route path="program" element={<Program />} />
+              <Route path="program" element={<Programs />} />
               <Route path="staff" element={<Staff />} />
             </Route>
             <Route element={<RequireAdmin />}>

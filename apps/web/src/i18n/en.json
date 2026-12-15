@@ -90,14 +90,15 @@
   "home": {
     "staffTitle": "You're on a business's team",
     "staffBody": "Stamps are added from the BonusGo app on your phone. On the app sign-in page choose “Staff” and sign in with the same number.",
-    "staffSignup": "Have your own business? Register it"
+    "staffSignup": "Have your own business? Register it",
+    "staffPrograms": "Programmes at {{business}}"
   },
   "business": {
     "switchLabel": "Business",
     "addAnother": "Register another business",
     "navLabel": "Sections",
     "navOverview": "Overview",
-    "navProgram": "Stamp card",
+    "navProgram": "Reward programmes",
     "navStaff": "Team"
   },
   "status": {
@@ -111,52 +112,127 @@
     "suspendedBody": "For now no stamps can be added. Customers' cards stay as they are. We'll contact you by email."
   },
   "dashboard": {
-    "programTitle": "Stamp card",
-    "programMissing": "You haven't set up your card yet. Without it no stamps can be added.",
-    "programSet": "Set up the card",
-    "programEdit": "Edit the card",
+    "programTitle": "Reward programmes",
+    "programMissing": "You haven't switched on a programme yet. Without one, customers get no rewards.",
+    "programSet": "Switch on a programme",
+    "programEdit": "Edit the programmes",
     "staffTitle": "Team",
     "staffBody": "Invite the people who add stamps at the till.",
     "staffLink": "See the team",
     "startTitle": "How to start adding stamps",
     "startInstall": "Install the BonusGo app on the phone at the till.",
     "startLogin": "Sign in to the app with the same phone number: {{phone}}.",
-    "startScan": "Sign in to the app as “Staff” and scan the QR code in the customer's app."
+    "startScan": "Sign in to the app as “Staff” and scan the QR code in the customer's app.",
+    "stampsLine": "{{count}} × {{stamp}} → {{reward}}",
+    "discountLine": "Discount up to {{percent}}%",
+    "pointsLine": "{{percent}}% back in points"
   },
-  "program": {
-    "title": "Stamp card",
-    "intro": "The customer collects stamps with each visit and gets the reward when the card is full.",
-    "stampName": "What a stamp is given for",
-    "stampNameHint": "One word, the way you say it to the customer.",
-    "stampNamePlaceholder": "e.g. coffee",
-    "stampsRequired": "How many stamps fill the card",
-    "stampsRequiredHint": "Between 2 and 20. A change applies to new cards only; cards already started stay as they were.",
-    "welcomeBonus": "Gift stamps on the first visit",
-    "welcomeBonusHint": "Between 0 and 2. A new customer gets them along with the first stamp.",
-    "rewardTextRo": "The reward, in Romanian",
-    "rewardTextRoPlaceholder": "e.g. O cafea gratuită",
-    "rewardTextRu": "The reward, in Russian",
-    "rewardTextRuPlaceholder": "e.g. Бесплатный кофе",
-    "rewardTextEn": "The reward, in English (optional)",
-    "rewardTextEnPlaceholder": "e.g. A free coffee",
-    "rewardTextEnHint": "If you leave it empty, customers using the app in English see the reward in Romanian.",
-    "rewardHint": "The customer sees it in the language of their app.",
-    "preview": "Preview",
-    "previewLine": "{{count}} × {{stamp}} → {{reward}}",
-    "previewStamp": "stamps",
-    "previewReward": "the reward",
-    "previewHoles": "Stamps on the card: {{count}}.",
-    "previewBonus": "A gift for a new customer: {{bonus}}.",
-    "save": "Save the card",
-    "saved": "The card is saved.",
-    "errors": {
-      "stampName": "Enter what the stamp is given for, up to 30 characters.",
-      "stampsRequired": "Choose a number between 2 and 20.",
-      "welcomeBonus": "Choose 0, 1 or 2.",
-      "rewardTextRo": "Enter the reward in Romanian, up to 120 characters.",
-      "rewardTextRu": "Enter the reward in Russian, up to 120 characters.",
-      "rewardTextEn": "The reward in English: up to 80 characters."
-    }
+  "programs": {
+    "title": "Reward programmes",
+    "intro": "Switch on the programmes you want and set your own numbers and rewards. You can have one of each kind.",
+    "readOnly": "Only the owner can change the programmes. You can view them.",
+    "on": "On",
+    "off": "Off",
+    "stamps": {
+      "title": "Stamps",
+      "description": "A stamp for each visit or item, then a reward you choose.",
+      "stampName": "What a stamp is for",
+      "stampNameHint": "One word, the way you say it to customers.",
+      "stampNamePlaceholder": "e.g. coffee",
+      "stampsRequired": "Stamps needed",
+      "stampsRequiredHint": "2 to 20, the reward included: with 10, the customer collects 9 stamps and the 10th visit is the reward.",
+      "paidLine": "Stamps before the reward: {{paid}}.",
+      "welcomeBonus": "Gift stamps on the first visit",
+      "welcomeBonusHint": "0 to 2. A new customer gets them with their first stamp.",
+      "rewardTextRo": "The reward, in Romanian",
+      "rewardTextRoPlaceholder": "e.g. O cafea gratuită",
+      "rewardTextRu": "The reward, in Russian",
+      "rewardTextRuPlaceholder": "напр. Бесплатный кофе",
+      "rewardTextEn": "The reward, in English (optional)",
+      "rewardTextEnPlaceholder": "e.g. A free coffee",
+      "rewardTextEnHint": "Left blank, customers using the app in English see the Romanian reward.",
+      "rewardHint": "Customers see it in their app language.",
+      "stampPer": "A stamp is given:",
+      "perVisit": "per visit",
+      "perItem": "per item",
+      "perVisitHint": "The cashier gives one per visit and can correct it if needed.",
+      "perItemHint": "The cashier chooses how many (1–5) at each visit.",
+      "errors": {
+        "stampName": "Write what the stamp is for, up to 30 characters.",
+        "stampsRequired": "Choose a number from 2 to 20.",
+        "welcomeBonus": "Choose 0, 1 or 2.",
+        "rewardTextRo": "Write the reward in Romanian, up to 120 characters.",
+        "rewardTextRu": "Write the reward in Russian, up to 120 characters.",
+        "rewardTextEn": "Write the reward in English, up to 80 characters."
+      }
+    },
+    "discount": {
+      "title": "Discount card",
+      "description": "The customer gets a lasting discount after spending a set amount.",
+      "level": "Level {{n}}",
+      "spend": "Total spent by the customer",
+      "percent": "Discount given",
+      "remove": "Remove level {{n}}",
+      "add": "Add a level",
+      "maxLevels": "{{max}} levels at most.",
+      "levelsHint": "Each level needs a larger amount and gives a larger discount, 50% at most.",
+      "validity": "How long the discount lasts",
+      "validityHint": "Counted from the last purchase. If the customer doesn't come back in that time, their spend starts again from zero.",
+      "forever": "Forever",
+      "months": "{{count}} months from the last purchase",
+      "errors": {
+        "spend": "Enter an amount of at least 1 MDL, with at most 2 decimals.",
+        "percent": "Choose a number from 1 to 50.",
+        "spendOrder": "Each level must need more than the one before ({{previous}}).",
+        "percentOrder": "The discount must be larger than at the level before ({{previous}}%)."
+      }
+    },
+    "points": {
+      "title": "Points",
+      "description": "Part of every bill comes back as points the customer can pay with.",
+      "percent": "Share of the bill returned",
+      "percentHint": "1 to 20%. One point is worth 1 leu.",
+      "errors": {
+        "percent": "Choose a number from 1 to 20."
+      }
+    },
+    "limits": {
+      "title": "Checkout limits",
+      "maxBill": "Largest bill",
+      "maxBillHint": "A larger bill can't be recorded. Between {{min}} and {{max}}.",
+      "errors": {
+        "maxBill": "Enter an amount between {{min}} and {{max}}."
+      }
+    },
+    "ink": {
+      "title": "Your colour",
+      "hint": "Customers see your card and stamps in this colour.",
+      "category": "Category colour",
+      "names": {
+        "coffee": "Coffee",
+        "blue": "Blue",
+        "raspberry": "Raspberry",
+        "teal": "Teal",
+        "olive": "Olive",
+        "violet": "Violet",
+        "brick": "Brick",
+        "graphite": "Graphite"
+      }
+    },
+    "preview": {
+      "title": "What the customer sees",
+      "caption": "Updates as you edit. Shows a new customer.",
+      "empty": "Switch on a programme to see it here.",
+      "reward": "Reward: {{reward}}",
+      "rewardMissing": "your reward",
+      "firstDiscount": "First discount: {{percent}}% after {{spend}} spent",
+      "points": "{{percent}}% of every bill · 1 point = 1 leu",
+      "pointsUnit": "points"
+    },
+    "save": "Save",
+    "saved": "Programmes saved.",
+    "dirty": "You have unsaved changes",
+    "discard": "Discard"
   },
   "staff": {
     "title": "Team",

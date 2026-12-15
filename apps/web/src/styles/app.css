@@ -858,3 +858,597 @@ main:focus {
     color: var(--on-chrome-muted);
   }
 }
+
+/* Reward programmes: blocks on the left, the customer's card beside them on wide screens. */
+.page:has(.programs-page),
+body:has(.programs-page) .topbar-inner {
+  max-width: 72rem;
+}
+
+.programs {
+  display: grid;
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+.programs-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+@media (min-width: 60em) {
+  .programs {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+  }
+
+  .programs-aside {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: var(--space-xl);
+  }
+
+  .save-bar {
+    grid-column: 1 / -1;
+  }
+}
+
+.program {
+  gap: var(--space-lg);
+  max-width: var(--measure);
+}
+
+.program-off .program-head {
+  opacity: 0.85;
+}
+
+.program-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'icon title switch'
+    'icon desc desc';
+  gap: 2px var(--space-md);
+  align-items: center;
+}
+
+.program-head .program-icon {
+  grid-area: icon;
+  align-self: start;
+}
+
+.program-head .program-title {
+  grid-area: title;
+}
+
+.program-head .switch {
+  grid-area: switch;
+}
+
+.program-head .program-desc {
+  grid-area: desc;
+}
+
+.program-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.program-title {
+  font: var(--text-heading);
+}
+
+.program-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xl);
+}
+
+.program-callout {
+  font: var(--text-label);
+  color: var(--primary-ink);
+  margin-top: calc(-1 * var(--space-md));
+}
+
+/* The on/off switch: a native checkbox, drawn as a track; Space toggles it. */
+.switch {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--touch);
+  cursor: pointer;
+  position: relative;
+}
+
+.switch-state {
+  font: var(--text-caption);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.switch-input {
+  position: absolute;
+  right: 0;
+  width: 3.25rem;
+  height: 2rem;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.switch-track {
+  position: relative;
+  width: 3.25rem;
+  height: 2rem;
+  border-radius: var(--radius-pill);
+  background: var(--disabled);
+  border: 1.5px solid var(--border);
+  transition: background var(--duration) var(--ease-out);
+}
+
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+  transition: transform var(--duration) var(--ease-out);
+}
+
+.switch-input:checked + .switch-track {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.switch-input:checked + .switch-track::after {
+  transform: translateX(1.25rem);
+}
+
+.switch-input:focus-visible + .switch-track {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.switch-input:disabled + .switch-track,
+.switch:has(.switch-input:disabled) {
+  cursor: default;
+}
+
+/* Radio groups: stamp per visit or item, ink swatches. */
+.choice-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.choice-legend {
+  font: var(--text-label);
+  padding: 0;
+  margin-bottom: var(--space-xs);
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-xl);
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-height: var(--touch);
+  cursor: pointer;
+}
+
+.choice input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+/* A control with its unit inside the end ("MDL", "%"). */
+.affix {
+  position: relative;
+}
+
+.affix .input {
+  padding-right: 3.5rem;
+}
+
+.affix .input[aria-invalid='true'] {
+  padding-right: calc(3.5rem - 1px);
+}
+
+.affix-short .input {
+  padding-right: 2.25rem;
+}
+
+.affix-short .input[aria-invalid='true'] {
+  padding-right: calc(2.25rem - 1px);
+}
+
+.affix-unit {
+  position: absolute;
+  right: var(--space-md);
+  top: 50%;
+  transform: translateY(-50%);
+  font: var(--text-label);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.affix .input-number {
+  max-width: none;
+}
+
+.input-money {
+  font-variant-numeric: tabular-nums;
+}
+
+.levels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.level {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  /* Phones: the amount on its own line, then the percent and the remove button. */
+  grid-template-columns: minmax(0, 1fr) var(--touch);
+  gap: var(--space-sm) var(--space-sm);
+  align-items: start;
+}
+
+.level > .field:first-of-type {
+  grid-column: 1 / -1;
+}
+
+.level .input {
+  font-variant-numeric: tabular-nums;
+}
+
+.level-remove {
+  grid-column: 2;
+  grid-row: 2;
+  /* Under the label line, level with the input. */
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 30em) {
+  .level {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) var(--touch);
+    gap: var(--space-md);
+  }
+
+  .level > .field:first-of-type {
+    grid-column: auto;
+  }
+
+  .level-remove {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: 3rem;
+  border: 1.5px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.btn-dashed {
+  border: 1.5px dashed var(--primary-ink);
+  background: transparent;
+  color: var(--primary-ink);
+}
+
+.btn-dashed:hover {
+  background: var(--primary-soft);
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+  gap: var(--space-md) var(--space-sm);
+}
+
+.swatch {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  cursor: pointer;
+  text-align: center;
+}
+
+.swatch-input {
+  position: absolute;
+  opacity: 0;
+  width: 3rem;
+  height: 3rem;
+  margin: 0;
+}
+
+.swatch-dot {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--ink);
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 1.5px var(--hairline);
+}
+
+.swatch-default .swatch-dot {
+  background: conic-gradient(var(--ink) 0 50%, color-mix(in srgb, var(--ink) 30%, var(--surface)) 0);
+}
+
+.swatch-input:checked + .swatch-dot {
+  box-shadow: 0 0 0 2.5px var(--text);
+}
+
+.swatch-input:checked + .swatch-dot::after {
+  content: '';
+  width: 0.7rem;
+  height: 0.4rem;
+  border: solid var(--on-primary);
+  border-width: 0 0 2.5px 2.5px;
+  transform: translateY(-2px) rotate(-45deg);
+}
+
+.swatch-input:focus-visible + .swatch-dot {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.swatch-label {
+  font: var(--text-caption);
+  font-weight: 700;
+  hyphens: auto;
+}
+
+.programs-fields:disabled .switch,
+.programs-fields:disabled .choice,
+.programs-fields:disabled .swatch {
+  cursor: default;
+}
+
+.programs-fields:disabled .input {
+  background: var(--background);
+}
+
+/* The sticky save bar, always in reach on a long form. */
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  margin-inline: calc(-1 * var(--space-lg));
+  background: var(--chrome);
+  color: var(--on-chrome);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.save-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.save-bar .status-line {
+  flex: 1 1 12rem;
+  color: var(--on-chrome);
+  font: var(--text-body-strong);
+}
+
+.save-bar .notice {
+  color: var(--text);
+}
+
+/* The customer's shop card, in the business's ink. */
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.preview-title {
+  font: var(--text-label);
+}
+
+.shop-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.06);
+  overflow: hidden;
+}
+
+.shop-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-bottom: 1.5px dashed var(--hairline);
+}
+
+.shop-card-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--on-primary);
+  font: var(--text-body-strong);
+}
+
+.shop-card-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.shop-card-business {
+  font: var(--text-body-strong);
+  overflow-wrap: anywhere;
+}
+
+.shop-card-count {
+  font: var(--text-heading);
+}
+
+.shop-card-count span {
+  font: var(--text-caption);
+  color: var(--text-muted);
+}
+
+.shop-card-part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-lg);
+}
+
+.shop-card-part + .shop-card-part {
+  border-top: 1px solid var(--hairline);
+}
+
+.shop-card-stamps {
+  margin: var(--space-sm);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-lg);
+}
+
+.shop-card-stamps + .shop-card-part {
+  border-top: 0;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(var(--per-row), minmax(0, 2.5rem));
+  gap: var(--space-sm);
+}
+
+.slot {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px dashed var(--border);
+}
+
+.slot-filled {
+  background: var(--ink);
+  border: 2px solid var(--ink);
+}
+
+.slot-reward {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  color: var(--ink);
+}
+
+.slot-reward svg {
+  width: 55%;
+  height: 55%;
+}
+
+.shop-card-line {
+  font: var(--text-body-strong);
+  overflow-wrap: anywhere;
+}
+
+.shop-card-label {
+  font: var(--text-label);
+}
+
+.track {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-md);
+  padding: var(--space-sm) 0 0;
+  list-style: none;
+  border-top: 4px solid color-mix(in srgb, var(--ink) 25%, var(--surface));
+}
+
+.track-stop {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.track-percent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: var(--text-label);
+}
+
+.track-percent::before {
+  content: '';
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.shop-card-points-value {
+  font: var(--text-body-strong);
+}
+
+.shop-card-points-value .num {
+  font: var(--text-title);
+}
+
+.program-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: 0;
+  list-style: none;
+}

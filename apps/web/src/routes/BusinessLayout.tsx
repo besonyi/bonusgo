@@ -7,7 +7,7 @@ export function useBusiness(): Membership {
   return useOutletContext<Membership>();
 }
 
-/** `/b/:businessId/…`: the owner's business pages, with a switcher when they own several. */
+/** `/b/:businessId/…`: the owner's business pages, with a switcher when they own several; staff see the programmes only. */
 export function BusinessLayout() {
   const { t } = useTranslation();
   const { businessId } = useParams();
@@ -17,16 +17,19 @@ export function BusinessLayout() {
   if (!me) return null;
 
   const owned = ownerMemberships(me);
-  const business = owned.find((m) => m.businessId === businessId);
+  // Owners get every page; staff may only read the programmes (they set nothing on the website).
+  const business = me.memberships.find((m) => m.businessId === businessId);
   if (!business) return <Navigate to="/" replace />;
+  const isOwner = business.role === 'owner';
 
   const base = `/b/${business.businessId}`;
   const section = pathname.slice(base.length); // '', '/program' or '/staff'
+  if (!isOwner && section !== '/program') return <Navigate to={`${base}/program`} replace />;
 
   return (
     <div className="stack-xl">
       <div className="business-head">
-        {owned.length > 1 ? (
+        {isOwner && owned.length > 1 ? (
           <div className="switcher">
             <SelectField label={t('business.switchLabel')} value={business.businessId} onChange={(e) => void navigate(`/b/${e.target.value}${section}`)}>
               {owned.map((m) => (
@@ -41,21 +44,25 @@ export function BusinessLayout() {
         ) : null}
         <nav aria-label={t('business.navLabel')}>
           <ul className="tabs">
-            <li>
-              <NavLink to={base} end className="tab">
-                {t('business.navOverview')}
-              </NavLink>
-            </li>
+            {isOwner ? (
+              <li>
+                <NavLink to={base} end className="tab">
+                  {t('business.navOverview')}
+                </NavLink>
+              </li>
+            ) : null}
             <li>
               <NavLink to={`${base}/program`} className="tab">
                 {t('business.navProgram')}
               </NavLink>
             </li>
-            <li>
-              <NavLink to={`${base}/staff`} className="tab">
-                {t('business.navStaff')}
-              </NavLink>
-            </li>
+            {isOwner ? (
+              <li>
+                <NavLink to={`${base}/staff`} className="tab">
+                  {t('business.navStaff')}
+                </NavLink>
+              </li>
+            ) : null}
           </ul>
         </nav>
       </div>
