@@ -73,6 +73,12 @@ function discountPart(spentMinor: number, over: Partial<DiscountPart> = {}): Dis
 }
 const shopCards = () => screen.getAllByTestId('shop-card');
 const mdl = (minor: number) => formatMdl(minor, 'ro');
+const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** A closed card's row: the one button that opens it, named for the business. */
+const cardRow = (name: string) => screen.getByRole('button', { name: new RegExp(`^${escape(name)},`) });
+async function openCard(name: string) {
+  await fireEvent.press(cardRow(name));
+}
 
 type Routes = Record<string, unknown | ((init?: { method?: string; body?: unknown }) => unknown)>;
 type Call = { path: string; method: string };
@@ -146,6 +152,7 @@ test('shows a stamp section, a discount bar and points for a shop running all th
   expect(await screen.findByText(name)).toBeOnTheScreen();
   expect(screen.getByText('6/10')).toBeOnTheScreen();
   expect(screen.getByText(ro.categories.coffee)).toBeOnTheScreen();
+  await openCard(name);
   expect(screen.getAllByTestId('stamp-holes-row', { includeHiddenElements: true })).toHaveLength(1);
   expect(screen.getByText('Încă 3 până la recompensă: Recompensă la Boabe Coffee')).toBeOnTheScreen();
   // The discount: the level dots with their labels, and how far the next level is.
@@ -156,11 +163,14 @@ test('shows a stamp section, a discount bar and points for a shop running all th
   expect(screen.getByText(`Încă ${mdl(180_000)} până la reducerea de 5%`)).toBeOnTheScreen();
   expect(screen.getByText('84 de puncte')).toBeOnTheScreen();
   expect(screen.getByText('5% din fiecare bon · 1 punct = 1 leu')).toBeOnTheScreen();
-  // One label for the whole card: the headline once, then each part.
-  expect(shopCards()[0]?.props.accessibilityLabel).toBe(
-    `${name}, ${ro.categories.coffee}, 6 din 10, Încă 3 până la recompensă: Recompensă la Boabe Coffee, ` +
-      `Reducerea ta: 3%, Încă ${mdl(180_000)} până la reducerea de 5%, 84 de puncte, 5% din fiecare bon · 1 punct = 1 leu`,
-  );
+  // The row says the headline once; the open parts are one more label, without repeating it.
+  expect(cardRow(name).props.accessibilityLabel).toBe(`${name}, ${ro.categories.coffee}, 6 din 10`);
+  expect(
+    screen.getByLabelText(
+      `Încă 3 până la recompensă: Recompensă la Boabe Coffee, Reducerea ta: 3%, Încă ${mdl(180_000)} până la reducerea de 5%, ` +
+        '84 de puncte, 5% din fiecare bon · 1 punct = 1 leu',
+    ),
+  ).toBeOnTheScreen();
 });
 
 test('a shop with only a discount shows no stamp grid', async () => {
@@ -169,18 +179,20 @@ test('a shop with only a discount shows no stamp grid', async () => {
 
   expect(await screen.findByText('Casa Verde Market')).toBeOnTheScreen();
   expect(screen.getByText(ro.categories.shop)).toBeOnTheScreen();
+  await openCard('Casa Verde Market');
   expect(screen.queryAllByTestId('stamp-holes-row', { includeHiddenElements: true })).toHaveLength(0);
   // No discount yet: the headline is the spend so far.
   expect(screen.getByText(mdl(64_000))).toBeOnTheScreen();
   expect(screen.getByText(`Încă ${mdl(36_000)} până la reducerea de 3%`)).toBeOnTheScreen();
 });
 
-test('a ready reward card comes first and is announced once', async () => {
+test('keeps the server\'s order and announces a ready reward once', async () => {
   mockApi({ '/me/shop-cards': [ready('AquaWash', 5), inProgress('Cafeneaua X', 6, 10)] });
   await renderApp();
 
   expect(await screen.findByText('AquaWash')).toBeOnTheScreen();
-  const labels = shopCards().map((c) => c.props.accessibilityLabel as string);
+  // The ready card is one label; the closed card is named by its row button.
+  const labels = [shopCards()[0]?.props.accessibilityLabel as string, cardRow('Cafeneaua X').props.accessibilityLabel as string];
   expect(labels[0]?.startsWith('AquaWash')).toBe(true);
   expect(labels[0]?.split(ro.cards.rewardReady)).toHaveLength(2);
   expect(labels[1]?.startsWith('Cafeneaua X')).toBe(true);
@@ -202,6 +214,8 @@ test('amounts use formatMdl', async () => {
 
   expect(await screen.findByText(mdl(43_650))).toBeOnTheScreen();
   expect(mdl(43_650).replace(/\s/g, ' ')).toBe('436,50 MDL');
+  await openCard('Luna Nails');
+  await openCard('Market Mare');
   expect(screen.getByText(`Încă ${mdl(56_350)} până la reducerea de 3%`)).toBeOnTheScreen();
   expect(screen.getAllByText(mdl(1_000_000), { includeHiddenElements: true }).length).toBeGreaterThan(0);
   // The top level: no next one to promise.
@@ -213,6 +227,8 @@ test('reward text follows the language', async () => {
   mockApi({ '/me/shop-cards': [inProgress('Cafeneaua X', 6, 10)] });
   await renderApp();
 
+  await screen.findByText('Cafeneaua X');
+  await openCard('Cafeneaua X');
   expect(await screen.findByText(/Награда в Cafeneaua X/)).toBeOnTheScreen();
   expect(screen.queryByText(/Recompensă la Cafeneaua X/)).toBeNull();
 });
@@ -222,6 +238,9 @@ test('English shows the English reward text, and the Romanian one when it is emp
   mockApi({ '/me/shop-cards': [inProgress('Cafeneaua X', 6, 10), shop('Barber Y', { stamps: { ...stampsPart('Barber Y', 2, 5), rewardTextEn: null } })] });
   await renderApp();
 
+  await screen.findByText('Cafeneaua X');
+  await openCard('Cafeneaua X');
+  await openCard('Barber Y');
   expect(await screen.findByText(/Reward at Cafeneaua X/)).toBeOnTheScreen();
   expect(screen.getByText(/Recompensă la Barber Y/)).toBeOnTheScreen();
 });
@@ -238,9 +257,76 @@ test('a 20-stamp card puts its holes in two rows of ten and keeps the count', as
   await renderApp();
 
   expect(await screen.findByText('18/20')).toBeOnTheScreen();
+  await openCard('Spălătoria Z');
   const holeRows = screen.getAllByTestId('stamp-holes-row', { includeHiddenElements: true });
   expect(holeRows).toHaveLength(2);
   for (const row of holeRows) expect(row.children).toHaveLength(10);
+});
+
+test('cards are closed by default to one row with a thin progress line', async () => {
+  mockApi({ '/me/shop-cards': [inProgress('Cafeneaua X', 6, 10), shop('Casa Verde Market', { discount: discountPart(64_000) })] });
+  await renderApp();
+
+  expect(await screen.findByText('Cafeneaua X')).toBeOnTheScreen();
+  expect(screen.getByText('6/10')).toBeOnTheScreen();
+  expect(screen.getByText(mdl(64_000))).toBeOnTheScreen();
+  expect(screen.queryAllByTestId('stamp-holes-row', { includeHiddenElements: true })).toHaveLength(0);
+  expect(screen.queryByTestId('discount-bar', { includeHiddenElements: true })).toBeNull();
+  expect(screen.getAllByTestId('shop-card-progress', { includeHiddenElements: true })).toHaveLength(2);
+  expect(cardRow('Cafeneaua X').props.accessibilityState).toMatchObject({ expanded: false });
+});
+
+test('tapping a row opens the card in place and shows its parts; tapping again closes it', async () => {
+  mockApi({ '/me/shop-cards': [inProgress('Cafeneaua X', 6, 10)] });
+  await renderApp();
+
+  await screen.findByText('Cafeneaua X');
+  await openCard('Cafeneaua X');
+  expect(cardRow('Cafeneaua X').props.accessibilityState).toMatchObject({ expanded: true });
+  expect(screen.getAllByTestId('stamp-holes-row', { includeHiddenElements: true })).toHaveLength(1);
+  expect(screen.getByText('Încă 3 până la recompensă: Recompensă la Cafeneaua X')).toBeOnTheScreen();
+
+  await openCard('Cafeneaua X');
+  expect(cardRow('Cafeneaua X').props.accessibilityState).toMatchObject({ expanded: false });
+  expect(screen.queryAllByTestId('stamp-holes-row', { includeHiddenElements: true })).toHaveLength(0);
+});
+
+test('a ready card is open without a tap and has nothing to close', async () => {
+  mockApi({ '/me/shop-cards': [ready('AquaWash', 5)] });
+  await renderApp();
+
+  expect(await screen.findByText(`${ro.cards.rewardReady} · Recompensă la AquaWash`)).toBeOnTheScreen();
+  expect(screen.getAllByTestId('stamp-holes-row', { includeHiddenElements: true })).toHaveLength(1);
+  expect(screen.queryByRole('button', { name: /^AquaWash,/ })).toBeNull();
+});
+
+test('the closed row reads the headline once', async () => {
+  mockApi({ '/me/shop-cards': [inProgress('Cafeneaua X', 6, 10), shop('Luna Nails', { discount: discountPart(320_000) }, 'beauty')] });
+  await renderApp();
+
+  await screen.findByText('Cafeneaua X');
+  expect(cardRow('Cafeneaua X').props.accessibilityLabel).toBe(`Cafeneaua X, ${ro.categories.coffee}, 6 din 10`);
+  expect(cardRow('Luna Nails').props.accessibilityLabel).toBe(`Luna Nails, ${ro.categories.beauty}, Reducerea ta: 3%`);
+});
+
+test('a switched-off stamp programme counts nothing down, but a ready reward still shows', async () => {
+  mockApi({
+    '/me/shop-cards': [
+      shop('Off Ready', { stamps: { ...stampsPart('Off Ready', 3, 5, 1), enabled: false } }),
+      shop('Off Counting', { stamps: { ...stampsPart('Off Counting', 2, 5), enabled: false }, points: { enabled: true, balance: 12, percent: 5 } }),
+    ],
+  });
+  await renderApp();
+
+  expect(await screen.findByText(`${ro.cards.rewardReady} · Recompensă la Off Ready`)).toBeOnTheScreen();
+  // Its stamps cannot grow while the programme is off: no "next card" promise either.
+  expect(screen.queryByText(/Cardul următor/)).toBeNull();
+  // Without a ready reward the stamps disappear: the headline moves to the points.
+  expect(screen.queryByText('2/5')).toBeNull();
+  await openCard('Off Counting');
+  expect(screen.queryByText(/până la recompensă/)).toBeNull();
+  expect(screen.getAllByTestId('stamp-holes-row', { includeHiddenElements: true })).toHaveLength(1); // the ready card's only
+  expect(cardRow('Off Counting').props.accessibilityLabel).toBe(`Off Counting, ${ro.categories.coffee}, 12 puncte`);
 });
 
 test('empty state', async () => {

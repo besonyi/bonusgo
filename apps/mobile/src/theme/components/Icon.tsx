@@ -1,13 +1,15 @@
 import type { ColorValue } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 
-export type IconName = 'check' | 'alert' | 'torch' | 'qr' | 'gift';
+export type IconName = 'check' | 'alert' | 'torch' | 'qr' | 'gift' | 'chevronDown' | 'chevronUp';
 
 const PATHS: Record<IconName, readonly string[]> = {
   check: ['M5 12.5l4.5 4.5L19 7.5'],
   alert: ['M12 7.5v6', 'M12 17.2v.1'],
   torch: ['M8 3.5h8v3.2l-2 3.3v9a1.5 1.5 0 0 1-1.5 1.5h-1A1.5 1.5 0 0 1 10 19v-9L8 6.7V3.5z', 'M8 6.7h8', 'M12 12.5v2'],
   qr: ['M14 14h3v3h-3z', 'M20 14v.01', 'M14 20h.01', 'M17 20h4v-3'],
+  chevronDown: ['M6 9.5l6 6 6-6'],
+  chevronUp: ['M6 14.5l6-6 6 6'],
   gift: ['M12 8v13', 'M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7', 'M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5'],
 };
 
